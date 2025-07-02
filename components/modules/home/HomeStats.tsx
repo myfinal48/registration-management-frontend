@@ -1,10 +1,10 @@
 import { Briefcase, Users, Building, GraduationCap } from "lucide-react"
 
 const stats = [
-    { label: "Patients enregistrés", value: "3,200+", icon: Users, color: "text-primary" },
-    { label: "Rendez-vous planifiés", value: "8,500+", icon: Briefcase, color: "text-primary" },
-    { label: "Revenus générés (FCFA)", value: "25M+", icon: GraduationCap, color: "text-primary" },
-    { label: "Utilisateurs actifs", value: "120+", icon: Building, color: "text-primary" },
+    { label: "Candidats inscrits", value: "5,000+", icon: Users, color: "text-primary" },
+    { label: "Dossiers soumis", value: "12,000+", icon: Briefcase, color: "text-primary" },
+    { label: "Paiements validés", value: "10,000+", icon: GraduationCap, color: "text-primary" },
+    { label: "Utilisateurs actifs", value: "300+", icon: Building, color: "text-primary" },
 ]
 
 export function HomeStats() {

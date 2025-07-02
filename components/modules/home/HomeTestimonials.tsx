@@ -5,27 +5,27 @@ import { Star } from "lucide-react"
 export function HomeTestimonials() {
     const testimonials = [
         {
-            name: "Dr. Samuel Njoya",
-            role: "Médecin généraliste",
-            company: "Clinique Bon Berger, Douala",
+            name: "Amina Tchatchoua",
+            role: "Candidate",
+            company: "Université de Douala",
             content:
-                "BelviCare a révolutionné la gestion de nos dossiers patients et la prise de rendez-vous. L'interface est simple et efficace !",
+                "Grâce à Mongo, j'ai pu soumettre mon dossier d'inscription facilement et suivre chaque étape jusqu'à la validation. Je recommande vivement !",
             rating: 5,
         },
         {
-            name: "Estelle Mbarga",
-            role: "Secrétaire médicale",
-            company: "Polyclinique Muna, Yaoundé",
+            name: "M. Nguimfack",
+            role: "Agent de validation",
+            company: "Institut Professionnel de Yaoundé",
             content:
-                "Grâce à BelviCare, je gère facilement les rendez-vous et les factures. Le calendrier en temps réel est un vrai plus !",
+                "La plateforme Mongo simplifie le traitement des dossiers et la communication avec les candidats. Un vrai gain de temps pour l'administration !",
             rating: 5,
         },
         {
-            name: "Jean-Baptiste Fotsing",
+            name: "Dr. Mballa",
             role: "Administrateur",
-            company: "Centre Médical La Grâce, Bafoussam",
+            company: "Université de Bafoussam",
             content:
-                "La sécurité et la gestion des accès par rôle sont parfaites pour notre structure. Je recommande BelviCare à toutes les cliniques du Cameroun !",
+                "La gestion des filières, des sessions et des utilisateurs est centralisée et très intuitive sur Mongo. Excellente solution pour les établissements !",
             rating: 5,
         },
     ]
