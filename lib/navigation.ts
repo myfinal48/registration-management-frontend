@@ -6,10 +6,8 @@ import {
   BarChart3,
   Settings,
   FileText,
-  User,
-  Stethoscope,
-  MessageCircle,
   Receipt,
+  MessageCircle,
 } from "lucide-react"
 
 export interface NavigationItem {
@@ -21,40 +19,29 @@ export interface NavigationItem {
 }
 
 export const navigationConfig: NavigationItem[] = [
+  // Dashboard (all roles)
   {
     title: "Tableau de bord",
     href: "/dashboard",
     icon: LayoutDashboard,
-    roles: [UserRoles.ADMIN, UserRoles.DOCTOR, UserRoles.SECRETARY],
+    roles: [UserRoles.ADMIN, UserRoles.CANDIDATE, UserRoles.AGENT, UserRoles.FINANCIAL],
   },
   // Admin
   {
-    title: "Utilisateurs",
-    href: "/dashboard/users",
-    icon: Users,
+    title: "Filières",
+    href: "/dashboard/programs",
+    icon: FileText,
     roles: [UserRoles.ADMIN],
   },
   {
-    title: "Docteurs",
-    href: "/dashboard/doctors",
-    icon: Stethoscope,
-    roles: [UserRoles.ADMIN],
-  },
-  {
-    title: "Secrétaires",
-    href: "/dashboard/secretaries",
-    icon: User,
-    roles: [UserRoles.ADMIN],
-  },
-  {
-    title: "Rendez-vous",
-    href: "/dashboard/appointments",
+    title: "Sessions",
+    href: "/dashboard/sessions",
     icon: Calendar,
     roles: [UserRoles.ADMIN],
   },
   {
-    title: "Factures",
-    href: "/dashboard/invoices",
+    title: "Paiements",
+    href: "/dashboard/payments",
     icon: Receipt,
     roles: [UserRoles.ADMIN],
   },
@@ -65,75 +52,80 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.ADMIN],
   },
   {
-    title: "Paramètres",
-    href: "/dashboard/settings",
-    icon: Settings,
+    title: "Utilisateurs",
+    href: "/dashboard/users",
+    icon: Users,
     roles: [UserRoles.ADMIN],
   },
-  // Doctor
+  // Candidate
   {
-    title: "Patients",
-    href: "/dashboard/patients",
-    icon: Users,
-    roles: [UserRoles.DOCTOR],
-  },
-  {
-    title: "Rendez-vous",
-    href: "/dashboard/appointments",
-    icon: Calendar,
-    roles: [UserRoles.DOCTOR],
-  },
-  {
-    title: "Prescriptions",
-    href: "/dashboard/prescriptions",
+    title: "Mes dossiers",
+    href: "/dashboard/applications",
     icon: FileText,
-    roles: [UserRoles.DOCTOR],
+    roles: [UserRoles.CANDIDATE],
   },
   {
-    title: "Messagerie",
-    href: "/dashboard/chat",
-    icon: MessageCircle,
-    roles: [UserRoles.DOCTOR],
-  },
-  {
-    title: "Paramètres",
-    href: "/dashboard/settings",
-    icon: Settings,
-    roles: [UserRoles.DOCTOR],
-  },
-  // Secretary
-  {
-    title: "Rendez-vous",
-    href: "/dashboard/appointments",
-    icon: Calendar,
-    roles: [UserRoles.SECRETARY],
-  },
-  {
-    title: "Patients",
-    href: "/dashboard/patients",
-    icon: Users,
-    roles: [UserRoles.SECRETARY],
-  },
-  {
-    title: "Factures",
-    href: "/dashboard/invoices",
+    title: "Paiements",
+    href: "/dashboard/payments",
     icon: Receipt,
-    roles: [UserRoles.SECRETARY],
+    roles: [UserRoles.CANDIDATE],
   },
   {
-    title: "Messagerie",
-    href: "/dashboard/chat",
+    title: "Notifications",
+    href: "/dashboard/notifications",
     icon: MessageCircle,
-    roles: [UserRoles.SECRETARY],
+    roles: [UserRoles.CANDIDATE],
   },
+
+  // Agent
+  {
+    title: "Dossiers à valider",
+    href: "/dashboard/review",
+    icon: FileText,
+    roles: [UserRoles.AGENT],
+  },
+  {
+    title: "Dossiers validés",
+    href: "/dashboard/validated",
+    icon: BarChart3,
+    roles: [UserRoles.AGENT],
+  },
+  {
+    title: "Commentaires",
+    href: "/dashboard/comments",
+    icon: MessageCircle,
+    roles: [UserRoles.AGENT],
+  },
+  // Financial
+  {
+    title: "Paiements",
+    href: "/dashboard/payments",
+    icon: Receipt,
+    roles: [UserRoles.FINANCIAL],
+  },
+  {
+    title: "Transactions en attente",
+    href: "/dashboard/pending-transactions",
+    icon: BarChart3,
+    roles: [UserRoles.FINANCIAL],
+  },
+  {
+    title: "Sessions",
+    href: "/dashboard/sessions",
+    icon: Calendar,
+    roles: [UserRoles.FINANCIAL],
+  },
+
+  // Settings (all roles)
   {
     title: "Paramètres",
     href: "/dashboard/settings",
     icon: Settings,
-    roles: [UserRoles.SECRETARY],
+    roles: [UserRoles.ADMIN, UserRoles.CANDIDATE, UserRoles.AGENT, UserRoles.FINANCIAL],
   },
-];
+]
 
 export function getNavigationForRole(role: UserRole): NavigationItem[] {
   return navigationConfig.filter((item) => item.roles.includes(role))
 }
+
