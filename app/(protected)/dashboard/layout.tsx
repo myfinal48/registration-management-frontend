@@ -4,14 +4,15 @@ import { UserRoles } from "@/types"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar, Navbar } from "@/components/layout"
 
-export default async function DashboardLayout({children, admin, doctor, secretary}: Readonly<{
+export default async function DashboardLayout({children, admin, candidate, agent, financial}: Readonly<{
     children: React.ReactNode
     admin: React.ReactNode
-    doctor: React.ReactNode
-    secretary: React.ReactNode
+    candidate: React.ReactNode
+    agent: React.ReactNode
+    financial: React.ReactNode
 }>) {
     const { session } = await getAuthenticatedUser({
-        allowedRoles: [UserRoles.ADMIN, UserRoles.DOCTOR, UserRoles.SECRETARY],
+        allowedRoles: [UserRoles.ADMIN, UserRoles.CANDIDATE, UserRoles.AGENT, UserRoles.FINANCIAL],
         authRedirect: "/login",
         authzRedirect: "/unauthorized",
     })
@@ -20,11 +21,13 @@ export default async function DashboardLayout({children, admin, doctor, secretar
     const renderRoleContent = () => {
         switch (session?.user?.role) {
             case UserRoles.ADMIN:
-                return admin        
-            case UserRoles.DOCTOR:
-                return doctor            
-            case UserRoles.SECRETARY:
-                return secretary
+                return admin
+            case UserRoles.CANDIDATE:
+                return candidate
+            case UserRoles.AGENT:
+                return agent
+            case UserRoles.FINANCIAL:
+                return financial
             default:
                 return children
         }

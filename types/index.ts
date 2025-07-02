@@ -1,7 +1,8 @@
 export const UserRoles = {
     ADMIN: "ADMIN",
-    DOCTOR: "DOCTOR",
-    SECRETARY: "SECRETARY"
+    CANDIDATE: "CANDIDATE",
+    AGENT: "AGENT",
+    FINANCIAL: "FINANCIAL"
 } as const;
 
 export type UserRole = (typeof UserRoles)[keyof typeof UserRoles];

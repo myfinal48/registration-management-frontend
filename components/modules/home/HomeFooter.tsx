@@ -12,7 +12,7 @@ export function HomeFooter() {
                             <Logo />
                         </div>
                         <p className="text-muted-foreground mb-4">
-                            BelviCare, la solution de référence pour la gestion des cliniques au Cameroun. Simplifiez la vie de votre équipe et de vos patients.
+                            Mongo, la solution de référence pour la gestion des inscriptions académiques et professionnelles. Simplifiez la vie de votre équipe et de vos candidats.
                         </p>
                         <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                             <MapPin className="h-4 w-4" />
@@ -71,7 +71,7 @@ export function HomeFooter() {
                     </div>
                 </div>
                 <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
-                    <p>&copy; {(new Date()).getFullYear()} BelviCare. Made with ❤️ in Cameroon. Tous droits réservés.</p>
+                    <p>&copy; {(new Date()).getFullYear()} Mongo. Made with ❤️ in Cameroon. Tous droits réservés.</p>
                 </div>
             </div>
         </footer>

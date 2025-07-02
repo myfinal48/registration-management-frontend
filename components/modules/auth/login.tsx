@@ -22,9 +22,10 @@ const LoginSchema = z.object({
 
 export function LoginForm() {
     const testAccounts = [
-        { role: "Admin", email: "admin@belvicare.com", password: "password", name: "M. Paul Nkomo", icon: Shield },
-        { role: "Docteur", email: "doctor@belvicare.com", password: "password", name: "Dr. Samuel Njoya", icon: User },
-        { role: "Secrétaire", email: "secretary@belvicare.com", password: "password", name: "Estelle Mbarga", icon: Clipboard },
+        { role: "ADMIN", email: "admin@admin.com", password: "password", name: "Admin User", icon: Shield },
+        { role: "CANDIDATE", email: "candidate@candidate.com", password: "password", name: "Loïc Tamo", icon: User },
+        { role: "AGENT", email: "agent@agent.com", password: "password", name: "Vincent Onana", icon: Clipboard },
+        { role: "FINANCIAL", email: "financial@financial.com", password: "password", name: "Yannick Homsi", icon: Info },
     ]
     const [showPassword, setShowPassword] = useState(false)
 
@@ -55,7 +56,7 @@ export function LoginForm() {
 
             if (result?.ok) {
                 toast.success("🎉 Connexion réussie!", {
-                    description: "Bienvenue sur BelviCare!",
+                    description: "Bienvenue sur Mongo!",
                 })
                 router.push("/dashboard")
             }
