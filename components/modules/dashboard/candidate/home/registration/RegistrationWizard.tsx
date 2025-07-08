@@ -13,14 +13,15 @@ import { Step2Form } from "@/components/modules/dashboard/candidate/home/registr
 import { Step3Form } from "@/components/modules/dashboard/candidate/home/registration/Step3Form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { CheckCircle, AlertCircle, Clock } from "lucide-react"
+import { CheckCircle, AlertCircle } from "lucide-react"
 import { StepStatus, type Step1Data, type Step2Data, type Step3Data, type StepRegistration } from "@/types/registration"
 import { RegistrationProgressComponent } from "./RegistrationProgress"
-import { DocumentUploadForm } from "@/components/modules/dashboard/candidate/home/documents/DocumentUploadForm"
-import { DocumentList } from "@/components/modules/dashboard/candidate/home/documents/DocumentList"
 import { useSubmitApplication } from "@/hooks/useApplication"
 import { toast } from "sonner"
 import { AxiosError } from "axios"
+import { SubmitAppealForm } from "@/components/modules/dashboard/candidate/home/appeals/SubmitAppealForm"
+import { RecapitulatifFinal } from "@/components/modules/dashboard/candidate/home/registration/RecapitulatifFinal"
+import { useUserDocuments } from "@/hooks/useDocuments"
 
 export function RegistrationWizard() {
   const [currentStep, setCurrentStep] = useState(1)
@@ -35,6 +36,7 @@ export function RegistrationWizard() {
   const { data: canModifyStep3 } = useCanModifyStep(3)
 
   const submitApplication = useSubmitApplication()
+  const { data: documents } = useUserDocuments();
 
   // Déterminer l'étape courante basée sur le progrès
   useEffect(() => {
@@ -168,22 +170,26 @@ export function RegistrationWizard() {
 
       {/* Message d'alerte pour les étapes rejetées */}
       {hasRejectedSteps && (
-        <Card className="border-red-200 bg-red-50">
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <AlertCircle className="h-5 w-5 text-red-600" />
-              <p className="text-sm text-red-800">
-                Une ou plusieurs étapes ont été rejetées. Veuillez les corriger et les soumettre à nouveau.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <>
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4">
+              <div className="flex items-center space-x-2">
+                <AlertCircle className="h-5 w-5 text-red-600" />
+                <p className="text-sm text-red-800">
+                  Une ou plusieurs étapes ont été rejetées. Veuillez les corriger et les soumettre à nouveau.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+          <div className="mt-6">
+            <SubmitAppealForm />
+          </div>
+        </>
       )}
 
       {/* Navigation entre les étapes */}
       <div className="flex justify-center space-x-4">
         {[1, 2, 3, 4].map((stepNumber) => {
-          const status = getStepStatus(stepNumber)
           const canNavigate =
             stepNumber === 1 ||
             (stepNumber === 2 && progress && progress[0] === StepStatus.VALIDATED) ||
@@ -197,14 +203,11 @@ export function RegistrationWizard() {
               size="sm"
               onClick={() => handleStepClick(stepNumber)}
               disabled={!canNavigate}
-              className={`
-                ${status === StepStatus.VALIDATED ? "border-green-500 text-green-700" : ""}
-                ${status === StepStatus.REJECTED ? "border-red-500 text-red-700" : ""}
-              `}
             >
-              {stepNumber <= 3 ? `Étape ${stepNumber}` : "Documents"}
-              {status === StepStatus.VALIDATED && <CheckCircle className="ml-1 h-3 w-3" />}
-              {status === StepStatus.IN_PROGRESS && <Clock className="ml-1 h-3 w-3" />}
+              {stepNumber === 1 && "Informations personnelles"}
+              {stepNumber === 2 && "Coordonnées"}
+              {stepNumber === 3 && "Parcours scolaire"}
+              {stepNumber === 4 && "Aperçu & finalisation"}
             </Button>
           )
         })}
@@ -250,10 +253,7 @@ export function RegistrationWizard() {
         {currentStep === 3 && (
           <Step3Form
             initialData={getStepData<Step3Data>(step3Data ?? null)}
-            onComplete={() => {
-              // Recharger les données après completion
-              window.location.reload()
-            }}
+            onComplete={handleNext}
             onPrevious={handlePrevious}
             isUpdate={!!step3Data}
             canModify={canModifyCurrentStep()}
@@ -262,29 +262,33 @@ export function RegistrationWizard() {
         )}
 
         {currentStep === 4 && (
-          <div className="space-y-6">
-            <DocumentUploadForm />
-            <DocumentList />
-            <div className="flex justify-end">
-              <Button
-                onClick={() => {
-                  submitApplication.mutate(undefined, {
-                    onSuccess: (msg) => toast.success(msg || "Candidature soumise avec succès !"),
-                    onError: (err: unknown) => {
-                      const error = err as AxiosError<{ message?: string }>;
-                      toast.error(error.response?.data?.message || error.message || "Erreur lors de la soumission")
-                    }
-                  })
-                }}
-                disabled={submitApplication.isPending || (allStepsValidated === false)}
-                variant="default"
-              >
-                {submitApplication.isPending ? "Soumission..." : "Soumettre ma candidature"}
-              </Button>
-            </div>
-          </div>
+          <RecapitulatifFinal
+            step1Data={getStepData<Step1Data>(step1Data ?? null)}
+            step2Data={getStepData<Step2Data>(step2Data ?? null)}
+            step3Data={getStepData<Step3Data>(step3Data ?? null)}
+            documents={documents}
+            onPrevious={handlePrevious}
+            onSubmit={() => {
+              submitApplication.mutate(undefined, {
+                onSuccess: (msg) => toast.success(msg || "Candidature soumise avec succès !"),
+                onError: (err: unknown) => {
+                  const error = err as AxiosError<{ message?: string }>;
+                  toast.error(error.response?.data?.message ?? error.message ?? "Erreur lors de la soumission")
+                }
+              })
+            }}
+            isSubmitting={submitApplication.isPending}
+            canSubmit={!!allStepsValidated && !!documents && documents.every(d => d.status === "APPROVED")}
+          />
         )}
       </div>
+
+      {/* Affichage du formulaire de recours si une étape est rejetée */}
+      {hasRejectedSteps && (
+        <div className="mt-6">
+          <SubmitAppealForm />
+        </div>
+      )}
     </div>
   )
 }
