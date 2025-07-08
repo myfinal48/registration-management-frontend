@@ -10,6 +10,8 @@ export interface AppealResponseDTO {
 
 export interface SubmitAppealRequestDTO {
   reason: string;
+  stepId?: number;
+  documentIds?: number[];
 }
 
 export interface RespondToAppealRequestDTO {

@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { appealService } from "@/services/appealService";
-import type { RespondToAppealRequestDTO } from "@/types/appeal";
+import type { SubmitAppealRequestDTO, RespondToAppealRequestDTO } from "@/types/appeal";
 
 export function useSubmitAppeal() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (reason: string) => appealService.submitAppeal(reason),
+    mutationFn: (data: SubmitAppealRequestDTO) => appealService.submitAppeal(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["registration"] });
       queryClient.invalidateQueries({ queryKey: ["appeals"] });
