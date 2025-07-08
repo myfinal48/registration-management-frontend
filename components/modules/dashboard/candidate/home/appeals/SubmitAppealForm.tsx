@@ -49,7 +49,7 @@ export function SubmitAppealForm() {
       },
       onError: (err: unknown) => {
         const error = err as AxiosError<{ message?: string }>;
-        toast.error(error.response?.data?.message || error.message || "Erreur lors de la soumission du recours");
+        toast.error(error.response?.data?.message ?? error.message ?? "Erreur lors de la soumission du recours");
       },
     });
   };
