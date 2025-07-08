@@ -1,155 +1,164 @@
 "use client"
 
-import { useForm, useFieldArray } from "react-hook-form"
+import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Plus, Trash2 } from "lucide-react"
-import { useSaveStep1, useUpdateStep1 } from "@/hooks/useRegistration";
-import { useState } from "react";
+import { Badge } from "@/components/ui/badge"
+import { CheckCircle, XCircle, Clock } from "lucide-react"
+import type { Step1Data } from "@/types/registration"
+import { StepStatus } from "@/types/registration"
+import { useSaveStep1, useUpdateStep1 } from "@/hooks/useRegistration"
 
 const step1Schema = z.object({
-  lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères").regex(/^[A-Za-zÀ-ÿ\s-]+$/, "Lettres uniquement"),
-  firstNames: z.array(
-    z.object({
-      value: z.string().min(2, "Le prénom doit contenir au moins 2 caractères").regex(/^[A-Za-zÀ-ÿ\s-]+$/, "Lettres uniquement")
-    })
-  ).min(1, "Au moins un prénom est requis"),
-  gender: z.enum(["M", "F", "Non-binary"], { required_error: "Genre requis" }),
-  birthDate: z.string().refine(
-    (val) => {
-      if (!val) return false;
-      const date = new Date(val);
-      const now = new Date();
-      const age = now.getFullYear() - date.getFullYear();
-      return age > 16 || (age === 16 && now >= new Date(date.setFullYear(date.getFullYear() + 16)));
-    },
-    { message: "Vous devez avoir au moins 16 ans" }
-  ),
+  firstName: z.string().min(2, "Le prénom doit contenir au moins 2 caractères"),
+  lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
+  email: z.string().email("Email invalide"),
+  phone: z.string().min(10, "Numéro de téléphone invalide"),
+  dateOfBirth: z.string().min(1, "Date de naissance requise"),
   nationality: z.string().min(2, "Nationalité requise"),
-  idType: z.enum(["CNI", "PASSPORT", "ACTE_NAISSANCE"], { required_error: "Type de pièce requis" }),
+  gender: z.enum(["MALE", "FEMALE", "OTHER"], {
+    required_error: "Genre requis",
+  }),
+  address: z.object({
+    street: z.string().min(5, "Adresse requise"),
+    city: z.string().min(2, "Ville requise"),
+    postalCode: z.string().min(4, "Code postal invalide"),
+    country: z.string().min(2, "Pays requis"),
+  }),
 })
 
-type Step1FormValues = {
-  lastName: string;
-  firstNames: { value: string }[];
-  gender: "M" | "F" | "Non-binary";
-  birthDate: string;
-  nationality: string;
-  idType: "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
-};
+interface Step1FormProps {
+  initialData?: Step1Data
+  onNext: () => void
+  isUpdate?: boolean
+  canModify?: boolean
+  status?: StepStatus | null
+}
 
-export function Step1Form({ initialData, onNext, status }: {
-  initialData?: Partial<Step1FormValues>,
-  onNext: () => void,
-  status?: string | null
-}) {
-  const form = useForm<Step1FormValues>({
+export function Step1Form({ initialData, onNext, isUpdate = false, canModify = true, status }: Readonly<Step1FormProps>) {
+  const saveStep1 = useSaveStep1()
+  const updateStep1 = useUpdateStep1()
+
+  const form = useForm<Step1Data>({
     resolver: zodResolver(step1Schema),
     defaultValues: initialData || {
+      firstName: "",
       lastName: "",
-      firstNames: [{ value: "" }],
-      gender: "M",
-      birthDate: "",
+      email: "",
+      phone: "",
+      dateOfBirth: "",
       nationality: "",
-      idType: "CNI"
+      gender: "MALE",
+      address: {
+        street: "",
+        city: "",
+        postalCode: "",
+        country: "",
+      },
     },
   })
 
-  const { fields, append, remove } = useFieldArray<Step1FormValues>({
-    control: form.control,
-    name: "firstNames",
-  })
+  const onSubmit = async (data: Step1Data) => {
+    if (!canModify) return
 
-  const saveStep1 = useSaveStep1();
-  const updateStep1 = useUpdateStep1();
+    try {
+      if (isUpdate) {
+        await updateStep1.mutateAsync(data)
+      } else {
+        await saveStep1.mutateAsync(data)
+      }
 
-  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
-
-  const [updateLoading, setUpdateLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-
-  const onSubmit = async (data: Step1FormValues) => {
-    const payload = {
-      lastName: data.lastName,
-      firstNames: data.firstNames.map(f => f.value),
-      gender: data.gender,
-      birthDate: data.birthDate,
-      nationality: data.nationality,
-      idType: form.getValues("idType"),
-    };
-    if (isUpdate) {
-      updateStep1.mutate(payload, {
-        onSuccess: () => onNext(),
-      });
-    } else {
-      saveStep1.mutate(payload, {
-        onSuccess: () => onNext(),
-      });
+      // Passer à l'étape suivante seulement si l'étape est validée
+      // Sinon, rester sur l'étape courante pour permettre les corrections
+      if (status !== StepStatus.REJECTED) {
+        onNext()
+      }
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde:", error)
     }
-  };
+  }
+
+  const isLoading = saveStep1.isPending || updateStep1.isPending
+
+  const getStatusBadge = () => {
+    switch (status) {
+      case StepStatus.VALIDATED:
+        return (
+          <Badge variant="default" className="bg-green-100 text-green-800 hover:bg-green-100">
+            <CheckCircle className="h-3 w-3 mr-1" />
+            Validée
+          </Badge>
+        )
+      case StepStatus.IN_PROGRESS:
+        return (
+          <Badge variant="default" className="bg-blue-100 text-blue-800 hover:bg-blue-100">
+            <Clock className="h-3 w-3 mr-1" />
+            En cours
+          </Badge>
+        )
+      case StepStatus.REJECTED:
+        return (
+          <Badge variant="destructive">
+            <XCircle className="h-3 w-3 mr-1" />
+            Rejetée
+          </Badge>
+        )
+      default:
+        return null
+    }
+  }
 
   return (
-    <Card className="w-full max-w-6xl mx-auto relative">
-      {/* Boutons en haut à droite */}
-      {isUpdate && (
-        <div className="absolute top-4 right-4 z-10 flex gap-2">
-          {!isEditing ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsEditing(true)}
-            >
-              Mettre à jour
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={async () => {
-                  setUpdateLoading(true);
-                  const payload = {
-                    lastName: form.getValues("lastName"),
-                    firstNames: form.getValues("firstNames").map(f => f.value),
-                    gender: form.getValues("gender"),
-                    birthDate: form.getValues("birthDate"),
-                    nationality: form.getValues("nationality"),
-                    idType: form.getValues("idType"),
-                  };
-                  await updateStep1.mutateAsync(payload);
-                  setUpdateLoading(false);
-                  setIsEditing(false);
-                }}
-                disabled={updateLoading}
-              >
-                {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
-                {updateLoading ? "Enregistrement..." : "Enregistrer"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsEditing(false)}
-                disabled={updateLoading}
-              >
-                Annuler
-              </Button>
-            </>
-          )}
-        </div>
-      )}
+    <Card className="w-full max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle>Étape 1 : Informations personnelles</CardTitle>
-        <CardDescription>Remplissez vos informations de base pour l&apos;inscription</CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Étape 1: Informations personnelles</CardTitle>
+            <CardDescription>Veuillez remplir vos informations personnelles de base</CardDescription>
+          </div>
+          {getStatusBadge()}
+        </div>
+
+        {status === StepStatus.REJECTED && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+            <p className="text-sm text-red-800">
+              Cette étape a été rejetée. Veuillez corriger les informations et soumettre à nouveau.
+            </p>
+          </div>
+        )}
+
+        {!canModify && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+            <p className="text-sm text-yellow-800">
+              Cette étape ne peut plus être modifiée car elle est validée ou votre application est soumise.
+            </p>
+          </div>
+        )}
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-row flex-wrap gap-6 items-start">
-            <div className="flex flex-col gap-6 min-w-[250px] flex-1">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Informations de base */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Prénom *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Votre prénom" disabled={!canModify} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <FormField
                 control={form.control}
                 name="lastName"
@@ -157,74 +166,59 @@ export function Step1Form({ initialData, onNext, status }: {
                   <FormItem>
                     <FormLabel>Nom *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Votre nom" {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Input placeholder="Votre nom" disabled={!canModify} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              {/* Prénoms dynamiques */}
-              <FormLabel>Prénom(s) *</FormLabel>
-              {fields.map((f, idx) => (
-              <FormField
-                  key={f.id}
-                control={form.control}
-                  name={`firstNames.${idx}.value`}
-                render={({ field }) => (
-                    <FormItem className="flex items-center gap-2">
-                    <FormControl>
-                        <Input placeholder={`Prénom ${idx + 1}`} {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                      {fields.length > 1 && isEditing && (
-                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(idx)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              ))}
-              {isEditing && (
-                <Button type="button" variant="outline" size="sm" onClick={() => append({ value: "" })}> <Plus className="h-4 w-4 mr-2" /> Ajouter un prénom </Button>
-              )}
             </div>
-            <div className="flex flex-col gap-6 min-w-[250px] flex-1">
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="gender"
+                name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Sexe *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
+                    <FormLabel>Email *</FormLabel>
                     <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Sélectionner" />
-                        </SelectTrigger>
+                      <Input type="email" placeholder="votre@email.com" disabled={!canModify} {...field} />
                     </FormControl>
-                      <SelectContent>
-                        <SelectItem value="M">Homme</SelectItem>
-                        <SelectItem value="F">Femme</SelectItem>
-                        <SelectItem value="Non-binary">Non-binaire</SelectItem>
-                      </SelectContent>
-                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
-                name="birthDate"
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Téléphone *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="+33 1 23 45 67 89" disabled={!canModify} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <FormField
+                control={form.control}
+                name="dateOfBirth"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Date de naissance *</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Input type="date" disabled={!canModify} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
                 name="nationality"
@@ -232,28 +226,29 @@ export function Step1Form({ initialData, onNext, status }: {
                   <FormItem>
                     <FormLabel>Nationalité *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nationalité" {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Input placeholder="Française" disabled={!canModify} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
-                name="idType"
+                name="gender"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Type de pièce d&apos;identité *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
+                    <FormLabel>Genre *</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!canModify}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="CNI">Carte Nationale d&apos;Identité</SelectItem>
-                        <SelectItem value="PASSPORT">Passeport</SelectItem>
-                        <SelectItem value="ACTE_NAISSANCE">Acte de naissance</SelectItem>
+                        <SelectItem value="MALE">Homme</SelectItem>
+                        <SelectItem value="FEMALE">Femme</SelectItem>
+                        <SelectItem value="OTHER">Autre</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -261,9 +256,73 @@ export function Step1Form({ initialData, onNext, status }: {
                 )}
               />
             </div>
-            <div className="w-full">
-              <Button type="submit" className="w-full" disabled={!isEditing}>
-                Suivant
+
+            {/* Adresse */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Adresse</h3>
+
+              <FormField
+                control={form.control}
+                name="address.street"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Rue *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="123 Rue de la Paix" disabled={!canModify} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <FormField
+                  control={form.control}
+                  name="address.city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ville *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Paris" disabled={!canModify} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="address.postalCode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Code postal *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="75001" disabled={!canModify} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="address.country"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Pays *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="France" disabled={!canModify} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="submit" disabled={isLoading || !canModify}>
+                {isLoading ? "Sauvegarde..." : isUpdate ? "Mettre à jour" : "Suivant"}
               </Button>
             </div>
           </form>

@@ -1,205 +1,429 @@
 "use client"
 
-import { useForm } from "react-hook-form"
+import { useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { StepStatus } from "@/types/registration"
-import { useSaveStep2, useUpdateStep2 } from "@/hooks/useRegistration";
-import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox"
+import { Plus, Trash2 } from "lucide-react"
+import type { Step2Data, StepStatus } from "@/types/registration"
+import { useSaveStep2, useUpdateStep2 } from "@/hooks/useRegistration"
 
 const step2Schema = z.object({
-  phone: z.string().min(1, "Téléphone requis"),
-  email: z.string().email("Email invalide"),
-  address: z.string().min(1, "Adresse requise"),
-  country: z.string().min(1, "Pays requis"),
-  city: z.string().min(1, "Ville requise"),
-  district: z.string().min(1, "Quartier requis"),
+  educationLevel: z.string().min(1, "Niveau d'éducation requis"),
+  institution: z.string().min(2, "Institution requise"),
+  graduationYear: z
+    .number()
+    .min(1950)
+    .max(new Date().getFullYear() + 10),
+  fieldOfStudy: z.string().min(2, "Domaine d'étude requis"),
+  gpa: z.number().min(0).max(20).optional(),
+  hasWorkExperience: z.boolean(),
+  workExperience: z
+    .array(
+      z.object({
+        company: z.string().min(2, "Nom de l'entreprise requis"),
+        position: z.string().min(2, "Poste requis"),
+        startDate: z.string().min(1, "Date de début requise"),
+        endDate: z.string().optional(),
+        description: z.string().min(10, "Description requise (min 10 caractères)"),
+      }),
+    )
+    .optional(),
+  languages: z
+    .array(
+      z.object({
+        language: z.string().min(2, "Langue requise"),
+        level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "NATIVE"]),
+      }),
+    )
+    .min(1, "Au moins une langue requise"),
 })
 
-type Step2FormValues = z.infer<typeof step2Schema>
-
 export interface Step2FormProps {
-  initialData?: Step2FormValues
+  initialData?: Step2Data
   onNext: () => void
   onPrevious: () => void
   isUpdate?: boolean
-  canModify?: boolean
+  canModify: boolean
   status: StepStatus | null
 }
 
-export function Step2Form({ initialData, onNext, onPrevious, status }: Readonly<Step2FormProps>) {
-  const form = useForm<Step2FormValues>({
+export function Step2Form({ initialData, onNext, onPrevious, isUpdate = false}: Readonly<Step2FormProps>) {
+  const saveStep2 = useSaveStep2()
+  const updateStep2 = useUpdateStep2()
+
+  const form = useForm<Step2Data>({
     resolver: zodResolver(step2Schema),
     defaultValues: initialData || {
-      phone: "",
-      email: "",
-      address: "",
-      country: "",
-      city: "",
-      district: "",
+      educationLevel: "",
+      institution: "",
+      graduationYear: new Date().getFullYear(),
+      fieldOfStudy: "",
+      gpa: undefined,
+      hasWorkExperience: false,
+      workExperience: [],
+      languages: [{ language: "", level: "INTERMEDIATE" }],
     },
   })
 
-  const saveStep2 = useSaveStep2();
-  const updateStep2 = useUpdateStep2();
+  const {
+    fields: workFields,
+    append: appendWork,
+    remove: removeWork,
+  } = useFieldArray({
+    control: form.control,
+    name: "workExperience",
+  })
 
-  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
+  const {
+    fields: langFields,
+    append: appendLang,
+    remove: removeLang,
+  } = useFieldArray({
+    control: form.control,
+    name: "languages",
+  })
 
-  const [updateLoading, setUpdateLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  const hasWorkExperience = form.watch("hasWorkExperience")
 
-  const onSubmit = async (data: Step2FormValues) => {
-    if (isUpdate) {
-      updateStep2.mutate(data, {
-        onSuccess: () => onNext(),
-      });
-    } else {
-      saveStep2.mutate(data, {
-        onSuccess: () => onNext(),
-      });
+  const onSubmit = async (data: Step2Data) => {
+    try {
+      if (isUpdate) {
+        await updateStep2.mutateAsync(data)
+      } else {
+        await saveStep2.mutateAsync(data)
+      }
+      onNext()
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde:", error)
     }
   }
 
+  const isLoading = saveStep2.isPending || updateStep2.isPending
+
   return (
-    <Card className="w-full max-w-6xl mx-auto relative">
-      {/* Boutons en haut à droite */}
-      {isUpdate && (
-        <div className="absolute top-4 right-4 z-10 flex gap-2">
-          {!isEditing ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsEditing(true)}
-            >
-              Mettre à jour
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={async () => {
-                  setUpdateLoading(true);
-                  await updateStep2.mutateAsync(form.getValues());
-                  setUpdateLoading(false);
-                  setIsEditing(false);
-                }}
-                disabled={updateLoading}
-              >
-                {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
-                {updateLoading ? "Enregistrement..." : "Enregistrer"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsEditing(false)}
-                disabled={updateLoading}
-              >
-                Annuler
-              </Button>
-            </>
-          )}
-        </div>
-      )}
+    <Card className="w-full max-w-4xl mx-auto">
       <CardHeader>
         <CardTitle>Étape 2: Formation et expérience</CardTitle>
         <CardDescription>Partagez votre parcours académique et professionnel</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-row flex-wrap gap-6 items-start">
-            <div className="flex flex-col gap-6 min-w-[250px] flex-1">
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Téléphone *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Numéro de téléphone" {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email *</FormLabel>
-                    <FormControl>
-                      <Input type="email" placeholder="votre@email.com" {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Adresse *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Adresse complète" {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            {/* Formation */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Formation académique</h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="educationLevel"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Niveau d&apos;éducation *</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="BAC">Baccalauréat</SelectItem>
+                          <SelectItem value="BAC+2">Bac+2 (BTS/DUT)</SelectItem>
+                          <SelectItem value="BAC+3">Bac+3 (Licence)</SelectItem>
+                          <SelectItem value="BAC+5">Bac+5 (Master)</SelectItem>
+                          <SelectItem value="DOCTORAT">Doctorat</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="institution"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Institution *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Université de Paris" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <FormField
+                  control={form.control}
+                  name="fieldOfStudy"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Domaine d&apos;étude *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Informatique" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="graduationYear"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Année de diplôme *</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="1950"
+                          max={new Date().getFullYear() + 10}
+                          {...field}
+                          onChange={(e) => field.onChange(Number.parseInt(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="gpa"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Moyenne générale (optionnel)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          max="20"
+                          placeholder="15.5"
+                          {...field}
+                          onChange={(e) =>
+                            field.onChange(e.target.value ? Number.parseFloat(e.target.value) : undefined)
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
-            <div className="flex flex-col gap-6 min-w-[250px] flex-1">
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Pays *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Pays" {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="city"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Ville *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ville" {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="district"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Quartier *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Quartier" {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+
+            {/* Expérience professionnelle */}
+            <div className="space-y-4">
+              <div className="flex items-center space-x-2">
+                <FormField
+                  control={form.control}
+                  name="hasWorkExperience"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormControl>
+                        <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel>J&apos;ai une expérience professionnelle</FormLabel>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {hasWorkExperience && (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h4 className="font-medium">Expériences professionnelles</h4>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        appendWork({
+                          company: "",
+                          position: "",
+                          startDate: "",
+                          endDate: "",
+                          description: "",
+                        })
+                      }
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Ajouter
+                    </Button>
+                  </div>
+
+                  {workFields.map((field, index) => (
+                    <Card key={field.id} className="p-4">
+                      <div className="flex justify-between items-start mb-4">
+                        <h5 className="font-medium">Expérience {index + 1}</h5>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => removeWork(index)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name={`workExperience.${index}.company`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Entreprise *</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Google" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name={`workExperience.${index}.position`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Poste *</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Développeur Frontend" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name={`workExperience.${index}.startDate`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Date de début *</FormLabel>
+                              <FormControl>
+                                <Input type="date" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name={`workExperience.${index}.endDate`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Date de fin (optionnel)</FormLabel>
+                              <FormControl>
+                                <Input type="date" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name={`workExperience.${index}.description`}
+                        render={({ field }) => (
+                          <FormItem className="mt-4">
+                            <FormLabel>Description *</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder="Décrivez vos responsabilités et réalisations..."
+                                className="min-h-[100px]"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </Card>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="w-full flex justify-between mt-4">
+
+            {/* Langues */}
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-medium">Langues</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => appendLang({ language: "", level: "INTERMEDIATE" })}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Ajouter
+                </Button>
+              </div>
+
+              {langFields.map((field, index) => (
+                <div key={field.id} className="flex gap-4 items-end">
+                  <FormField
+                    control={form.control}
+                    name={`languages.${index}.language`}
+                    render={({ field }) => (
+                      <FormItem className="flex-1">
+                        <FormLabel>Langue *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Français" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name={`languages.${index}.level`}
+                    render={({ field }) => (
+                      <FormItem className="flex-1">
+                        <FormLabel>Niveau *</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="BEGINNER">Débutant</SelectItem>
+                            <SelectItem value="INTERMEDIATE">Intermédiaire</SelectItem>
+                            <SelectItem value="ADVANCED">Avancé</SelectItem>
+                            <SelectItem value="NATIVE">Natif</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {langFields.length > 1 && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => removeLang(index)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-between">
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit">
-                Suivant
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Sauvegarde..." : "Suivant"}
               </Button>
             </div>
           </form>

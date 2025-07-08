@@ -1,190 +1,405 @@
 "use client"
 
-import { useForm } from "react-hook-form"
+import { useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import type { StepStatus } from "@/types/registration"
-import { useSaveStep3, useUpdateStep3 } from "@/hooks/useRegistration";
-import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox"
+import { Plus, Trash2, Upload } from "lucide-react"
+import type { Step3Data, StepStatus } from "@/types/registration"
+import { useSaveStep3, useUpdateStep3 } from "@/hooks/useRegistration"
 
 const step3Schema = z.object({
-  previousSchool: z.string().min(1, "École précédente requise"),
-  educationLevel: z.string().min(1, "Niveau d'éducation requis"),
-  graduationYear: z.string().min(1, "Année d'obtention requise"),
-  honors: z.string().min(1, "Mention requise"),
-  diplomaCountry: z.string().min(1, "Pays du diplôme requis"),
+  motivation: z.string().min(50, "La motivation doit contenir au moins 50 caractères"),
+  goals: z.string().min(30, "Les objectifs doivent contenir au moins 30 caractères"),
+  availableStartDate: z.string().min(1, "Date de début requise"),
+  preferredSchedule: z.enum(["FULL_TIME", "PART_TIME", "EVENING", "WEEKEND"]),
+  hasSpecialNeeds: z.boolean(),
+  specialNeeds: z.string().optional(),
+  emergencyContact: z.object({
+    name: z.string().min(2, "Nom du contact requis"),
+    relationship: z.string().min(2, "Relation requise"),
+    phone: z.string().min(10, "Téléphone requis"),
+    email: z.string().email("Email invalide"),
+  }),
+  documents: z
+    .array(
+      z.object({
+        type: z.string().min(1, "Type de document requis"),
+        fileName: z.string().min(1, "Nom de fichier requis"),
+        fileUrl: z.string().url("URL invalide"),
+      }),
+    )
+    .min(1, "Au moins un document requis"),
 })
 
-type Step3FormValues = z.infer<typeof step3Schema>
-
 export interface Step3FormProps {
-  initialData?: Step3FormValues
+  initialData?: Step3Data
   onComplete: () => void
   onPrevious: () => void
   isUpdate?: boolean
-  canModify?: boolean
+  canModify: boolean
   status: StepStatus | null
 }
 
-export function Step3Form({ initialData, onComplete, onPrevious, status }: Readonly<Step3FormProps>) {
-  const form = useForm<Step3FormValues>({
+export function Step3Form({ initialData, onComplete, onPrevious, isUpdate = false }: Readonly<Step3FormProps>) {
+  const saveStep3 = useSaveStep3()
+  const updateStep3 = useUpdateStep3()
+
+  const form = useForm<Step3Data>({
     resolver: zodResolver(step3Schema),
     defaultValues: initialData || {
-      previousSchool: "",
-      educationLevel: "",
-      graduationYear: "",
-      honors: "",
-      diplomaCountry: "",
+      motivation: "",
+      goals: "",
+      availableStartDate: "",
+      preferredSchedule: "FULL_TIME",
+      hasSpecialNeeds: false,
+      specialNeeds: "",
+      emergencyContact: {
+        name: "",
+        relationship: "",
+        phone: "",
+        email: "",
+      },
+      documents: [],
     },
   })
 
-  const saveStep3 = useSaveStep3();
-  const updateStep3 = useUpdateStep3();
+  const {
+    fields: docFields,
+    append: appendDoc,
+    remove: removeDoc,
+  } = useFieldArray({
+    control: form.control,
+    name: "documents",
+  })
 
-  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
+  const hasSpecialNeeds = form.watch("hasSpecialNeeds")
 
-  const [updateLoading, setUpdateLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-
-  const onSubmit = async (data: Step3FormValues) => {
-    if (isUpdate) {
-      updateStep3.mutate(data, {
-        onSuccess: () => onComplete(),
-      });
-    } else {
-      saveStep3.mutate(data, {
-        onSuccess: () => onComplete(),
-      });
+  const onSubmit = async (data: Step3Data) => {
+    try {
+      if (isUpdate) {
+        await updateStep3.mutateAsync(data)
+      } else {
+        await saveStep3.mutateAsync(data)
+      }
+      onComplete()
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde:", error)
     }
   }
 
+  const isLoading = saveStep3.isPending || updateStep3.isPending
+
   return (
-    <Card className="w-full max-w-6xl mx-auto relative">
-      {/* Boutons en haut à droite */}
-      {isUpdate && (
-        <div className="absolute top-4 right-4 z-10 flex gap-2">
-          {!isEditing ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsEditing(true)}
-            >
-              Mettre à jour
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={async () => {
-                  setUpdateLoading(true);
-                  await updateStep3.mutateAsync(form.getValues());
-                  setUpdateLoading(false);
-                  setIsEditing(false);
-                }}
-                disabled={updateLoading}
-              >
-                {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
-                {updateLoading ? "Enregistrement..." : "Enregistrer"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsEditing(false)}
-                disabled={updateLoading}
-              >
-                Annuler
-              </Button>
-            </>
-          )}
-        </div>
-      )}
+    <Card className="w-full max-w-4xl mx-auto">
       <CardHeader>
-        <CardTitle>Étape 3: Parcours scolaire</CardTitle>
-        <CardDescription>Renseignez les informations sur votre parcours académique</CardDescription>
+        <CardTitle>Étape 3: Finalisation</CardTitle>
+        <CardDescription>Dernières informations et documents requis</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-row flex-wrap gap-6 items-start">
-            <div className="flex flex-col gap-6 min-w-[250px] flex-1">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            {/* Motivation et objectifs */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Motivation et objectifs</h3>
+
               <FormField
                 control={form.control}
-                name="previousSchool"
+                name="motivation"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>École précédente *</FormLabel>
+                    <FormLabel>Lettre de motivation *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nom de l'école précédente" {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Textarea
+                        placeholder="Expliquez pourquoi vous souhaitez rejoindre notre programme..."
+                        className="min-h-[150px]"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
-                name="educationLevel"
+                name="goals"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Niveau d&apos;éducation *</FormLabel>
+                    <FormLabel>Objectifs professionnels *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Licence, Master, etc." {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="graduationYear"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Année d&apos;obtention *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="2023" {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="flex flex-col gap-6 min-w-[250px] flex-1">
-              <FormField
-                control={form.control}
-                name="honors"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Mention *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Très bien, Bien, etc." {...field} value={field.value ?? ""} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="diplomaCountry"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Pays du diplôme *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Pays du diplôme" {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Textarea
+                        placeholder="Décrivez vos objectifs à court et long terme..."
+                        className="min-h-[100px]"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-            <div className="w-full flex justify-between mt-4">
+
+            {/* Disponibilités */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Disponibilités</h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="availableStartDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Date de début souhaitée *</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="preferredSchedule"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Horaires préférés *</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="FULL_TIME">Temps plein</SelectItem>
+                          <SelectItem value="PART_TIME">Temps partiel</SelectItem>
+                          <SelectItem value="EVENING">Soirée</SelectItem>
+                          <SelectItem value="WEEKEND">Week-end</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            {/* Besoins spéciaux */}
+            <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="hasSpecialNeeds"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                    <FormControl>
+                      <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                      <FormLabel>J&apos;ai des besoins spéciaux ou des accommodements requis</FormLabel>
+                    </div>
+                  </FormItem>
+                )}
+              />
+
+              {hasSpecialNeeds && (
+                <FormField
+                  control={form.control}
+                  name="specialNeeds"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Détails des besoins spéciaux</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Décrivez vos besoins spéciaux ou accommodements requis..."
+                          className="min-h-[100px]"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+            </div>
+
+            {/* Contact d'urgence */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Contact d&apos;urgence</h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="emergencyContact.name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nom complet *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Jean Dupont" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="emergencyContact.relationship"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Relation *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Père, Mère, Conjoint..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="emergencyContact.phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Téléphone *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="+33 1 23 45 67 89" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="emergencyContact.email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email *</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="contact@email.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            {/* Documents */}
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-medium">Documents requis</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    appendDoc({
+                      type: "",
+                      fileName: "",
+                      fileUrl: "",
+                    })
+                  }
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Ajouter
+                </Button>
+              </div>
+
+              {docFields.map((field, index) => (
+                <Card key={field.id} className="p-4">
+                  <div className="flex justify-between items-start mb-4">
+                    <h5 className="font-medium">Document {index + 1}</h5>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => removeDoc(index)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <FormField
+                      control={form.control}
+                      name={`documents.${index}.type`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Type de document *</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Sélectionner" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="CV">CV</SelectItem>
+                              <SelectItem value="DIPLOME">Diplôme</SelectItem>
+                              <SelectItem value="RELEVÉ_NOTES">Relevé de notes</SelectItem>
+                              <SelectItem value="LETTRE_RECOMMANDATION">Lettre de recommandation</SelectItem>
+                              <SelectItem value="PIECE_IDENTITE">Pièce d&apos;identité</SelectItem>
+                              <SelectItem value="AUTRE">Autre</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`documents.${index}.fileName`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nom du fichier *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="cv.pdf" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`documents.${index}.fileUrl`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>URL du fichier *</FormLabel>
+                          <div className="flex gap-2">
+                            <FormControl>
+                              <Input placeholder="https://..." {...field} />
+                            </FormControl>
+                            <Button type="button" variant="outline" size="sm">
+                              <Upload className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </Card>
+              ))}
+
+              {docFields.length === 0 && (
+                <div className="text-center py-8 text-gray-500">
+                  <Upload className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>Aucun document ajouté</p>
+                  <p className="text-sm">Cliquez sur Ajouter pour commencer</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-between">
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit">
-                Suivant
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Finalisation..." : "Terminer l'inscription"}
               </Button>
             </div>
           </form>

@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/axios"
-import type { Step1Data, Step2Data, Step3Data, Step4Data, Step5Data, StepRegistration, RegistrationProgress } from "@/types/registration"
+import type { Step1Data, Step2Data, Step3Data, StepRegistration, RegistrationProgress } from "@/types/registration"
 import { AxiosError } from "axios"
 
 export const registrationService = {
@@ -19,16 +19,6 @@ export const registrationService = {
     return response.data
   },
 
-  async saveStep4(data: Step4Data): Promise<StepRegistration> {
-    const response = await apiClient.post("/steps/4", data)
-    return response.data
-  },
-
-  async saveStep5(data: Step5Data): Promise<StepRegistration> {
-    const response = await apiClient.post("/steps/5", data)
-    return response.data
-  },
-
   // Mettre à jour une étape
   async updateStep1(data: Step1Data): Promise<StepRegistration> {
     const response = await apiClient.put("/steps/1", data)
@@ -42,16 +32,6 @@ export const registrationService = {
 
   async updateStep3(data: Step3Data): Promise<StepRegistration> {
     const response = await apiClient.put("/steps/3", data)
-    return response.data
-  },
-
-  async updateStep4(data: Step4Data): Promise<StepRegistration> {
-    const response = await apiClient.put("/steps/4", data)
-    return response.data
-  },
-
-  async updateStep5(data: Step5Data): Promise<StepRegistration> {
-    const response = await apiClient.put("/steps/5", data)
     return response.data
   },
 
@@ -85,12 +65,6 @@ export const registrationService = {
   async checkAllStepsValidated(): Promise<boolean> {
     const response = await apiClient.get("/steps/all-validated")
     return response.data
-  },
-
-  // Soumettre la candidature
-  async submitApplication(): Promise<unknown> {
-    const response = await apiClient.post("/steps/submit");
-    return response.data;
   },
 
   // Utilitaire pour parser les données JSON du backend

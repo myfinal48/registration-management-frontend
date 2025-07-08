@@ -66,20 +66,8 @@ export const navigationConfig: NavigationItem[] = [
   },
   // Candidate
   {
-    title: "Inscription",
+    title: "Mes dossiers",
     href: "/dashboard/registration",
-    icon: FileText,
-    roles: [UserRoles.CANDIDATE],
-  },
-    {
-    title: "Faires les recours",
-    href: "/dashboard/appeals",
-    icon: FileText,
-    roles: [UserRoles.CANDIDATE],
-  },
-  {
-    title: "Mes candidatures",
-    href: "/dashboard/applications",
     icon: FileText,
     roles: [UserRoles.CANDIDATE],
   },
@@ -97,7 +85,12 @@ export const navigationConfig: NavigationItem[] = [
   },
 
   // Agent
-
+  {
+    title: "Dossiers à valider",
+    href: "/dashboard/review",
+    icon: FileText,
+    roles: [UserRoles.AGENT],
+  },
   {
     title: "Dossiers validés",
     href: "/dashboard/validated",
