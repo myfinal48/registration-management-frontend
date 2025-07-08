@@ -32,6 +32,11 @@ export enum ActionType {
     to?: string // LocalDate format: yyyy-MM-dd
   }
   
+  export interface ApiResponse<T> {
+    message: string
+    data: T
+  }
+
   // Helper types for UI
   export interface AuditLogStats {
     totalLogs: number

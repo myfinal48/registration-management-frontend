@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
 import { auditService } from "@/services/auditService"
 import type { AuditLogFilters } from "@/types/audit"
-import { AuditCacheKeys } from "@/lib/const";
+
+const AUDIT_QUERY_KEY = ["audit"]
 
 export function useAuditLogs(filters: AuditLogFilters = {}, enabled = true) {
   return useQuery({
-    queryKey: AuditCacheKeys.Search(filters),
+    queryKey: [...AUDIT_QUERY_KEY, "search", filters],
     queryFn: () => auditService.searchAuditLogs(filters),
     enabled,
     staleTime: 2 * 60 * 1000, // 2 minutes (audit data changes frequently)
@@ -14,7 +15,7 @@ export function useAuditLogs(filters: AuditLogFilters = {}, enabled = true) {
 
 export function useAuditLog(id: number) {
   return useQuery({
-    queryKey: AuditCacheKeys.Detail(id),
+    queryKey: [...AUDIT_QUERY_KEY, "detail", id],
     queryFn: () => auditService.getAuditLogById(id),
     enabled: !!id,
   })
@@ -22,7 +23,8 @@ export function useAuditLog(id: number) {
 
 export function useAllAuditLogs() {
   return useQuery({
-    queryKey: AuditCacheKeys.All,
+    queryKey: [...AUDIT_QUERY_KEY, "all"],
     queryFn: auditService.getAllAuditLogs,
+    staleTime: 2 * 60 * 1000, // 2 minutes
   })
 }
