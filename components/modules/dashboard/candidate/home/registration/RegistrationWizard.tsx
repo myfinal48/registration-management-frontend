@@ -18,6 +18,9 @@ import { StepStatus, type Step1Data, type Step2Data, type Step3Data, type StepRe
 import { RegistrationProgressComponent } from "./RegistrationProgress"
 import { DocumentUploadForm } from "@/components/modules/dashboard/candidate/home/documents/DocumentUploadForm"
 import { DocumentList } from "@/components/modules/dashboard/candidate/home/documents/DocumentList"
+import { useSubmitApplication } from "@/hooks/useApplication"
+import { toast } from "sonner"
+import { AxiosError } from "axios"
 
 export function RegistrationWizard() {
   const [currentStep, setCurrentStep] = useState(1)
@@ -30,6 +33,8 @@ export function RegistrationWizard() {
   const { data: canModifyStep1 } = useCanModifyStep(1)
   const { data: canModifyStep2 } = useCanModifyStep(2)
   const { data: canModifyStep3 } = useCanModifyStep(3)
+
+  const submitApplication = useSubmitApplication()
 
   // Déterminer l'étape courante basée sur le progrès
   useEffect(() => {
@@ -260,6 +265,23 @@ export function RegistrationWizard() {
           <div className="space-y-6">
             <DocumentUploadForm />
             <DocumentList />
+            <div className="flex justify-end">
+              <Button
+                onClick={() => {
+                  submitApplication.mutate(undefined, {
+                    onSuccess: (msg) => toast.success(msg || "Candidature soumise avec succès !"),
+                    onError: (err: unknown) => {
+                      const error = err as AxiosError<{ message?: string }>;
+                      toast.error(error.response?.data?.message || error.message || "Erreur lors de la soumission")
+                    }
+                  })
+                }}
+                disabled={submitApplication.isPending || (allStepsValidated === false)}
+                variant="default"
+              >
+                {submitApplication.isPending ? "Soumission..." : "Soumettre ma candidature"}
+              </Button>
+            </div>
           </div>
         )}
       </div>
