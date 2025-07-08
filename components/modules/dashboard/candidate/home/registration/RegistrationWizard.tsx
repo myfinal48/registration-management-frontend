@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button"
 import { CheckCircle, AlertCircle, Clock } from "lucide-react"
 import { StepStatus, type Step1Data, type Step2Data, type Step3Data, type StepRegistration } from "@/types/registration"
 import { RegistrationProgressComponent } from "./RegistrationProgress"
+import { DocumentUploadForm } from "@/components/modules/dashboard/candidate/home/documents/DocumentUploadForm"
+import { DocumentList } from "@/components/modules/dashboard/candidate/home/documents/DocumentList"
 
 export function RegistrationWizard() {
   const [currentStep, setCurrentStep] = useState(1)
@@ -44,14 +46,14 @@ export function RegistrationWizard() {
         }
       }
 
-      // S'assurer que l'étape ne dépasse pas 3
-      nextStep = Math.min(nextStep, 3)
+      // S'assurer que l'étape ne dépasse pas 4 (ajout étape documents)
+      nextStep = Math.min(nextStep, 4)
       setCurrentStep(nextStep)
     }
   }, [progress])
 
   const handleNext = () => {
-    if (currentStep < 3) {
+    if (currentStep < 4) {
       setCurrentStep(currentStep + 1)
     }
   }
@@ -68,7 +70,8 @@ export function RegistrationWizard() {
     if (
       stepNumber === 1 ||
       (stepNumber === 2 && progress && progress[0] === StepStatus.VALIDATED) ||
-      (stepNumber === 3 && progress && progress[1] === StepStatus.VALIDATED)
+      (stepNumber === 3 && progress && progress[1] === StepStatus.VALIDATED) ||
+      (stepNumber === 4 && progress && progress[2] === StepStatus.VALIDATED)
     ) {
       setCurrentStep(stepNumber)
     }
@@ -92,6 +95,8 @@ export function RegistrationWizard() {
         return canModifyStep2 ?? true
       case 3:
         return canModifyStep3 ?? true
+      case 4:
+        return true // Les documents sont toujours modifiables tant que le dossier n'est pas validé
       default:
         return false
     }
@@ -172,12 +177,13 @@ export function RegistrationWizard() {
 
       {/* Navigation entre les étapes */}
       <div className="flex justify-center space-x-4">
-        {[1, 2, 3].map((stepNumber) => {
+        {[1, 2, 3, 4].map((stepNumber) => {
           const status = getStepStatus(stepNumber)
           const canNavigate =
             stepNumber === 1 ||
             (stepNumber === 2 && progress && progress[0] === StepStatus.VALIDATED) ||
-            (stepNumber === 3 && progress && progress[1] === StepStatus.VALIDATED)
+            (stepNumber === 3 && progress && progress[1] === StepStatus.VALIDATED) ||
+            (stepNumber === 4 && progress && progress[2] === StepStatus.VALIDATED)
 
           return (
             <Button
@@ -191,7 +197,7 @@ export function RegistrationWizard() {
                 ${status === StepStatus.REJECTED ? "border-red-500 text-red-700" : ""}
               `}
             >
-              Étape {stepNumber}
+              {stepNumber <= 3 ? `Étape ${stepNumber}` : "Documents"}
               {status === StepStatus.VALIDATED && <CheckCircle className="ml-1 h-3 w-3" />}
               {status === StepStatus.IN_PROGRESS && <Clock className="ml-1 h-3 w-3" />}
             </Button>
@@ -248,6 +254,13 @@ export function RegistrationWizard() {
             canModify={canModifyCurrentStep()}
             status={getStepStatus(3)}
           />
+        )}
+
+        {currentStep === 4 && (
+          <div className="space-y-6">
+            <DocumentUploadForm />
+            <DocumentList />
+          </div>
         )}
       </div>
     </div>
