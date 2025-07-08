@@ -8,6 +8,7 @@ import {
   FileText,
   Receipt,
   MessageCircle,
+  Shield,
 } from "lucide-react"
 
 export interface NavigationItem {
@@ -55,6 +56,12 @@ export const navigationConfig: NavigationItem[] = [
     title: "Utilisateurs",
     href: "/dashboard/users",
     icon: Users,
+    roles: [UserRoles.ADMIN],
+  },
+  {
+    title: "Audit",
+    href: "/dashboard/audit",
+    icon: Shield,
     roles: [UserRoles.ADMIN],
   },
   // Candidate
