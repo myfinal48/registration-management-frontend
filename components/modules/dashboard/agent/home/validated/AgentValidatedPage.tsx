@@ -19,8 +19,8 @@ type Candidate = {
 
 export function AgentValidatedPage() {
   const { data: candidates, isLoading } = useQuery<Candidate[]>({
-    queryKey: ["candidates", "validated"],
-    queryFn: async () => (await apiClient.get("/admin/candidates-validated")).data,
+    queryKey: ["agent", "candidates", "validated"],
+    queryFn: async () => (await apiClient.get("/agent/candidates-validated")).data,
   });
 
   if (isLoading) return <div>Chargement...</div>;

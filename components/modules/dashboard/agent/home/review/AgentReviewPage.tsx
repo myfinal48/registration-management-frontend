@@ -29,11 +29,20 @@ type Candidate = {
   };
 };
 
+const DOCUMENT_TYPES = [
+  { value: "CNI_RECTO", label: "CNI Recto" },
+  { value: "CNI_VERSO", label: "CNI Verso" },
+  { value: "ACTE_NAISSANCE", label: "Acte de naissance" },
+  { value: "DIPLOME_BAC", label: "Diplôme Bac" },
+  { value: "DIPLOME_SUP", label: "Diplôme Supérieur" },
+  { value: "PHOTO_IDENTITE", label: "Photo d'identité" },
+];
+
 export function AgentReviewPage() {
   const queryClient = useQueryClient();
   const { data: candidates, isLoading } = useQuery<Candidate[]>({
-    queryKey: ["candidates", "toValidate"],
-    queryFn: async () => (await apiClient.get("/admin/candidates-to-validate")).data,
+    queryKey: ["agent", "candidates", "toValidate"],
+    queryFn: async () => (await apiClient.get("/agent/candidates-to-validate")).data,
   });
 
   const validateDoc = useMutation({
@@ -41,7 +50,7 @@ export function AgentReviewPage() {
       (await apiClient.patch(`/documents/${docId}/valider?status=${status}${comment ? `&comment=${encodeURIComponent(comment)}` : ""}`)).data,
     onSuccess: () => {
       toast.success("Document mis à jour !");
-      queryClient.invalidateQueries({ queryKey: ["candidates", "toValidate"] });
+      queryClient.invalidateQueries({ queryKey: ["agent", "candidates", "toValidate"] });
     },
     onError: () => toast.error("Erreur lors de la validation/refus."),
   });
@@ -51,7 +60,7 @@ export function AgentReviewPage() {
       (await apiClient.post(`/appeals/${applicationId}/respond`, { response, approved })).data,
     onSuccess: () => {
       toast.success("Réponse envoyée !");
-      queryClient.invalidateQueries({ queryKey: ["candidates", "toValidate"] });
+      queryClient.invalidateQueries({ queryKey: ["agent", "candidates", "toValidate"] });
     },
     onError: () => toast.error("Erreur lors de la réponse au recours."),
   });
@@ -129,5 +138,47 @@ export function AgentReviewPage() {
         </Card>
       ))}
     </div>
+  );
+}
+
+export function DocumentUploadForm() {
+  const [file, setFile] = useState<File | null>(null);
+  const [type, setType] = useState<string>("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (file && type) {
+      // Exemple de payload correct pour test (à adapter selon l'usage réel)
+      const payload = {
+        lastName: "Dupont",
+        firstNames: ["Jean"],
+        gender: "F",
+        birthDate: "2000-01-01", // Date valide, >16 ans
+        nationality: "Française",
+        idType: "CNI"
+      };
+      console.log("Payload envoyé :", payload);
+      // upload.mutate({ file, type });
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex gap-2 items-end">
+      <select
+        value={type}
+        onChange={e => setType(e.target.value)}
+        className="border rounded px-2 py-1"
+        required
+      >
+        <option value="">Type de document</option>
+        {DOCUMENT_TYPES.map((dt) => (
+          <option key={dt.value} value={dt.value}>{dt.label}</option>
+        ))}
+      </select>
+      <Input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+      <Button type="submit" disabled={!file || !type}>
+        Uploader
+      </Button>
+    </form>
   );
 } 

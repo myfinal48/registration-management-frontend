@@ -1,83 +1,95 @@
 // Types pour les étapes d'inscription
 export interface Step1Data {
-  firstName: string
   lastName: string
-  email: string
-  phone: string
-  dateOfBirth: string
+  firstNames: string[]
+  gender: "M" | "F" | "Non-binary"
+  birthDate: string // ISO string
   nationality: string
-  gender: "MALE" | "FEMALE" | "OTHER"
-  address: {
-    street: string
-    city: string
-    postalCode: string
-    country: string
-  }
+  idType: IdTypeEnum
 }
 
 export interface Step2Data {
-  educationLevel: string
-  institution: string
-  graduationYear: number
-  fieldOfStudy: string
-  gpa?: number
-  hasWorkExperience: boolean
-  workExperience?: {
-    company: string
-    position: string
-    startDate: string
-    endDate?: string
-    description: string
-  }[]
-  languages: {
-    language: string
-    level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "NATIVE"
-  }[]
+  phone: string
+  email: string
+  address: string
+  country: string
+  city: string
+  district: string
 }
 
 export interface Step3Data {
-  motivation: string
-  goals: string
-  availableStartDate: string
-  preferredSchedule: "FULL_TIME" | "PART_TIME" | "EVENING" | "WEEKEND"
-  hasSpecialNeeds: boolean
-  specialNeeds?: string
-  emergencyContact: {
-    name: string
-    relationship: string
-    phone: string
-    email: string
-  }
-  documents: {
-    type: string
-    fileName: string
-    fileUrl: string
-  }[]
+  previousSchool: string
+  educationLevel: string
+  graduationYear: string
+  honors: string
+  diplomaCountry: string
 }
 
 // Énumérations correspondant au backend
 export enum StepStatus {
+  NOT_STARTED = "NOT_STARTED",
   IN_PROGRESS = "IN_PROGRESS",
   VALIDATED = "VALIDATED",
   REJECTED = "REJECTED",
 }
 
 export enum ApplicationStatus {
-  DRAFT = "DRAFT",
+  IN_PROGRESS = "IN_PROGRESS",
   SUBMITTED = "SUBMITTED",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+  UNDER_REVIEW = "UNDER_REVIEW",
+  PENDING_PAYMENT = "PENDING_PAYMENT",
+  PAID = "PAID",
+  ACCEPTED = "ACCEPTED",
+}
+
+export enum DocumentStatus {
+  PENDING = "PENDING",
   APPROVED = "APPROVED",
   REJECTED = "REJECTED",
 }
 
+export enum DocumentType {
+  CNI_RECTO = "CNI_RECTO",
+  CNI_VERSO = "CNI_VERSO",
+  ACTE_NAISSANCE = "ACTE_NAISSANCE",
+  DIPLOME_BAC = "DIPLOME_BAC",
+  DIPLOME_SUP = "DIPLOME_SUP",
+  PHOTO_IDENTITE = "PHOTO_IDENTITE",
+}
+
+export enum IdTypeEnum {
+  CNI = "CNI",
+  PASSPORT = "PASSPORT",
+  BIRTH_CERTIFICATE = "BIRTH_CERTIFICATE",
+}
+
+export interface AppealResponse {
+  id: number
+  reason: string
+  appealDate: string // ISO string
+  response: string
+  responseDate: string // ISO string
+  resolved: boolean
+  approved: boolean
+}
+
+// Formulaire global d'inscription (RegistrationFormDTO)
+export interface RegistrationFormData {
+  personalInfo: Step1Data
+  education: Step3Data
+}
+
 // Modèle StepRegistration correspondant au backend
 export interface StepRegistration {
-  id: string
+  id: number
   stepNumber: number
   data: string // JSON string dans le backend
   status: StepStatus
-  lastModifiedDate: string
+  lastModifiedDate: string // ISO string
   application: {
-    id: string
+    id: number
     userId: string
     applicationStatus: ApplicationStatus
   }
@@ -85,13 +97,13 @@ export interface StepRegistration {
 
 // Interface pour les données parsées
 export interface ParsedStepRegistration {
-  id: string
+  id: number
   stepNumber: number
-  data: Step1Data | Step2Data | Step3Data
+  data: RegistrationFormData | Step1Data | Step2Data | Step3Data
   status: StepStatus
   lastModifiedDate: string
   application: {
-    id: string
+    id: number
     userId: string
     applicationStatus: ApplicationStatus
   }
@@ -106,4 +118,18 @@ export type RegistrationStep = {
   data: RegistrationData
   status: StepStatus
   lastModifiedDate: string
+}
+
+// Type pour une filière (major)
+export interface Major {
+  id: number;
+  name: string;
+  description: string;
+  code: string;
+}
+
+// Type pour un vœu (choix de filière)
+export interface SelectedMajor {
+  majorId: number;
+  order: number;
 }

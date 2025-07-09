@@ -4,6 +4,18 @@ import { Badge } from "@/components/ui/badge";
 import { Download, Trash2 } from "lucide-react";
 import type { UploadedDocument } from "@/types/document";
 
+function getStatusLabel(status: string) {
+  switch (status) {
+    case "APPROVED":
+      return "Validé";
+    case "REJECTED":
+      return "Refusé";
+    case "PENDING":
+    default:
+      return "En attente";
+  }
+}
+
 export function DocumentList() {
   const { data: documents = [], isLoading } = useUserDocuments();
   const deleteDoc = useDeleteDocument();
@@ -17,7 +29,7 @@ export function DocumentList() {
           <div>
             <div className="font-medium">{doc.fileName}</div>
             <Badge variant={doc.status === "APPROVED" ? "default" : doc.status === "REJECTED" ? "destructive" : "outline"}>
-              {doc.status}
+              {getStatusLabel(doc.status)}
             </Badge>
             {doc.validationComment && <div className="text-xs text-red-500">{doc.validationComment}</div>}
           </div>

@@ -59,7 +59,7 @@ export const navigationConfig: NavigationItem[] = [
   },
   // Candidate
   {
-    title: "Mes dossiers",
+    title: "Inscription",
     href: "/dashboard/registration",
     icon: FileText,
     roles: [UserRoles.CANDIDATE],

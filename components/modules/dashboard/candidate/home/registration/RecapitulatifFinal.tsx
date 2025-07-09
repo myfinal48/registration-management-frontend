@@ -15,7 +15,7 @@ interface RecapitulatifFinalProps {
   canSubmit: boolean;
 }
 
-export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents, onPrevious, onSubmit, isSubmitting, canSubmit }: RecapitulatifFinalProps) {
+export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents, onPrevious, onSubmit, isSubmitting, canSubmit }: Readonly<RecapitulatifFinalProps>) {
   return (
     <div className="space-y-6">
       <Card>

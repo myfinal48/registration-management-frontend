@@ -13,15 +13,18 @@ import { Step2Form } from "@/components/modules/dashboard/candidate/home/registr
 import { Step3Form } from "@/components/modules/dashboard/candidate/home/registration/Step3Form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { CheckCircle, AlertCircle } from "lucide-react"
 import { StepStatus, type Step1Data, type Step2Data, type Step3Data, type StepRegistration } from "@/types/registration"
 import { RegistrationProgressComponent } from "./RegistrationProgress"
 import { useSubmitApplication } from "@/hooks/useApplication"
 import { toast } from "sonner"
 import { AxiosError } from "axios"
 import { SubmitAppealForm } from "@/components/modules/dashboard/candidate/home/appeals/SubmitAppealForm"
-import { RecapitulatifFinal } from "@/components/modules/dashboard/candidate/home/registration/RecapitulatifFinal"
 import { useUserDocuments } from "@/hooks/useDocuments"
+import { DocumentUploadForm } from "@/components/modules/dashboard/candidate/home/documents/DocumentUploadForm";
+import { DocumentList } from "@/components/modules/dashboard/candidate/home/documents/DocumentList";
+import { Step4VoeuxForm } from "@/components/modules/dashboard/candidate/home/registration/Step4VoeuxForm";
+import { useQuery } from "@tanstack/react-query";
+import { Calendar, Unlock, Lock, GraduationCap, PenSquare, FileText, CheckCircle, AlertCircle } from "lucide-react";
 
 export function RegistrationWizard() {
   const [currentStep, setCurrentStep] = useState(1)
@@ -38,6 +41,12 @@ export function RegistrationWizard() {
   const submitApplication = useSubmitApplication()
   const { data: documents } = useUserDocuments();
 
+  // Récupérer les vœux existants du candidat
+  const { data: selectedMajors = [] } = useQuery<number[]>({
+    queryKey: ["userMajors"],
+    queryFn: async () => (await fetch("/api/application/majors").then(res => res.json())),
+  });
+
   // Déterminer l'étape courante basée sur le progrès
   useEffect(() => {
     if (progress && progress.length > 0) {
@@ -53,14 +62,14 @@ export function RegistrationWizard() {
         }
       }
 
-      // S'assurer que l'étape ne dépasse pas 4 (ajout étape documents)
-      nextStep = Math.min(nextStep, 4)
+      // S'assurer que l'étape ne dépasse pas 5 (ajout étape voeux + documents)
+      nextStep = Math.min(nextStep, 5)
       setCurrentStep(nextStep)
     }
   }, [progress])
 
   const handleNext = () => {
-    if (currentStep < 4) {
+    if (currentStep < 5) {
       setCurrentStep(currentStep + 1)
     }
   }
@@ -68,19 +77,6 @@ export function RegistrationWizard() {
   const handlePrevious = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1)
-    }
-  }
-
-  const handleStepClick = (stepNumber: number) => {
-    // Permettre de naviguer vers une étape seulement si elle peut être modifiée
-    // ou si l'étape précédente est validée
-    if (
-      stepNumber === 1 ||
-      (stepNumber === 2 && progress && progress[0] === StepStatus.VALIDATED) ||
-      (stepNumber === 3 && progress && progress[1] === StepStatus.VALIDATED) ||
-      (stepNumber === 4 && progress && progress[2] === StepStatus.VALIDATED)
-    ) {
-      setCurrentStep(stepNumber)
     }
   }
 
@@ -103,16 +99,21 @@ export function RegistrationWizard() {
       case 3:
         return canModifyStep3 ?? true
       case 4:
+        return true // Les vœux sont toujours modifiables tant que le dossier n'est pas validé
+      case 5:
         return true // Les documents sont toujours modifiables tant que le dossier n'est pas validé
       default:
         return false
     }
   }
 
-  const getStepStatus = (stepNumber: number): StepStatus | null => {
-    if (!progress || progress.length < stepNumber) return null
-    return progress[stepNumber - 1]
-  }
+  // Helper pour savoir si une étape est accessible (unlock)
+  const isStepAccessible = (stepNumber: number) => {
+    if (stepNumber === 1) return true;
+    if (!progress) return false;
+    // L'étape N est accessible si l'étape N-1 est validée
+    return progress[stepNumber - 2] === StepStatus.VALIDATED;
+  };
 
   if (progressLoading) {
     return (
@@ -165,53 +166,83 @@ export function RegistrationWizard() {
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-8">
-      {/* Barre de progression */}
-      {progress && <RegistrationProgressComponent progress={progress} currentStep={currentStep} />}
+      {/* Mon dossier - Cartes étapes */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold mb-6">Mon dossier</h2>
+        <div className="flex gap-6">
+          {/* Carte État civil */}
+          <div className={`flex-1 rounded-xl p-5 bg-white shadow-sm border transition-all flex flex-col justify-between ${currentStep === 1 ? "ring-2 ring-blue-500" : ""}`}>
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <Calendar className="text-blue-600" />
+                <span className="font-semibold">État civil</span>
+              </div>
+              {isStepAccessible(1)
+                ? <Unlock className="text-green-500" />
+                : <Lock className="text-gray-400" />}
+            </div>
+            <div className="text-sm text-gray-600">Complétez vos informations d&apos;état civil</div>
+          </div>
+          {/* Carte Scolarité */}
+          <div className={`flex-1 rounded-xl p-5 bg-white shadow-sm border transition-all flex flex-col justify-between ${currentStep === 2 ? "ring-2 ring-blue-500" : ""}`}>
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <GraduationCap className="text-blue-600" />
+                <span className="font-semibold">Scolarité</span>
+              </div>
+              {isStepAccessible(2)
+                ? <Unlock className="text-green-500" />
+                : <Lock className="text-gray-400" />}
+            </div>
+            <div className="text-sm text-gray-600">Complétez vos informations de scolarité</div>
+          </div>
+          {/* Carte Vœux */}
+          <div className={`flex-1 rounded-xl p-5 bg-white shadow-sm border transition-all flex flex-col justify-between ${currentStep === 4 ? "ring-2 ring-blue-500" : ""}`}>
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <PenSquare className="text-blue-600" />
+                <span className="font-semibold">Vœux</span>
+              </div>
+              {isStepAccessible(3)
+                ? <Unlock className="text-green-500" />
+                : <Lock className="text-gray-400" />}
+            </div>
+            <div className="text-sm text-gray-600">Faites vos vœux et faites vos jeux</div>
+          </div>
+          {/* Carte Documents */}
+          <div className={`flex-1 rounded-xl p-5 bg-white shadow-sm border transition-all flex flex-col justify-between ${currentStep === 5 ? "ring-2 ring-blue-500" : ""}`}>
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <FileText className="text-blue-600" />
+                <span className="font-semibold">Documents</span>
+              </div>
+              {isStepAccessible(4)
+                ? <Unlock className="text-green-500" />
+                : <Lock className="text-gray-400" />}
+            </div>
+            <div className="text-sm text-gray-600">Téléverser vos pièces justificatives</div>
+          </div>
+        </div>
+      </div>
 
       {/* Message d'alerte pour les étapes rejetées */}
       {hasRejectedSteps && (
         <>
-          <Card className="border-red-200 bg-red-50">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <AlertCircle className="h-5 w-5 text-red-600" />
-                <p className="text-sm text-red-800">
-                  Une ou plusieurs étapes ont été rejetées. Veuillez les corriger et les soumettre à nouveau.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-2">
+              <AlertCircle className="h-5 w-5 text-red-600" />
+              <p className="text-sm text-red-800">
+                Une ou plusieurs étapes ont été rejetées. Veuillez les corriger et les soumettre à nouveau.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
           <div className="mt-6">
             <SubmitAppealForm />
           </div>
         </>
       )}
-
-      {/* Navigation entre les étapes */}
-      <div className="flex justify-center space-x-4">
-        {[1, 2, 3, 4].map((stepNumber) => {
-          const canNavigate =
-            stepNumber === 1 ||
-            (stepNumber === 2 && progress && progress[0] === StepStatus.VALIDATED) ||
-            (stepNumber === 3 && progress && progress[1] === StepStatus.VALIDATED) ||
-            (stepNumber === 4 && progress && progress[2] === StepStatus.VALIDATED)
-
-          return (
-            <Button
-              key={stepNumber}
-              variant={currentStep === stepNumber ? "default" : "outline"}
-              size="sm"
-              onClick={() => handleStepClick(stepNumber)}
-              disabled={!canNavigate}
-            >
-              {stepNumber === 1 && "Informations personnelles"}
-              {stepNumber === 2 && "Coordonnées"}
-              {stepNumber === 3 && "Parcours scolaire"}
-              {stepNumber === 4 && "Aperçu & finalisation"}
-            </Button>
-          )
-        })}
-      </div>
 
       {/* Message si l'étape ne peut pas être modifiée */}
       {!canModifyCurrentStep() && (
@@ -231,11 +262,24 @@ export function RegistrationWizard() {
       <div className="min-h-[600px]">
         {currentStep === 1 && (
           <Step1Form
-            initialData={getStepData<Step1Data>(step1Data ?? null)}
+            initialData={(() => {
+              const data = getStepData<Step1Data>(step1Data ?? null)
+              if (!data) return undefined
+              const allowedIdTypes = ["CNI", "PASSPORT", "ACTE_NAISSANCE"] as const;
+              type AllowedIdType = typeof allowedIdTypes[number];
+              const idTypeStr = typeof data.idType === "string" ? data.idType : String(data.idType);
+              return {
+                ...data,
+                firstNames: Array.isArray(data.firstNames)
+                  ? data.firstNames.map((fn) => ({ value: fn }))
+                  : [],
+                idType: allowedIdTypes.includes(idTypeStr as AllowedIdType)
+                  ? (idTypeStr as AllowedIdType)
+                  : undefined,
+              };
+            })()}
             onNext={handleNext}
-            isUpdate={!!step1Data}
             canModify={canModifyCurrentStep()}
-            status={getStepStatus(1)}
           />
         )}
 
@@ -246,7 +290,7 @@ export function RegistrationWizard() {
             onPrevious={handlePrevious}
             isUpdate={!!step2Data}
             canModify={canModifyCurrentStep()}
-            status={getStepStatus(2)}
+            status={progress ? progress[1] : null}
           />
         )}
 
@@ -257,29 +301,57 @@ export function RegistrationWizard() {
             onPrevious={handlePrevious}
             isUpdate={!!step3Data}
             canModify={canModifyCurrentStep()}
-            status={getStepStatus(3)}
+            status={progress ? progress[2] : null}
           />
         )}
 
         {currentStep === 4 && (
-          <RecapitulatifFinal
-            step1Data={getStepData<Step1Data>(step1Data ?? null)}
-            step2Data={getStepData<Step2Data>(step2Data ?? null)}
-            step3Data={getStepData<Step3Data>(step3Data ?? null)}
-            documents={documents}
-            onPrevious={handlePrevious}
-            onSubmit={() => {
-              submitApplication.mutate(undefined, {
-                onSuccess: (msg) => toast.success(msg || "Candidature soumise avec succès !"),
-                onError: (err: unknown) => {
-                  const error = err as AxiosError<{ message?: string }>;
-                  toast.error(error.response?.data?.message ?? error.message ?? "Erreur lors de la soumission")
-                }
-              })
+          <Step4VoeuxForm
+            initialMajors={selectedMajors}
+            onNext={async (majors) => {
+              await fetch("/api/application/majors", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ majorIds: majors }),
+              });
+              handleNext();
             }}
-            isSubmitting={submitApplication.isPending}
-            canSubmit={!!allStepsValidated && !!documents && documents.every(d => d.status === "APPROVED")}
           />
+        )}
+
+        {currentStep === 5 && (
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Dépôt des dossiers</CardTitle>
+                <CardDescription>Merci de déposer tous les documents demandés pour finaliser votre inscription.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <h4 className="font-medium mb-2">Mes documents</h4>
+                <div className="mb-4 space-y-4">
+                  <DocumentUploadForm />
+                  <DocumentList />
+                </div>
+                {/* Bouton de soumission visible seulement si tous les documents sont validés */}
+                <div className="flex justify-end mt-6">
+                  <Button
+                    onClick={() => {
+                      submitApplication.mutate(undefined, {
+                        onSuccess: (msg) => toast.success(msg || "Candidature soumise avec succès !"),
+                        onError: (err: unknown) => {
+                          const error = err as AxiosError<{ message?: string }>;
+                          toast.error(error.response?.data?.message ?? error.message ?? "Erreur lors de la soumission")
+                        }
+                      })
+                    }}
+                    disabled={!documents || !documents.length || !documents.every(d => d.status === "APPROVED") || submitApplication.isPending}
+                  >
+                    {submitApplication.isPending ? "Soumission..." : "Soumettre ma candidature"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         )}
       </div>
 
