@@ -1,22 +1,32 @@
 import { apiClient } from "@/lib/axios";
-import type { CandidateApplication, CreateApplicationRequest } from "@/types/application";
+import { ApplicationStatus, Application } from "@/types/registration";
+import { User } from "@/types/user";
 
 export const applicationService = {
-  async getMyApplications(): Promise<CandidateApplication[]> {
-    const { data } = await apiClient.get<CandidateApplication[]>("/applications/mine");
-    return data;
+  async submitApplication(): Promise<string> {
+    const response = await apiClient.post("/application/submit");
+    return response.data;
   },
-  async getMyApplicationById(id: number): Promise<CandidateApplication> {
-    const { data } = await apiClient.get<CandidateApplication>(`/applications/candidate/${id}`);
-    return data;
+
+  async revertToInProgress(userId: number): Promise<string> {
+    const response = await apiClient.post(`/application/revert/${userId}`);
+    return response.data;
   },
-  async createAndSubmitApplication(payload: CreateApplicationRequest): Promise<CandidateApplication> {
-    const { data } = await apiClient.post<CandidateApplication>("/applications", payload);
-    return data;
+
+  async resetAllStepsToInProgress(userId: number): Promise<string> {
+    const response = await apiClient.post(`/application/reset-steps/${userId}`);
+    return response.data;
   },
-  async getActiveSession(): Promise<import("@/types").Session> {
-    const { data } = await apiClient.get<import("@/types").Session[]>("/sessions/active");
-    // On suppose qu'il n'y a qu'une seule session active à la fois
-    return Array.isArray(data) ? data[0] : data;
+
+  async getApplications(status?: string): Promise<Application[]> {
+    const response = await apiClient.get("/applications", {
+      params: status ? { status } : undefined,
+    });
+    return response.data;
+  },
+
+  async getApplicationStatuses(): Promise<string[]> {
+    const response = await apiClient.get("/applications/statuses");
+    return response.data;
   },
 }; 
