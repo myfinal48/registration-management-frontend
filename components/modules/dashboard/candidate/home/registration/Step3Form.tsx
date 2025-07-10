@@ -140,7 +140,7 @@ export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step
                 Précédent
               </Button>
               <Button type="submit">
-                Terminer l'inscription
+                suivant
               </Button>
             </div>
           </form>

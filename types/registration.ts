@@ -133,3 +133,18 @@ export interface SelectedMajor {
   majorId: number;
   order: number;
 }
+
+// Type pour une candidature (application)
+export interface Application {
+  id: number;
+  user: {
+    id: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    // autres champs si besoin
+  };
+  applicationStatus: ApplicationStatus;
+  submissionDate: string;
+  // autres champs si besoin
+}

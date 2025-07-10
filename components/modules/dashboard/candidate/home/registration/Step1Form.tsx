@@ -115,24 +115,24 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
               {/* Prénoms dynamiques */}
               <FormLabel>Prénom(s) *</FormLabel>
               {fields.map((f, idx) => (
-                <FormField
+              <FormField
                   key={f.id}
-                  control={form.control}
+                control={form.control}
                   name={`firstNames.${idx}.value`}
-                  render={({ field }) => (
+                render={({ field }) => (
                     <FormItem className="flex items-center gap-2">
-                      <FormControl>
+                    <FormControl>
                         <Input placeholder={`Prénom ${idx + 1}`} {...field} value={field.value ?? ""} disabled={!canModify} />
-                      </FormControl>
+                    </FormControl>
                       {fields.length > 1 && canModify && (
                         <Button type="button" variant="ghost" size="icon" onClick={() => remove(idx)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               ))}
               {canModify && (
                 <Button type="button" variant="outline" size="sm" onClick={() => append({ value: "" })}> <Plus className="h-4 w-4 mr-2" /> Ajouter un prénom </Button>
@@ -146,11 +146,11 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
                   <FormItem>
                     <FormLabel>Sexe *</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!canModify}>
-                      <FormControl>
+                    <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
                         </SelectTrigger>
-                      </FormControl>
+                    </FormControl>
                       <SelectContent>
                         <SelectItem value="M">Homme</SelectItem>
                         <SelectItem value="F">Femme</SelectItem>

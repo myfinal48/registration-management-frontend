@@ -78,12 +78,7 @@ export const navigationConfig: NavigationItem[] = [
   },
 
   // Agent
-  {
-    title: "Dossiers à traiter",
-    href: "/dashboard/review",
-    icon: FileText,
-    roles: [UserRoles.AGENT],
-  },
+
   {
     title: "Dossiers validés",
     href: "/dashboard/validated",

@@ -24,7 +24,7 @@ import { DocumentUploadForm } from "@/components/modules/dashboard/candidate/hom
 import { DocumentList } from "@/components/modules/dashboard/candidate/home/documents/DocumentList";
 import { Step4VoeuxForm } from "@/components/modules/dashboard/candidate/home/registration/Step4VoeuxForm";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, Unlock, Lock, GraduationCap, PenSquare, FileText, CheckCircle, AlertCircle } from "lucide-react";
+import { Calendar, Unlock, Lock, GraduationCap, PenSquare, FileText, CheckCircle, AlertCircle, LockKeyhole } from "lucide-react";
 
 export function RegistrationWizard() {
   const [currentStep, setCurrentStep] = useState(1)
@@ -177,9 +177,13 @@ export function RegistrationWizard() {
                 <Calendar className="text-blue-600" />
                 <span className="font-semibold">État civil</span>
               </div>
-              {isStepAccessible(1)
-                ? <Unlock className="text-green-500" />
-                : <Lock className="text-gray-400" />}
+              {progress && progress[0] === StepStatus.VALIDATED ? (
+                <LockKeyhole className="text-green-500 fill-green-500" />
+              ) : currentStep === 1 || isStepAccessible(1) ? (
+                <Unlock className="text-green-500" />
+              ) : (
+                <Lock className="text-gray-400" />
+              )}
             </div>
             <div className="text-sm text-gray-600">Complétez vos informations d&apos;état civil</div>
           </div>
@@ -190,9 +194,13 @@ export function RegistrationWizard() {
                 <GraduationCap className="text-blue-600" />
                 <span className="font-semibold">Scolarité</span>
               </div>
-              {isStepAccessible(2)
-                ? <Unlock className="text-green-500" />
-                : <Lock className="text-gray-400" />}
+              {progress && progress[1] === StepStatus.VALIDATED ? (
+                <LockKeyhole className="text-green-500 fill-green-500" />
+              ) : currentStep === 2 || isStepAccessible(2) ? (
+                <Unlock className="text-green-500" />
+              ) : (
+                <Lock className="text-gray-400" />
+              )}
             </div>
             <div className="text-sm text-gray-600">Complétez vos informations de scolarité</div>
           </div>
@@ -203,9 +211,13 @@ export function RegistrationWizard() {
                 <PenSquare className="text-blue-600" />
                 <span className="font-semibold">Vœux</span>
               </div>
-              {isStepAccessible(3)
-                ? <Unlock className="text-green-500" />
-                : <Lock className="text-gray-400" />}
+              {progress && progress[2] === StepStatus.VALIDATED ? (
+                <LockKeyhole className="text-green-500 fill-green-500" />
+              ) : currentStep === 4 || isStepAccessible(3) ? (
+                <Unlock className="text-green-500" />
+              ) : (
+                <Lock className="text-gray-400" />
+              )}
             </div>
             <div className="text-sm text-gray-600">Faites vos vœux et faites vos jeux</div>
           </div>
@@ -216,9 +228,13 @@ export function RegistrationWizard() {
                 <FileText className="text-blue-600" />
                 <span className="font-semibold">Documents</span>
               </div>
-              {isStepAccessible(4)
-                ? <Unlock className="text-green-500" />
-                : <Lock className="text-gray-400" />}
+              {progress && progress[3] === StepStatus.VALIDATED ? (
+                <LockKeyhole className="text-green-500 fill-green-500" />
+              ) : currentStep === 5 || isStepAccessible(4) ? (
+                <Unlock className="text-green-500" />
+              ) : (
+                <Lock className="text-gray-400" />
+              )}
             </div>
             <div className="text-sm text-gray-600">Téléverser vos pièces justificatives</div>
           </div>
