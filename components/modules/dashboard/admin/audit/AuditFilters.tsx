@@ -85,6 +85,7 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
       from: "",
       to: "",
     })
+    onSearch() // Ajouté pour recharger la liste après reset
   }
 
   const hasActiveFilters = Object.values(filters).some((value) => value !== undefined && value !== "")
