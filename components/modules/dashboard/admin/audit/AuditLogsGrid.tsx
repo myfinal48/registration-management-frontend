@@ -86,7 +86,36 @@ export function AuditLogsGrid({ auditLogs }: { auditLogs: AuditLog[] }) {
       {
         accessorKey: "actionType",
         header: "Type d'action",
-        cell: ({ row }: { row: Row<AuditLog> }) => String(row.getValue("actionType")).replace(/_/g, " "),
+        cell: ({ row }: { row: Row<AuditLog> }) => {
+          const actionType = String(row.getValue("actionType"));
+          const getActionTypeColor = (actionType: string) => {
+            switch (actionType) {
+              case "LOGIN":
+                return "bg-blue-100 text-blue-800 border border-blue-200 px-2 py-1 rounded text-xs font-semibold dark:bg-blue-900 dark:text-blue-200 dark:border-blue-700";
+              case "PAYMENT":
+                return "bg-green-100 text-green-800 border border-green-200 px-2 py-1 rounded text-xs font-semibold dark:bg-green-900 dark:text-green-200 dark:border-green-700";
+              case "DOCUMENT_VALIDATION":
+                return "bg-purple-100 text-purple-800 border border-purple-200 px-2 py-1 rounded text-xs font-semibold dark:bg-purple-900 dark:text-purple-200 dark:border-purple-700";
+              case "STEP_REJECTION":
+                return "bg-red-100 text-red-800 border border-red-200 px-2 py-1 rounded text-xs font-semibold dark:bg-red-900 dark:text-red-200 dark:border-red-700";
+              case "APPEAL":
+                return "bg-orange-100 text-orange-800 border border-orange-200 px-2 py-1 rounded text-xs font-semibold dark:bg-orange-900 dark:text-orange-200 dark:border-orange-700";
+              case "EXPORT_DOWNLOAD":
+                return "bg-indigo-100 text-indigo-800 border border-indigo-200 px-2 py-1 rounded text-xs font-semibold dark:bg-indigo-900 dark:text-indigo-200 dark:border-indigo-700";
+              case "SESSION_CREATION":
+                return "bg-cyan-100 text-cyan-800 border border-cyan-200 px-2 py-1 rounded text-xs font-semibold dark:bg-cyan-900 dark:text-cyan-200 dark:border-cyan-700";
+              case "DOCUMENT_SUBMISSION":
+                return "bg-yellow-100 text-yellow-800 border border-yellow-200 px-2 py-1 rounded text-xs font-semibold dark:bg-yellow-900 dark:text-yellow-200 dark:border-yellow-700";
+              default:
+                return "bg-gray-100 text-gray-800 border border-gray-200 px-2 py-1 rounded text-xs font-semibold dark:bg-gray-900 dark:text-gray-200 dark:border-gray-700";
+            }
+          };
+          return (
+            <span className={getActionTypeColor(actionType)}>
+              {actionType.replace(/_/g, " ")}
+            </span>
+          );
+        },
       },
       {
         accessorKey: "success",
