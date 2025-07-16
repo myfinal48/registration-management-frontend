@@ -88,7 +88,7 @@ export const registrationService = {
   },
 
   // Soumettre la candidature
-  async submitApplication(): Promise<any> {
+  async submitApplication(): Promise<unknown> {
     const response = await apiClient.post("/steps/submit");
     return response.data;
   },
