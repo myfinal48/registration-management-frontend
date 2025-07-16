@@ -1,5 +1,5 @@
-import { AdminDashboard } from "@/components/modules/dashboard/admin/home"
+import { UsersManagement } from '@/components/modules/dashboard/admin'
 
 export default function AdminDashboardPage() {
-    return <AdminDashboard />
+  return <UsersManagement />
 }

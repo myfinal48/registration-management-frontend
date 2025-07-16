@@ -13,8 +13,8 @@ export function HomeHero() {
                     La plateforme moderne pour la gestion des inscriptions académiques et professionnelles. Soumettez facilement votre dossier, choisissez vos filières et suivez l{"'"}avancement de votre candidature en toute simplicité.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <Link href="/dashboard">
-                        <Button size="lg" className="btn-animate">
+                    <Link href="/register">
+                        <Button size="lg" className="btn-animate cursor-pointer">
                             Commencer avec Mongo
                             <ArrowRight className="ml-2 h-5 w-5" />
                         </Button>

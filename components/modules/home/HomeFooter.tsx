@@ -23,7 +23,7 @@ export function HomeFooter() {
                         <h3 className="font-semibold text-foreground mb-4">Liens utiles</h3>
                         <ul className="space-y-2 text-sm text-muted-foreground">
                             <li>
-                                <Link href="/dashboard" className="hover:text-primary">
+                                <Link href="/register" className="hover:text-primary cursor-pointer">
                                     S&apos;inscrire
                                 </Link>
                             </li>
