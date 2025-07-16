@@ -183,8 +183,8 @@ export function Step3Form({ initialData, onComplete, onPrevious, status }: Reado
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit" disabled={!isEditing}>
-                suivant
+              <Button type="submit">
+                Suivant
               </Button>
             </div>
           </form>

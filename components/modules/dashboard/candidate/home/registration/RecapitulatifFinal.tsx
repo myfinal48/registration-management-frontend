@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import type { Step1Data, Step2Data, Step3Data, Major } from "@/types/registration";
 import type { UploadedDocument } from "@/types/document";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { useSubmissionStatus } from "@/hooks/useRegistration";
 
 interface RecapitulatifFinalProps {
   step1Data?: Step1Data;
@@ -22,6 +23,7 @@ interface RecapitulatifFinalProps {
 }
 
 export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents, majors, primaryMajorId, secondaryMajorId, onPrimaryMajorChange, onSecondaryMajorChange, onPrevious, onSubmit, isSubmitting, canSubmit }: Readonly<RecapitulatifFinalProps>) {
+  const { data: submissionStatus } = useSubmissionStatus();
   return (
     <div className="space-y-6">
       <Card>
@@ -117,11 +119,18 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
               </div>
             </div>
           </div>
-          <div className="flex justify-between mt-6">
+          <div className="flex justify-between mt-6 flex-col sm:flex-row gap-4">
             <Button variant="outline" onClick={onPrevious} type="button">Retour</Button>
-            <Button onClick={onSubmit} disabled={!canSubmit || isSubmitting} type="button">
-              {isSubmitting ? "Soumission..." : "Soumettre ma candidature"}
-            </Button>
+            <div className="flex flex-col items-end w-full sm:w-auto">
+              {!canSubmit && submissionStatus && !submissionStatus.readyForSubmission && (
+                <div className="mb-2 text-sm text-red-600 text-right max-w-md">
+                  {submissionStatus.message || "Veuillez compléter toutes les étapes, uploader tous les documents requis et sélectionner une filière principale avant de soumettre votre candidature."}
+                </div>
+              )}
+              <Button onClick={onSubmit} disabled={!canSubmit || isSubmitting} type="button">
+                {isSubmitting ? "Soumission..." : "Soumettre ma candidature"}
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

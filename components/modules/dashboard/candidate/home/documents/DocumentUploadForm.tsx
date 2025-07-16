@@ -28,7 +28,7 @@ const documentSchema = z.object({
 
 type DocumentFormValues = z.infer<typeof documentSchema>;
 
-function DocumentCard({ type, label, userDoc }: { type: DocumentType; label: string; userDoc?: UploadedDocument }) {
+function DocumentCard({ type, label, userDoc, onUploadSuccess }: { type: DocumentType; label: string; userDoc?: UploadedDocument; onUploadSuccess?: () => void }) {
   const form = useForm<DocumentFormValues>({
     resolver: zodResolver(documentSchema),
     defaultValues: { type },
@@ -62,8 +62,12 @@ function DocumentCard({ type, label, userDoc }: { type: DocumentType; label: str
         <form
           className="flex flex-col gap-2 w-full"
           onSubmit={form.handleSubmit((values) => {
-            uploadMutation.mutate({ file: values.file, type });
-            form.reset();
+            uploadMutation.mutate({ file: values.file, type }, {
+              onSuccess: () => {
+                form.reset();
+                if (onUploadSuccess) onUploadSuccess();
+              }
+            });
           })}
         >
           <FormField
@@ -138,7 +142,7 @@ function DocumentCard({ type, label, userDoc }: { type: DocumentType; label: str
   );
 }
 
-export function DocumentUploadForm() {
+export function DocumentUploadForm({ onUploadSuccess }: { onUploadSuccess?: () => void } = {}) {
   const { data: documents } = useUserDocuments();
   const downloadAllZip = useDownloadAllDocumentsZip();
   return (
@@ -164,7 +168,7 @@ export function DocumentUploadForm() {
         {DOCUMENTS.map((docType) => {
           const userDoc = documents?.find((d: UploadedDocument) => d.type === docType.type);
           return (
-            <DocumentCard key={docType.type} type={docType.type as DocumentType} label={docType.label} userDoc={userDoc} />
+            <DocumentCard key={docType.type} type={docType.type as DocumentType} label={docType.label} userDoc={userDoc} onUploadSuccess={onUploadSuccess} />
           );
         })}
       </div>

@@ -157,3 +157,14 @@ export interface Application {
   submissionDate: string;
   // autres champs si besoin
 }
+
+// Statut de soumission pour feedback dynamique
+export interface SubmissionStatusDTO {
+  allStepsValidated: boolean;
+  allDocsApproved: boolean;
+  allStepsCompleted: boolean;
+  allDocsUploaded: boolean;
+  majorSelected: boolean;
+  readyForSubmission: boolean;
+  message: string;
+}

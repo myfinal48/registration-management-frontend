@@ -3,6 +3,8 @@ import { registrationService } from "@/services/registrationService"
 import { toast } from "sonner"
 import { StepStatus } from "@/types/registration"
 import { AxiosError } from "axios"
+import type { SubmissionStatusDTO } from "@/types/registration";
+import { apiClient } from "@/lib/axios";
 
 type ApiErrorResponse = { message?: string }
 
@@ -278,6 +280,17 @@ export function useUpdateStep5() {
       }
     },
   })
+}
+
+export function useSubmissionStatus() {
+  return useQuery<SubmissionStatusDTO>({
+    queryKey: ["registration", "submission-status"],
+    queryFn: async () => {
+      const res = await apiClient.get("/steps/submission-status");
+      return res.data;
+    },
+    staleTime: 1000 * 60,
+  });
 }
 
 export function useSubmitApplication() {

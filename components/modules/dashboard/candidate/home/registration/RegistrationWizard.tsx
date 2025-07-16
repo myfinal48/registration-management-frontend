@@ -127,6 +127,25 @@ export function RegistrationWizard() {
     (app) => app.sessionId === activeSession.id
   );
 
+  // Ajoute cette fonction pour passer à l'étape suivante après upload
+  const handleDocumentUploadNext = () => {
+    if (currentStep === 4) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  // Liste des types de documents obligatoires (DIPLOME_SUP optionnel)
+  const requiredDocumentTypes = [
+    "CNI_RECTO",
+    "CNI_VERSO",
+    "ACTE_NAISSANCE",
+    "DIPLOME_BAC",
+    "PHOTO_IDENTITE"
+  ];
+  const allDocsUploaded = requiredDocumentTypes.every(type =>
+    documents?.some(doc => doc.type === type)
+  );
+
   if (sessionLoading || appsLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -373,9 +392,10 @@ export function RegistrationWizard() {
         {currentStep === 4 && (
           <div>
             <h2 className="text-2xl font-bold mb-6">Étape 4 : Upload des documents</h2>
-            <DocumentUploadForm />
+            <DocumentUploadForm onUploadSuccess={handleDocumentUploadNext} />
             <div className="flex justify-between mt-8">
               <Button variant="outline" onClick={handlePrevious}>Retour</Button>
+              {/* Le bouton Suivant reste pour navigation manuelle si besoin */}
               <Button onClick={handleNext}>Suivant</Button>
             </div>
           </div>
@@ -396,7 +416,7 @@ export function RegistrationWizard() {
               submitApplication();
             }}
             isSubmitting={isSubmitting}
-            canSubmit={!!progress && progress.every((s) => s !== StepStatus.NOT_STARTED) && !!documents && documents.length > 0 && !!primaryMajorId}
+            canSubmit={!!progress && progress.every((s) => s !== StepStatus.NOT_STARTED) && allDocsUploaded && !!primaryMajorId}
           />
         )}
         {isSuccess && (

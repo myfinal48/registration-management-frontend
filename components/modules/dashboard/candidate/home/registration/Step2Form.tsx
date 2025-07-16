@@ -198,7 +198,7 @@ export function Step2Form({ initialData, onNext, onPrevious, status }: Readonly<
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit" disabled={!isEditing}>
+              <Button type="submit">
                 Suivant
               </Button>
             </div>
