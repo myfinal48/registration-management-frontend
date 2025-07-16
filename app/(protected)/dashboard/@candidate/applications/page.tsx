@@ -53,7 +53,7 @@ function ApplicationsListAndForm() {
           ) : (
             <div className="space-y-4">
               {applications.map((app) => (
-                <div key={app.id} className="border rounded p-4 flex flex-col gap-2 bg-white">
+                <div key={app.id} className="border rounded p-4 flex flex-col gap-2">
                   <div className="flex items-center gap-2">
                     <Badge variant={app.applicationStatus === "SUBMITTED" ? "default" : app.applicationStatus === "REJECTED" ? "destructive" : "secondary"}>
                       {app.applicationStatus}
@@ -88,7 +88,7 @@ export default function ApplicationsPage() {
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Gestion de mes candidatures</h1>
+        <h1 className="text-3xl font-bold mb-2">Gestion de mes candidatures</h1>
         <p className="text-gray-600 max-w-2xl mx-auto">
           Retrouvez ici l&apos;historique de vos candidatures et soumettez une nouvelle demande si besoin.
         </p>
