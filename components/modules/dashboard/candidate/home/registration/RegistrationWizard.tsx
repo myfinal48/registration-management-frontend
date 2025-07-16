@@ -23,12 +23,16 @@ import { useCreateAndSubmitApplication, useActiveSession, useMyApplications } fr
 import { DocumentUploadForm } from "@/components/modules/dashboard/candidate/home/documents/DocumentUploadForm";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/axios";
+import { useSession } from "next-auth/react";
 
 export function RegistrationWizard() {
   const [currentStep, setCurrentStep] = useState(1);
   const [majors, setMajors] = useState<Major[]>([]);
   const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>();
   const [secondaryMajorId, setSecondaryMajorId] = useState<number | undefined>();
+  const { data: session } = useSession();
+  const [showWizard, setShowWizard] = useState(false);
+  const [creationError, setCreationError] = useState<string | null>(null);
 
   // Récupérer la liste des filières au montage
   useEffect(() => {
@@ -49,6 +53,7 @@ export function RegistrationWizard() {
   const { data: myApplications, isLoading: appsLoading } = useMyApplications();
 
   const { mutate: submitApplication, isPending: isSubmitting, isSuccess, isError } = useCreateAndSubmitApplication()
+  const { mutate: createApplication, isPending: isCreating } = useCreateAndSubmitApplication();
 
   // Déterminer l'étape courante basée sur le progrès
   useEffect(() => {
@@ -127,13 +132,41 @@ export function RegistrationWizard() {
     );
   }
 
-  if (!hasApplicationForActiveSession) {
+  if (!hasApplicationForActiveSession && !showWizard) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <p className="mb-4 text-lg font-semibold text-gray-700">Vous n&apos;avez pas encore de candidature pour la session active.</p>
-        <Button onClick={() => {/* Appeler ici la logique de création de candidature, ex: open modal ou rediriger */}}>
-          Nouvelle candidature
+        <Button
+          onClick={() => {
+            setCreationError(null);
+            if (!activeSession || !session?.user?.id) return;
+            createApplication(
+              {
+                sessionId: activeSession.id,
+                userId: Number(session.user.id),
+                majorId: 1, // à adapter si besoin (par défaut, ou demander à l'utilisateur plus tard)
+                stepIds: [1, 2, 3, 4],
+              },
+              {
+                onSuccess: () => setShowWizard(true),
+                onError: (err: unknown) => {
+                  // Gestion spécifique du code 409 (conflit)
+                  const errorMsg = (err as Error)?.message || "Erreur lors de la création de la candidature.";
+                  if (errorMsg.includes("409") || errorMsg.includes("already has an application")) {
+                    setShowWizard(true);
+                    setCreationError("Vous avez déjà une candidature pour la session active. Ouverture du dossier...");
+                  } else {
+                    setCreationError(errorMsg);
+                  }
+                },
+              }
+            );
+          }}
+          disabled={isCreating}
+        >
+          {isCreating ? "Création en cours..." : "Nouvelle candidature"}
         </Button>
+        {creationError && <p className="mt-2 text-red-600">{creationError}</p>}
       </div>
     );
   }
@@ -190,6 +223,9 @@ export function RegistrationWizard() {
 
   // Vérifier s'il y a des étapes rejetées
   const hasRejectedSteps = progress?.some((status) => status === StepStatus.REJECTED);
+
+  // Afficher le wizard si showWizard est true OU si une candidature existe déjà pour la session active
+  if (!showWizard && !hasApplicationForActiveSession) return null;
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-8">

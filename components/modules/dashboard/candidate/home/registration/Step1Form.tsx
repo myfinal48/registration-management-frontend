@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Plus, Trash2 } from "lucide-react"
 import { useSaveStep1, useUpdateStep1 } from "@/hooks/useRegistration";
+import { useState } from "react";
 
 const step1Schema = z.object({
   lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères").regex(/^[A-Za-zÀ-ÿ\s-]+$/, "Lettres uniquement"),
@@ -71,6 +72,8 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
   const isEditable = canModify && isUpdate;
 
+  const [updateLoading, setUpdateLoading] = useState(false);
+
   const onSubmit = async (data: Step1FormValues) => {
     const payload = {
       lastName: data.lastName,
@@ -92,7 +95,32 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
   };
 
   return (
-    <Card className="w-full max-w-6xl mx-auto">
+    <Card className="w-full max-w-6xl mx-auto relative">
+      {/* Bouton Mettre à jour en haut à droite */}
+      {isEditable && isUpdate && (
+        <Button
+          className="absolute top-4 right-4 z-10"
+          variant="secondary"
+          size="sm"
+          onClick={async () => {
+            setUpdateLoading(true);
+            const payload = {
+              lastName: form.getValues("lastName"),
+              firstNames: form.getValues("firstNames").map(f => f.value),
+              gender: form.getValues("gender"),
+              birthDate: form.getValues("birthDate"),
+              nationality: form.getValues("nationality"),
+              idType: form.getValues("idType") as "CNI" | "PASSPORT" | "ACTE_NAISSANCE",
+            };
+            await updateStep1.mutateAsync(payload);
+            setUpdateLoading(false);
+          }}
+          disabled={updateLoading}
+        >
+          {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
+          {updateLoading ? "Mise à jour..." : "Mettre à jour"}
+        </Button>
+      )}
       <CardHeader>
         <CardTitle>Étape 1 : Informations personnelles</CardTitle>
         <CardDescription>Remplissez vos informations de base pour l&apos;inscription</CardDescription>
@@ -214,7 +242,7 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
             </div>
             <div className="w-full">
               <Button type="submit" className="w-full" disabled={!isEditable}>
-                {isUpdate ? "Mettre à jour" : "Suivant"}
+                Suivant
               </Button>
             </div>
           </form>

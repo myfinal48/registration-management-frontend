@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import type { StepStatus } from "@/types/registration"
 import { useSaveStep3, useUpdateStep3 } from "@/hooks/useRegistration";
+import { useState } from "react";
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise"),
@@ -47,6 +48,8 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
   const isEditable = canModify && isUpdate;
 
+  const [updateLoading, setUpdateLoading] = useState(false);
+
   const onSubmit = async (data: Step3FormValues) => {
     if (isUpdate) {
       updateStep3.mutate(data, {
@@ -60,7 +63,24 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
   }
 
   return (
-    <Card className="w-full max-w-6xl mx-auto">
+    <Card className="w-full max-w-6xl mx-auto relative">
+      {/* Bouton Mettre à jour en haut à droite */}
+      {isEditable && isUpdate && (
+        <Button
+          className="absolute top-4 right-4 z-10"
+          variant="secondary"
+          size="sm"
+          onClick={async () => {
+            setUpdateLoading(true);
+            await updateStep3.mutateAsync(form.getValues());
+            setUpdateLoading(false);
+          }}
+          disabled={updateLoading}
+        >
+          {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
+          {updateLoading ? "Mise à jour..." : "Mettre à jour"}
+        </Button>
+      )}
       <CardHeader>
         <CardTitle>Étape 3: Parcours scolaire</CardTitle>
         <CardDescription>Renseignez les informations sur votre parcours académique</CardDescription>
@@ -142,7 +162,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
                 Précédent
               </Button>
               <Button type="submit" disabled={!isEditable}>
-                {isUpdate ? "Mettre à jour" : "suivant"}
+                suivant
               </Button>
             </div>
           </form>
