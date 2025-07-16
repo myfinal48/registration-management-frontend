@@ -6,7 +6,7 @@ import type { VariantProps } from "class-variance-authority"
 
 type ButtonVariants = VariantProps<typeof Button>
 
-interface SubmitButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
+interface SubmitButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     loading?: boolean
     label?: string
     loadingText?: string
@@ -55,7 +55,10 @@ export const SubmitButton = forwardRef<HTMLButtonElement, SubmitButtonProps>(
                 type="submit"
                 variant={variant}
                 size={size}
-                className={cn(className)}
+                className={cn(
+                  "cursor-pointer hover:cursor-pointer active:cursor-pointer",
+                  className
+                )}
                 disabled={isDisabled}
                 {...buttonProps}
             >
