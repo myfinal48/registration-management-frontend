@@ -82,13 +82,13 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
             <div className="font-semibold mb-1">Choix des filières</div>
             <div className="flex flex-col gap-4">
               <div>
-                <label className="block font-medium mb-1">Filière principale *</label>
+                <label htmlFor="primary-major" className="block font-medium mb-1">Filière principale *</label>
                 <Select
                   value={primaryMajorId !== undefined ? String(primaryMajorId) : ""}
                   onValueChange={val => onPrimaryMajorChange(Number(val))}
                   required
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger id="primary-major" className="w-full">
                     <SelectValue placeholder="Sélectionner une filière principale" />
                   </SelectTrigger>
                   <SelectContent>
@@ -99,12 +99,12 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
                 </Select>
               </div>
               <div>
-                <label className="block font-medium mb-1">Filière secondaire (optionnelle)</label>
+                <label htmlFor="secondary-major" className="block font-medium mb-1">Filière secondaire (optionnelle)</label>
                 <Select
                   value={secondaryMajorId !== undefined ? String(secondaryMajorId) : ""}
                   onValueChange={val => onSecondaryMajorChange(val ? Number(val) : undefined)}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger id="secondary-major" className="w-full">
                     <SelectValue placeholder="Aucune" />
                   </SelectTrigger>
                   <SelectContent>

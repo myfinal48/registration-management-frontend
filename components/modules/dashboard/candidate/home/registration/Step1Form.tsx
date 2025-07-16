@@ -80,7 +80,7 @@ export function Step1Form({ initialData, onNext, status }: {
       gender: data.gender,
       birthDate: data.birthDate,
       nationality: data.nationality,
-      idType: data.idType as "CNI" | "PASSPORT" | "ACTE_NAISSANCE",
+      idType: form.getValues("idType"),
     };
     if (isUpdate) {
       updateStep1.mutate(payload, {
@@ -119,7 +119,7 @@ export function Step1Form({ initialData, onNext, status }: {
                     gender: form.getValues("gender"),
                     birthDate: form.getValues("birthDate"),
                     nationality: form.getValues("nationality"),
-                    idType: form.getValues("idType") as "CNI" | "PASSPORT" | "ACTE_NAISSANCE",
+                    idType: form.getValues("idType"),
                   };
                   await updateStep1.mutateAsync(payload);
                   setUpdateLoading(false);
