@@ -345,7 +345,6 @@ export function RegistrationWizard() {
               }
             })()}
             onNext={handleNext}
-            canModify={canModifyCurrentStep()}
             status={progress ? progress[0] ?? null : null}
           />
         )}
@@ -354,7 +353,6 @@ export function RegistrationWizard() {
             initialData={getStepData<Step2Data>(step2Data ?? null)}
             onNext={handleNext}
             onPrevious={handlePrevious}
-            canModify={canModifyCurrentStep()}
             status={progress ? progress[1] ?? null : null}
           />
         )}
@@ -363,7 +361,6 @@ export function RegistrationWizard() {
             initialData={getStepData<Step3Data>(step3Data ?? null)}
             onComplete={handleNext}
             onPrevious={handlePrevious}
-            canModify={canModifyCurrentStep()}
             status={progress ? progress[2] ?? null : null}
           />
         )}

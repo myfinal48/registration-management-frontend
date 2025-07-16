@@ -26,11 +26,11 @@ export interface Step3FormProps {
   onComplete: () => void
   onPrevious: () => void
   isUpdate?: boolean
-  canModify: boolean
+  canModify?: boolean
   status: StepStatus | null
 }
 
-export function Step3Form({ initialData, onComplete, onPrevious, canModify = true, status }: Readonly<Step3FormProps>) {
+export function Step3Form({ initialData, onComplete, onPrevious, status }: Readonly<Step3FormProps>) {
   const form = useForm<Step3FormValues>({
     resolver: zodResolver(step3Schema),
     defaultValues: initialData || {
@@ -46,9 +46,9 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
   const updateStep3 = useUpdateStep3();
 
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
-  const isEditable = canModify && isUpdate;
 
   const [updateLoading, setUpdateLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const onSubmit = async (data: Step3FormValues) => {
     if (isUpdate) {
@@ -64,22 +64,44 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
 
   return (
     <Card className="w-full max-w-6xl mx-auto relative">
-      {/* Bouton Mettre à jour en haut à droite */}
-      {isEditable && isUpdate && (
-        <Button
-          className="absolute top-4 right-4 z-10"
-          variant="secondary"
-          size="sm"
-          onClick={async () => {
-            setUpdateLoading(true);
-            await updateStep3.mutateAsync(form.getValues());
-            setUpdateLoading(false);
-          }}
-          disabled={updateLoading}
-        >
-          {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
-          {updateLoading ? "Mise à jour..." : "Mettre à jour"}
-        </Button>
+      {/* Boutons en haut à droite */}
+      {isUpdate && (
+        <div className="absolute top-4 right-4 z-10 flex gap-2">
+          {!isEditing ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+            >
+              Mettre à jour
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  setUpdateLoading(true);
+                  await updateStep3.mutateAsync(form.getValues());
+                  setUpdateLoading(false);
+                  setIsEditing(false);
+                }}
+                disabled={updateLoading}
+              >
+                {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
+                {updateLoading ? "Enregistrement..." : "Enregistrer"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditing(false)}
+                disabled={updateLoading}
+              >
+                Annuler
+              </Button>
+            </>
+          )}
+        </div>
       )}
       <CardHeader>
         <CardTitle>Étape 3: Parcours scolaire</CardTitle>
@@ -96,7 +118,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
                   <FormItem>
                     <FormLabel>École précédente *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nom de l'école précédente" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Nom de l'école précédente" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -109,7 +131,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
                   <FormItem>
                     <FormLabel>Niveau d&apos;éducation *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Licence, Master, etc." {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Licence, Master, etc." {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -122,7 +144,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
                   <FormItem>
                     <FormLabel>Année d&apos;obtention *</FormLabel>
                     <FormControl>
-                      <Input placeholder="2023" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="2023" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -137,7 +159,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
                   <FormItem>
                     <FormLabel>Mention *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Très bien, Bien, etc." {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Très bien, Bien, etc." {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -150,7 +172,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
                   <FormItem>
                     <FormLabel>Pays du diplôme *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Pays du diplôme" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Pays du diplôme" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -161,7 +183,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, canModify = tru
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit" disabled={!isEditable}>
+              <Button type="submit" disabled={!isEditing}>
                 suivant
               </Button>
             </div>

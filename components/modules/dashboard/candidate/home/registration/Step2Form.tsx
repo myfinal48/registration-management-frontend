@@ -27,11 +27,11 @@ export interface Step2FormProps {
   onNext: () => void
   onPrevious: () => void
   isUpdate?: boolean
-  canModify: boolean
+  canModify?: boolean
   status: StepStatus | null
 }
 
-export function Step2Form({ initialData, onNext, onPrevious, canModify = true, status }: Readonly<Step2FormProps>) {
+export function Step2Form({ initialData, onNext, onPrevious, status }: Readonly<Step2FormProps>) {
   const form = useForm<Step2FormValues>({
     resolver: zodResolver(step2Schema),
     defaultValues: initialData || {
@@ -48,9 +48,9 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
   const updateStep2 = useUpdateStep2();
 
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
-  const isEditable = canModify && isUpdate;
 
   const [updateLoading, setUpdateLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const onSubmit = async (data: Step2FormValues) => {
     if (isUpdate) {
@@ -66,22 +66,44 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
 
   return (
     <Card className="w-full max-w-6xl mx-auto relative">
-      {/* Bouton Mettre à jour en haut à droite */}
-      {isEditable && isUpdate && (
-        <Button
-          className="absolute top-4 right-4 z-10"
-          variant="secondary"
-          size="sm"
-          onClick={async () => {
-            setUpdateLoading(true);
-            await updateStep2.mutateAsync(form.getValues());
-            setUpdateLoading(false);
-          }}
-          disabled={updateLoading}
-        >
-          {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
-          {updateLoading ? "Mise à jour..." : "Mettre à jour"}
-        </Button>
+      {/* Boutons en haut à droite */}
+      {isUpdate && (
+        <div className="absolute top-4 right-4 z-10 flex gap-2">
+          {!isEditing ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+            >
+              Mettre à jour
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  setUpdateLoading(true);
+                  await updateStep2.mutateAsync(form.getValues());
+                  setUpdateLoading(false);
+                  setIsEditing(false);
+                }}
+                disabled={updateLoading}
+              >
+                {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
+                {updateLoading ? "Enregistrement..." : "Enregistrer"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditing(false)}
+                disabled={updateLoading}
+              >
+                Annuler
+              </Button>
+            </>
+          )}
+        </div>
       )}
       <CardHeader>
         <CardTitle>Étape 2: Formation et expérience</CardTitle>
@@ -98,7 +120,7 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
                   <FormItem>
                     <FormLabel>Téléphone *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Numéro de téléphone" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Numéro de téléphone" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -111,7 +133,7 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
                   <FormItem>
                     <FormLabel>Email *</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="votre@email.com" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input type="email" placeholder="votre@email.com" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -124,7 +146,7 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
                   <FormItem>
                     <FormLabel>Adresse *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Adresse complète" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Adresse complète" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -139,7 +161,7 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
                   <FormItem>
                     <FormLabel>Pays *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Pays" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Pays" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -152,7 +174,7 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
                   <FormItem>
                     <FormLabel>Ville *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ville" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Ville" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -165,7 +187,7 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
                   <FormItem>
                     <FormLabel>Quartier *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Quartier" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Quartier" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -176,7 +198,7 @@ export function Step2Form({ initialData, onNext, onPrevious, canModify = true, s
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit" disabled={!isEditable}>
+              <Button type="submit" disabled={!isEditing}>
                 Suivant
               </Button>
             </div>

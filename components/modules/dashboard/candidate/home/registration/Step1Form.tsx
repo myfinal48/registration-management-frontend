@@ -43,10 +43,9 @@ type Step1FormValues = {
   idType: "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
 };
 
-export function Step1Form({ initialData, onNext, canModify = true, status }: {
+export function Step1Form({ initialData, onNext, status }: {
   initialData?: Partial<Step1FormValues>,
   onNext: () => void,
-  canModify?: boolean,
   status?: string | null
 }) {
   const form = useForm<Step1FormValues>({
@@ -70,9 +69,9 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
   const updateStep1 = useUpdateStep1();
 
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
-  const isEditable = canModify && isUpdate;
 
   const [updateLoading, setUpdateLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const onSubmit = async (data: Step1FormValues) => {
     const payload = {
@@ -96,30 +95,52 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
 
   return (
     <Card className="w-full max-w-6xl mx-auto relative">
-      {/* Bouton Mettre à jour en haut à droite */}
-      {isEditable && isUpdate && (
-        <Button
-          className="absolute top-4 right-4 z-10"
-          variant="secondary"
-          size="sm"
-          onClick={async () => {
-            setUpdateLoading(true);
-            const payload = {
-              lastName: form.getValues("lastName"),
-              firstNames: form.getValues("firstNames").map(f => f.value),
-              gender: form.getValues("gender"),
-              birthDate: form.getValues("birthDate"),
-              nationality: form.getValues("nationality"),
-              idType: form.getValues("idType") as "CNI" | "PASSPORT" | "ACTE_NAISSANCE",
-            };
-            await updateStep1.mutateAsync(payload);
-            setUpdateLoading(false);
-          }}
-          disabled={updateLoading}
-        >
-          {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
-          {updateLoading ? "Mise à jour..." : "Mettre à jour"}
-        </Button>
+      {/* Boutons en haut à droite */}
+      {isUpdate && (
+        <div className="absolute top-4 right-4 z-10 flex gap-2">
+          {!isEditing ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+            >
+              Mettre à jour
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  setUpdateLoading(true);
+                  const payload = {
+                    lastName: form.getValues("lastName"),
+                    firstNames: form.getValues("firstNames").map(f => f.value),
+                    gender: form.getValues("gender"),
+                    birthDate: form.getValues("birthDate"),
+                    nationality: form.getValues("nationality"),
+                    idType: form.getValues("idType") as "CNI" | "PASSPORT" | "ACTE_NAISSANCE",
+                  };
+                  await updateStep1.mutateAsync(payload);
+                  setUpdateLoading(false);
+                  setIsEditing(false);
+                }}
+                disabled={updateLoading}
+              >
+                {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
+                {updateLoading ? "Enregistrement..." : "Enregistrer"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditing(false)}
+                disabled={updateLoading}
+              >
+                Annuler
+              </Button>
+            </>
+          )}
+        </div>
       )}
       <CardHeader>
         <CardTitle>Étape 1 : Informations personnelles</CardTitle>
@@ -136,7 +157,7 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
                   <FormItem>
                     <FormLabel>Nom *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Votre nom" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Votre nom" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -152,9 +173,9 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
                 render={({ field }) => (
                     <FormItem className="flex items-center gap-2">
                     <FormControl>
-                        <Input placeholder={`Prénom ${idx + 1}`} {...field} value={field.value ?? ""} disabled={!isEditable} />
+                        <Input placeholder={`Prénom ${idx + 1}`} {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
-                      {fields.length > 1 && isEditable && (
+                      {fields.length > 1 && isEditing && (
                         <Button type="button" variant="ghost" size="icon" onClick={() => remove(idx)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -164,7 +185,7 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
                 )}
               />
               ))}
-              {canModify && (
+              {isEditing && (
                 <Button type="button" variant="outline" size="sm" onClick={() => append({ value: "" })}> <Plus className="h-4 w-4 mr-2" /> Ajouter un prénom </Button>
               )}
             </div>
@@ -175,7 +196,7 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sexe *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditable}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
                     <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -198,7 +219,7 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
                   <FormItem>
                     <FormLabel>Date de naissance *</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input type="date" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -211,7 +232,7 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
                   <FormItem>
                     <FormLabel>Nationalité *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nationalité" {...field} value={field.value ?? ""} disabled={!isEditable} />
+                      <Input placeholder="Nationalité" {...field} value={field.value ?? ""} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -223,7 +244,7 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type de pièce d&apos;identité *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditable}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditing}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -241,7 +262,7 @@ export function Step1Form({ initialData, onNext, canModify = true, status }: {
               />
             </div>
             <div className="w-full">
-              <Button type="submit" className="w-full" disabled={!isEditable}>
+              <Button type="submit" className="w-full" disabled={!isEditing}>
                 Suivant
               </Button>
             </div>
