@@ -1,25 +1,20 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { appealService } from "@/services/appealService";
-import type { SubmitAppealRequestDTO, RespondToAppealRequestDTO } from "@/types/appeal";
+import type { AppealResponse, SubmitAppealRequest } from "@/types/appeal";
+
+export function useAppeals() {
+  return useQuery<AppealResponse[]>({
+    queryKey: ["appeals-mine"],
+    queryFn: appealService.getMyAppeals,
+  });
+}
 
 export function useSubmitAppeal() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: SubmitAppealRequestDTO) => appealService.submitAppeal(data),
+    mutationFn: (payload: SubmitAppealRequest) => appealService.submitAppeal(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["registration"] });
-      queryClient.invalidateQueries({ queryKey: ["appeals"] });
-    },
-  });
-}
-
-export function useRespondToAppeal(applicationId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: RespondToAppealRequestDTO) => appealService.respondToAppeal(applicationId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["registration"] });
-      queryClient.invalidateQueries({ queryKey: ["appeals"] });
+      queryClient.invalidateQueries({ queryKey: ["appeals-mine"] });
     },
   });
 } 

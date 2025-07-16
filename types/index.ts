@@ -26,6 +26,14 @@ export interface ApiError {
     };
 }
 
+export interface Session {
+  id: number;
+  name: string;
+  year: string;
+  startDate: string;
+  endDate: string;
+}
+
 // export types
 
 export * from "./user"

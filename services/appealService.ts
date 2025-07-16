@@ -1,14 +1,14 @@
 import { apiClient } from "@/lib/axios";
-import type { AppealResponseDTO, SubmitAppealRequestDTO, RespondToAppealRequestDTO } from "@/types/appeal";
+import type { AppealResponse, SubmitAppealRequest } from "@/types/appeal";
 
 export const appealService = {
-  async submitAppeal(data: SubmitAppealRequestDTO): Promise<AppealResponseDTO> {
-    const response = await apiClient.post("/appeals/submit", data);
-    return response.data.data;
+  async getMyAppeals(): Promise<AppealResponse[]> {
+    const { data } = await apiClient.get<AppealResponse[]>("/appeals/mine");
+    return data;
   },
-
-  async respondToAppeal(applicationId: number, data: RespondToAppealRequestDTO): Promise<AppealResponseDTO> {
-    const response = await apiClient.post(`/appeals/${applicationId}/respond`, data);
-    return response.data.data;
+  async submitAppeal(payload: SubmitAppealRequest): Promise<AppealResponse> {
+    const { data } = await apiClient.post<{ data: AppealResponse }>("/appeals/submit", payload);
+    // Certains backends renvoient { data: ... }, d'autres directement l'objet
+    return data.data ?? data;
   },
 }; 

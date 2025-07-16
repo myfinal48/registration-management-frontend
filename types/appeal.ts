@@ -1,4 +1,6 @@
-export interface AppealResponseDTO {
+// Types pour la gestion des recours (appeals)
+
+export type AppealResponse = {
   id: number;
   reason: string;
   appealDate: string;
@@ -6,13 +8,13 @@ export interface AppealResponseDTO {
   responseDate?: string;
   resolved: boolean;
   approved: boolean;
-}
+};
 
-export interface SubmitAppealRequestDTO {
+export type SubmitAppealRequest = {
   reason: string;
   stepId?: number;
   documentIds?: number[];
-}
+};
 
 export interface RespondToAppealRequestDTO {
   response: string;

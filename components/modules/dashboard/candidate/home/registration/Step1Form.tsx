@@ -9,8 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Plus, Trash2 } from "lucide-react"
-import { toast } from "sonner"
-import { apiClient } from "@/lib/axios"
+import { useSaveStep1, useUpdateStep1 } from "@/hooks/useRegistration";
 
 const step1Schema = z.object({
   lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères").regex(/^[A-Za-zÀ-ÿ\s-]+$/, "Lettres uniquement"),
@@ -43,10 +42,11 @@ type Step1FormValues = {
   idType: "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
 };
 
-export function Step1Form({ initialData, onNext, canModify = true }: {
+export function Step1Form({ initialData, onNext, canModify = true, status }: {
   initialData?: Partial<Step1FormValues>,
   onNext: () => void,
-  canModify?: boolean
+  canModify?: boolean,
+  status?: string | null
 }) {
   const form = useForm<Step1FormValues>({
     resolver: zodResolver(step1Schema),
@@ -65,29 +65,31 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
     name: "firstNames",
   })
 
+  const saveStep1 = useSaveStep1();
+  const updateStep1 = useUpdateStep1();
+
+  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
+  const isEditable = canModify && isUpdate;
+
   const onSubmit = async (data: Step1FormValues) => {
-    try {
-      // Envoi au backend selon la structure Step1DTO
-      const payload = {
-        lastName: data.lastName,
-        firstNames: data.firstNames.map(f => f.value),
-        gender: data.gender,
-        birthDate: data.birthDate,
-        nationality: data.nationality,
-        idType: data.idType,
-      }
-      await apiClient.post("/steps/1", payload)
-      toast.success("Étape 1 enregistrée avec succès !")
-        onNext()
-    } catch (error: unknown) {
-      let message = "Erreur lors de l'enregistrement de l'étape 1"
-      if (typeof error === "object" && error && "response" in error) {
-        const err = error as { response?: { data?: { message?: string } } }
-        message = err.response?.data?.message ?? message
-      }
-      toast.error(message)
+    const payload = {
+      lastName: data.lastName,
+      firstNames: data.firstNames.map(f => f.value),
+      gender: data.gender,
+      birthDate: data.birthDate,
+      nationality: data.nationality,
+      idType: data.idType as "CNI" | "PASSPORT" | "ACTE_NAISSANCE",
+    };
+    if (isUpdate) {
+      updateStep1.mutate(payload, {
+        onSuccess: () => onNext(),
+      });
+    } else {
+      saveStep1.mutate(payload, {
+        onSuccess: () => onNext(),
+      });
     }
-  }
+  };
 
   return (
     <Card className="w-full max-w-6xl mx-auto">
@@ -106,7 +108,7 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
                   <FormItem>
                     <FormLabel>Nom *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Votre nom" {...field} value={field.value ?? ""} disabled={!canModify} />
+                      <Input placeholder="Votre nom" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -122,9 +124,9 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
                 render={({ field }) => (
                     <FormItem className="flex items-center gap-2">
                     <FormControl>
-                        <Input placeholder={`Prénom ${idx + 1}`} {...field} value={field.value ?? ""} disabled={!canModify} />
+                        <Input placeholder={`Prénom ${idx + 1}`} {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
-                      {fields.length > 1 && canModify && (
+                      {fields.length > 1 && isEditable && (
                         <Button type="button" variant="ghost" size="icon" onClick={() => remove(idx)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -145,7 +147,7 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sexe *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!canModify}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditable}>
                     <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -168,7 +170,7 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
                   <FormItem>
                     <FormLabel>Date de naissance *</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} value={field.value ?? ""} disabled={!canModify} />
+                      <Input type="date" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -181,7 +183,7 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
                   <FormItem>
                     <FormLabel>Nationalité *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nationalité" {...field} value={field.value ?? ""} disabled={!canModify} />
+                      <Input placeholder="Nationalité" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -193,7 +195,7 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type de pièce d&apos;identité *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!canModify}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isEditable}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -211,8 +213,8 @@ export function Step1Form({ initialData, onNext, canModify = true }: {
               />
             </div>
             <div className="w-full">
-              <Button type="submit" className="w-full" disabled={!canModify}>
-                Suivant
+              <Button type="submit" className="w-full" disabled={!isEditable}>
+                {isUpdate ? "Mettre à jour" : "Suivant"}
               </Button>
             </div>
           </form>

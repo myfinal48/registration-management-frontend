@@ -1,3 +1,5 @@
+// Types pour la gestion des documents
+
 export type DocumentType =
   | "CNI_RECTO"
   | "CNI_VERSO"
@@ -6,9 +8,13 @@ export type DocumentType =
   | "DIPLOME_SUP"
   | "ACTE_NAISSANCE";
 
-export type DocumentStatus = "PENDING" | "APPROVED" | "REJECTED";
+export enum DocumentStatus {
+  PENDING = "PENDING",
+  VALIDATED = "VALIDATED",
+  REJECTED = "REJECTED",
+}
 
-export interface UploadedDocument {
+export type UploadedDocument = {
   id: number;
   type: DocumentType;
   fileName: string;
@@ -18,4 +24,4 @@ export interface UploadedDocument {
   status: DocumentStatus;
   validatedAt?: string;
   validationComment?: string;
-} 
+}; 

@@ -28,7 +28,7 @@ export function DocumentList() {
         <div key={doc.id} className="flex items-center justify-between border p-2 rounded">
           <div>
             <div className="font-medium">{doc.fileName}</div>
-            <Badge variant={doc.status === "APPROVED" ? "default" : doc.status === "REJECTED" ? "destructive" : "outline"}>
+            <Badge variant={doc.status === "VALIDATED" ? "default" : doc.status === "REJECTED" ? "destructive" : "outline"}>
               {getStatusLabel(doc.status)}
             </Badge>
             {doc.validationComment && <div className="text-xs text-red-500">{doc.validationComment}</div>}

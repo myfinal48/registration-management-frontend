@@ -1,21 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { Step1Data, Step2Data, Step3Data } from "@/types/registration";
+import type { Step1Data, Step2Data, Step3Data, Major } from "@/types/registration";
 import type { UploadedDocument } from "@/types/document";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
 interface RecapitulatifFinalProps {
   step1Data?: Step1Data;
   step2Data?: Step2Data;
   step3Data?: Step3Data;
   documents?: UploadedDocument[];
+  majors: Major[];
+  primaryMajorId: number | undefined;
+  secondaryMajorId: number | undefined;
+  onPrimaryMajorChange: (id: number) => void;
+  onSecondaryMajorChange: (id: number | undefined) => void;
   onPrevious: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
   canSubmit: boolean;
 }
 
-export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents, onPrevious, onSubmit, isSubmitting, canSubmit }: Readonly<RecapitulatifFinalProps>) {
+export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents, majors, primaryMajorId, secondaryMajorId, onPrimaryMajorChange, onSecondaryMajorChange, onPrevious, onSubmit, isSubmitting, canSubmit }: Readonly<RecapitulatifFinalProps>) {
   return (
     <div className="space-y-6">
       <Card>
@@ -25,15 +31,41 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
         <CardContent>
           <div className="mb-4">
             <div className="font-semibold mb-1">Informations personnelles</div>
-            <pre className="bg-gray-50 p-2 rounded text-xs">{JSON.stringify(step1Data, null, 2)}</pre>
+            {step1Data ? (
+              <ul className="text-sm text-gray-700">
+                <li><b>Nom :</b> {step1Data.lastName}</li>
+                <li><b>Prénoms :</b> {Array.isArray(step1Data.firstNames) ? step1Data.firstNames.map(f => typeof f === 'string' ? f : (f as { value: string }).value).join(", ") : ""}</li>
+                <li><b>Genre :</b> {step1Data.gender}</li>
+                <li><b>Date de naissance :</b> {step1Data.birthDate}</li>
+                <li><b>Nationalité :</b> {step1Data.nationality}</li>
+                <li><b>Type de pièce :</b> {step1Data.idType}</li>
+              </ul>
+            ) : <span className="text-gray-400">Non renseigné</span>}
           </div>
           <div className="mb-4">
             <div className="font-semibold mb-1">Coordonnées</div>
-            <pre className="bg-gray-50 p-2 rounded text-xs">{JSON.stringify(step2Data, null, 2)}</pre>
+            {step2Data ? (
+              <ul className="text-sm text-gray-700">
+                <li><b>Téléphone :</b> {step2Data.phone}</li>
+                <li><b>Email :</b> {step2Data.email}</li>
+                <li><b>Adresse :</b> {step2Data.address}</li>
+                <li><b>Pays :</b> {step2Data.country}</li>
+                <li><b>Ville :</b> {step2Data.city}</li>
+                <li><b>Quartier :</b> {step2Data.district}</li>
+              </ul>
+            ) : <span className="text-gray-400">Non renseigné</span>}
           </div>
           <div className="mb-4">
             <div className="font-semibold mb-1">Parcours scolaire</div>
-            <pre className="bg-gray-50 p-2 rounded text-xs">{JSON.stringify(step3Data, null, 2)}</pre>
+            {step3Data ? (
+              <ul className="text-sm text-gray-700">
+                <li><b>École précédente :</b> {step3Data.previousSchool}</li>
+                <li><b>Niveau d&apos;éducation :</b> {step3Data.educationLevel}</li>
+                <li><b>Année d&apos;obtention :</b> {step3Data.graduationYear}</li>
+                <li><b>Mention :</b> {step3Data.honors}</li>
+                <li><b>Pays du diplôme :</b> {step3Data.diplomaCountry}</li>
+              </ul>
+            ) : <span className="text-gray-400">Non renseigné</span>}
           </div>
           <div className="mb-4">
             <div className="font-semibold mb-1">Documents</div>
@@ -41,14 +73,53 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
               {documents?.map((doc) => (
                 <li key={doc.id} className="flex items-center gap-2">
                   <span>{doc.fileName}</span>
-                  <Badge variant={doc.status === "APPROVED" ? "default" : doc.status === "REJECTED" ? "destructive" : "outline"}>{doc.status}</Badge>
+                  <Badge variant={doc.status === "VALIDATED" ? "default" : doc.status === "REJECTED" ? "destructive" : "outline"}>{doc.status}</Badge>
                 </li>
               ))}
             </ul>
           </div>
+          <div className="mb-4">
+            <div className="font-semibold mb-1">Choix des filières</div>
+            <div className="flex flex-col gap-4">
+              <div>
+                <label className="block font-medium mb-1">Filière principale *</label>
+                <Select
+                  value={primaryMajorId !== undefined ? String(primaryMajorId) : ""}
+                  onValueChange={val => onPrimaryMajorChange(Number(val))}
+                  required
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Sélectionner une filière principale" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {majors.map((major) => (
+                      <SelectItem key={major.id} value={String(major.id)}>{major.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="block font-medium mb-1">Filière secondaire (optionnelle)</label>
+                <Select
+                  value={secondaryMajorId !== undefined ? String(secondaryMajorId) : ""}
+                  onValueChange={val => onSecondaryMajorChange(val ? Number(val) : undefined)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Aucune" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Aucune</SelectItem>
+                    {majors.map((major) => (
+                      <SelectItem key={major.id} value={String(major.id)}>{major.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
           <div className="flex justify-between mt-6">
             <Button variant="outline" onClick={onPrevious} type="button">Retour</Button>
-            <Button onClick={onSubmit} disabled={!canSubmit || isSubmitting} type="button">
+            <Button onClick={onSubmit} disabled={!canSubmit || isSubmitting || !primaryMajorId} type="button">
               {isSubmitting ? "Soumission..." : "Soumettre ma candidature"}
             </Button>
           </div>

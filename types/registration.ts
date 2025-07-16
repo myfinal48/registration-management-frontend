@@ -1,28 +1,41 @@
 // Types pour les étapes d'inscription
-export interface Step1Data {
-  lastName: string
-  firstNames: string[]
-  gender: "M" | "F" | "Non-binary"
-  birthDate: string // ISO string
-  nationality: string
-  idType: IdTypeEnum
+export type Step1Data = {
+  lastName: string;
+  firstNames: string[];
+  gender: "M" | "F" | "Non-binary";
+  birthDate: string; // format ISO string
+  nationality: string;
+  idType: "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
+};
+
+export type Step2Data = {
+  phone: string;
+  email: string;
+  address: string;
+  country: string;
+  city: string;
+  district: string;
+};
+
+export type Step3Data = {
+  previousSchool: string;
+  educationLevel: string;
+  graduationYear: string;
+  honors: string;
+  diplomaCountry: string;
+};
+
+export interface Step4Data {
+  selectedMajors: number[] // IDs des filières choisies
+  motivation: string
+  careerGoals: string
 }
 
-export interface Step2Data {
-  phone: string
-  email: string
-  address: string
-  country: string
-  city: string
-  district: string
-}
-
-export interface Step3Data {
-  previousSchool: string
-  educationLevel: string
-  graduationYear: string
-  honors: string
-  diplomaCountry: string
+export interface Step5Data {
+  documentsValidated: boolean
+  paymentCompleted: boolean
+  termsAccepted: boolean
+  conditionsAccepted: boolean
 }
 
 // Énumérations correspondant au backend
@@ -59,11 +72,7 @@ export enum DocumentType {
   PHOTO_IDENTITE = "PHOTO_IDENTITE",
 }
 
-export enum IdTypeEnum {
-  CNI = "CNI",
-  PASSPORT = "PASSPORT",
-  BIRTH_CERTIFICATE = "BIRTH_CERTIFICATE",
-}
+export type IdTypeEnum = "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
 
 export interface AppealResponse {
   id: number

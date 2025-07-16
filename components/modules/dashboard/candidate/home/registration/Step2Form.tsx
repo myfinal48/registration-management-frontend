@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { StepStatus } from "@/types/registration"
-import { toast } from "sonner"
-import { apiClient } from "@/lib/axios"
+import { useSaveStep2, useUpdateStep2 } from "@/hooks/useRegistration";
 
 const step2Schema = z.object({
   phone: z.string().min(1, "Téléphone requis"),
@@ -31,7 +30,7 @@ export interface Step2FormProps {
   status: StepStatus | null
 }
 
-export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2FormProps>) {
+export function Step2Form({ initialData, onNext, onPrevious, canModify = true, status }: Readonly<Step2FormProps>) {
   const form = useForm<Step2FormValues>({
     resolver: zodResolver(step2Schema),
     defaultValues: initialData || {
@@ -44,18 +43,21 @@ export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2For
     },
   })
 
+  const saveStep2 = useSaveStep2();
+  const updateStep2 = useUpdateStep2();
+
+  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
+  const isEditable = canModify && isUpdate;
+
   const onSubmit = async (data: Step2FormValues) => {
-    try {
-      await apiClient.post("/steps/2", data)
-      toast.success("Étape 2 enregistrée avec succès !")
-      onNext()
-    } catch (error: unknown) {
-      let message = "Erreur lors de l'enregistrement de l'étape 2"
-      if (typeof error === "object" && error && "response" in error) {
-        const err = error as { response?: { data?: { message?: string } } }
-        message = err.response?.data?.message ?? message
-      }
-      toast.error(message)
+    if (isUpdate) {
+      updateStep2.mutate(data, {
+        onSuccess: () => onNext(),
+      });
+    } else {
+      saveStep2.mutate(data, {
+        onSuccess: () => onNext(),
+      });
     }
   }
 
@@ -76,7 +78,7 @@ export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2For
                   <FormItem>
                     <FormLabel>Téléphone *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Numéro de téléphone" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Numéro de téléphone" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -89,7 +91,7 @@ export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2For
                   <FormItem>
                     <FormLabel>Email *</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="votre@email.com" {...field} value={field.value ?? ""} />
+                      <Input type="email" placeholder="votre@email.com" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -102,7 +104,7 @@ export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2For
                   <FormItem>
                     <FormLabel>Adresse *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Adresse complète" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Adresse complète" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -117,7 +119,7 @@ export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2For
                   <FormItem>
                     <FormLabel>Pays *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Pays" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Pays" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -130,7 +132,7 @@ export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2For
                   <FormItem>
                     <FormLabel>Ville *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ville" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Ville" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -143,7 +145,7 @@ export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2For
                   <FormItem>
                     <FormLabel>Quartier *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Quartier" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Quartier" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -154,8 +156,8 @@ export function Step2Form({ initialData, onNext, onPrevious }: Readonly<Step2For
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit">
-                Suivant
+              <Button type="submit" disabled={!isEditable}>
+                {isUpdate ? "Mettre à jour" : "Suivant"}
               </Button>
             </div>
           </form>

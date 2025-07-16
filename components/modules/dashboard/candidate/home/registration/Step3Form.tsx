@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import type { StepStatus } from "@/types/registration"
-import { toast } from "sonner"
-import { apiClient } from "@/lib/axios"
+import { useSaveStep3, useUpdateStep3 } from "@/hooks/useRegistration";
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise"),
@@ -30,7 +29,7 @@ export interface Step3FormProps {
   status: StepStatus | null
 }
 
-export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step3FormProps>) {
+export function Step3Form({ initialData, onComplete, onPrevious, canModify = true, status }: Readonly<Step3FormProps>) {
   const form = useForm<Step3FormValues>({
     resolver: zodResolver(step3Schema),
     defaultValues: initialData || {
@@ -42,18 +41,21 @@ export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step
     },
   })
 
+  const saveStep3 = useSaveStep3();
+  const updateStep3 = useUpdateStep3();
+
+  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
+  const isEditable = canModify && isUpdate;
+
   const onSubmit = async (data: Step3FormValues) => {
-    try {
-      await apiClient.post("/steps/3", data)
-      toast.success("Étape 3 enregistrée avec succès !")
-      onComplete()
-    } catch (error: unknown) {
-      let message = "Erreur lors de l'enregistrement de l'étape 3"
-      if (typeof error === "object" && error && "response" in error) {
-        const err = error as { response?: { data?: { message?: string } } }
-        message = err.response?.data?.message ?? message
-      }
-      toast.error(message)
+    if (isUpdate) {
+      updateStep3.mutate(data, {
+        onSuccess: () => onComplete(),
+      });
+    } else {
+      saveStep3.mutate(data, {
+        onSuccess: () => onComplete(),
+      });
     }
   }
 
@@ -74,7 +76,7 @@ export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step
                   <FormItem>
                     <FormLabel>École précédente *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nom de l'école précédente" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Nom de l'école précédente" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -87,7 +89,7 @@ export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step
                   <FormItem>
                     <FormLabel>Niveau d&apos;éducation *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Licence, Master, etc." {...field} value={field.value ?? ""} />
+                      <Input placeholder="Licence, Master, etc." {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -100,7 +102,7 @@ export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step
                   <FormItem>
                     <FormLabel>Année d&apos;obtention *</FormLabel>
                     <FormControl>
-                      <Input placeholder="2023" {...field} value={field.value ?? ""} />
+                      <Input placeholder="2023" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -115,7 +117,7 @@ export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step
                   <FormItem>
                     <FormLabel>Mention *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Très bien, Bien, etc." {...field} value={field.value ?? ""} />
+                      <Input placeholder="Très bien, Bien, etc." {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -128,7 +130,7 @@ export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step
                   <FormItem>
                     <FormLabel>Pays du diplôme *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Pays du diplôme" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Pays du diplôme" {...field} value={field.value ?? ""} disabled={!isEditable} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -139,8 +141,8 @@ export function Step3Form({ initialData, onComplete, onPrevious }: Readonly<Step
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit">
-                suivant
+              <Button type="submit" disabled={!isEditable}>
+                {isUpdate ? "Mettre à jour" : "suivant"}
               </Button>
             </div>
           </form>

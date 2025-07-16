@@ -1,3 +1,4 @@
+"use client"
 import { useState } from "react";
 import { useSubmitAppeal } from "@/hooks/useAppeal";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 import { useUserDocuments } from "@/hooks/useDocuments";
-import type { SubmitAppealRequestDTO } from "@/types/appeal";
+import type { SubmitAppealRequest } from "@/types/appeal";
 
 export function SubmitAppealForm() {
   const [reason, setReason] = useState("");
@@ -35,7 +36,7 @@ export function SubmitAppealForm() {
       toast.error("Veuillez saisir la raison de votre recours.");
       return;
     }
-    const data: SubmitAppealRequestDTO = {
+    const data: SubmitAppealRequest = {
       reason,
       stepId,
       documentIds: selectedDocs.length > 0 ? selectedDocs : undefined,

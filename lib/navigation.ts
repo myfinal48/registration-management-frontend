@@ -64,6 +64,18 @@ export const navigationConfig: NavigationItem[] = [
     icon: FileText,
     roles: [UserRoles.CANDIDATE],
   },
+    {
+    title: "Faires les recours",
+    href: "/dashboard/appeals",
+    icon: FileText,
+    roles: [UserRoles.CANDIDATE],
+  },
+  {
+    title: "Mes candidatures",
+    href: "/dashboard/applications",
+    icon: FileText,
+    roles: [UserRoles.CANDIDATE],
+  },
   {
     title: "Paiements",
     href: "/dashboard/payments",

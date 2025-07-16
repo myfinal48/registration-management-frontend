@@ -15,8 +15,6 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
     { number: 1, title: "Informations personnelles", description: "Vos données de base" },
     { number: 2, title: "Coordonnées", description: "Téléphone, email, adresse..." },
     { number: 3, title: "Parcours scolaire", description: "Votre cursus académique" },
-    { number: 4, title: "Vœux (choix des filières)", description: "Votre choix des filières" },
-    { number: 5, title: "Dépôt des dossiers", description: "Déposez vos pièces justificatives" },
   ]
 
   const getStepStatus = (stepIndex: number): StepStatus | null => {
