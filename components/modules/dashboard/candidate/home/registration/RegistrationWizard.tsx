@@ -402,7 +402,7 @@ export function RegistrationWizard() {
               });
             }}
             isSubmitting={isSubmitting}
-            canSubmit={!!progress && progress.every((s) => s === StepStatus.VALIDATED) && !!documents && documents.length > 0 && documents.every((d) => d.status === "VALIDATED")}
+            canSubmit={!!progress && progress.every((s) => s !== StepStatus.NOT_STARTED) && !!documents && documents.length > 0 && !!primaryMajorId}
           />
         )}
         {isSuccess && (

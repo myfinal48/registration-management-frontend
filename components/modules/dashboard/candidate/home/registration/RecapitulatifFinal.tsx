@@ -119,7 +119,7 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
           </div>
           <div className="flex justify-between mt-6">
             <Button variant="outline" onClick={onPrevious} type="button">Retour</Button>
-            <Button onClick={onSubmit} disabled={!canSubmit || isSubmitting || !primaryMajorId} type="button">
+            <Button onClick={onSubmit} disabled={!canSubmit || isSubmitting} type="button">
               {isSubmitting ? "Soumission..." : "Soumettre ma candidature"}
             </Button>
           </div>
