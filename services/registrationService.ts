@@ -87,6 +87,12 @@ export const registrationService = {
     return response.data
   },
 
+  // Soumettre la candidature
+  async submitApplication(): Promise<any> {
+    const response = await apiClient.post("/steps/submit");
+    return response.data;
+  },
+
   // Utilitaire pour parser les données JSON du backend
   parseStepData<T>(step: StepRegistration): T {
     try {

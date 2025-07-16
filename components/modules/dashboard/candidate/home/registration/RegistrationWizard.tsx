@@ -6,6 +6,7 @@ import {
   useRegistrationStep,
   useCanModifyStep,
   useAllStepsValidated,
+  useSubmitApplication,
 } from "@/hooks/useRegistration"
 import { registrationService } from "@/services/registrationService"
 import { Step1Form } from "./Step1Form"
@@ -52,7 +53,7 @@ export function RegistrationWizard() {
   const { data: activeSession, isLoading: sessionLoading } = useActiveSession();
   const { data: myApplications, isLoading: appsLoading } = useMyApplications();
 
-  const { mutate: submitApplication, isPending: isSubmitting, isSuccess, isError } = useCreateAndSubmitApplication()
+  const { mutate: submitApplication, isPending: isSubmitting, isSuccess, isError } = useSubmitApplication();
   const { mutate: createApplication, isPending: isCreating } = useCreateAndSubmitApplication();
 
   // Déterminer l'étape courante basée sur le progrès
@@ -392,14 +393,7 @@ export function RegistrationWizard() {
             onSecondaryMajorChange={setSecondaryMajorId}
             onPrevious={handlePrevious}
             onSubmit={() => {
-              // Appeler la mutation de soumission avec les majors sélectionnés
-              submitApplication({
-                sessionId: 1, // à adapter dynamiquement
-                userId: 1, // à adapter dynamiquement
-                majorId: primaryMajorId!,
-                secondaryMajorId: secondaryMajorId,
-                stepIds: [1, 2, 3, 4],
-              });
+              submitApplication();
             }}
             isSubmitting={isSubmitting}
             canSubmit={!!progress && progress.every((s) => s !== StepStatus.NOT_STARTED) && !!documents && documents.length > 0 && !!primaryMajorId}

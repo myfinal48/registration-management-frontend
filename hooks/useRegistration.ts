@@ -279,3 +279,17 @@ export function useUpdateStep5() {
     },
   })
 }
+
+export function useSubmitApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: registrationService.submitApplication,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["registration"] });
+      // Optionnel : toast.success("Candidature soumise avec succès");
+    },
+    onError: () => {
+      // Optionnel : toast.error("Erreur lors de la soumission de la candidature");
+    }
+  });
+}
