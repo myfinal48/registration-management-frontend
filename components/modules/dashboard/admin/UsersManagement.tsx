@@ -49,6 +49,18 @@ export function UsersManagement() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  // Formulaire pour create/edit
+  const userSchema = z.object({
+    username: z.string().min(2, "Nom d'utilisateur requis"),
+    email: z.string().email("Email valide requis"),
+    firstName: z.string().min(1, "Prénom requis"),
+    lastName: z.string().min(1, "Nom requis"),
+    role: z.nativeEnum(UserRoles),
+    password: z.string().min(6, "Mot de passe requis").optional(), // only for create
+  });
+
+  type UserFormType = z.infer<typeof userSchema>;
+
   const form = useForm<UserFormType>({
     resolver: zodResolver(userSchema),
     defaultValues: {
