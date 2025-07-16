@@ -116,6 +116,11 @@ export function RegistrationWizard() {
     return progress[stepNumber - 2] === StepStatus.VALIDATED;
   };
 
+  // Calcul du pourcentage de progression (4 étapes)
+  const totalSteps = 4;
+  const completedSteps = progress ? progress.filter(s => s !== StepStatus.NOT_STARTED).length : 0;
+  const percent = Math.round((completedSteps / totalSteps) * 100);
+
   // Vérifier s'il existe une candidature pour la session active
   const hasApplicationForActiveSession = !!activeSession && myApplications?.some(
     (app) => app.sessionId === activeSession.id
@@ -232,9 +237,9 @@ export function RegistrationWizard() {
       {/* Barre de progression */}
       {progress && (
         <div className="mb-4">
-          <Progress value={Math.round(((progress?.filter(s => s === StepStatus.VALIDATED).length ?? 0) / (progress?.length ?? 1)) * 100)} />
+          <Progress value={percent} />
           <div className="text-right text-xs text-gray-500 mt-1">
-            {Math.round(((progress?.filter(s => s === StepStatus.VALIDATED).length ?? 0) / (progress?.length ?? 1)) * 100)}% complété
+            {percent}% complété
           </div>
         </div>
       )}
