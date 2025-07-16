@@ -101,14 +101,14 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
               <div>
                 <label htmlFor="secondary-major" className="block font-medium mb-1">Filière secondaire (optionnelle)</label>
                 <Select
-                  value={secondaryMajorId !== undefined ? String(secondaryMajorId) : ""}
-                  onValueChange={val => onSecondaryMajorChange(val ? Number(val) : undefined)}
+                  value={secondaryMajorId !== undefined ? String(secondaryMajorId) : "none"}
+                  onValueChange={val => onSecondaryMajorChange(val === "none" ? undefined : Number(val))}
                 >
                   <SelectTrigger id="secondary-major" className="w-full">
                     <SelectValue placeholder="Aucune" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Aucune</SelectItem>
+                    <SelectItem value="none">Aucune</SelectItem>
                     {majors.map((major) => (
                       <SelectItem key={major.id} value={String(major.id)}>{major.name}</SelectItem>
                     ))}
