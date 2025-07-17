@@ -298,6 +298,7 @@ export function useSubmitApplication() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ApplicationSubmissionResponseDTO | null>(null);
+  const queryClient = useQueryClient();
 
   const submit = async () => {
     setLoading(true);
@@ -305,6 +306,8 @@ export function useSubmitApplication() {
     try {
       const res = await registrationService.submitApplication();
       setResult(res as ApplicationSubmissionResponseDTO);
+      // Invalider les queries pour rafraîchir le progrès
+      await queryClient.invalidateQueries({ queryKey: ["registration"] });
       return res as ApplicationSubmissionResponseDTO;
     } catch (err: unknown) {
       if (

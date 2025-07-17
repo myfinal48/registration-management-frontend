@@ -115,8 +115,8 @@ export function RegistrationWizard() {
     return progress[stepNumber - 2] === StepStatus.VALIDATED;
   };
 
-  // Calcul du pourcentage de progression (4 étapes)
-  const totalSteps = 4;
+  // Calcul du pourcentage de progression (5 étapes)
+  const totalSteps = 5;
   const completedSteps = progress ? progress.filter(s => s !== StepStatus.NOT_STARTED).length : 0;
   const percent = Math.round((completedSteps / totalSteps) * 100);
 
@@ -168,7 +168,7 @@ export function RegistrationWizard() {
                 sessionId: activeSession.id,
                 userId: Number(session.user.id),
                 majorId: 1, // à adapter si besoin (par défaut, ou demander à l'utilisateur plus tard)
-                stepIds: [1, 2, 3, 4],
+                stepIds: [1, 2, 3, 4, 5],
               },
               {
                 onSuccess: () => setShowWizard(true),
@@ -209,7 +209,7 @@ export function RegistrationWizard() {
   const allStepsReallyValidated =
     allStepsValidated &&
     progress &&
-    progress.length === 3 &&
+    progress.length === 5 &&
     progress.every((s) => s === StepStatus.VALIDATED);
 
   if (allStepsReallyValidated) {
