@@ -6,7 +6,6 @@ import {
   useRegistrationStep,
   useCanModifyStep,
   useAllStepsValidated,
-  useSubmitApplication,
 } from "@/hooks/useRegistration"
 import { registrationService } from "@/services/registrationService"
 import { Step1Form } from "./Step1Form"
@@ -53,7 +52,6 @@ export function RegistrationWizard() {
   const { data: activeSession, isLoading: sessionLoading } = useActiveSession();
   const { data: myApplications, isLoading: appsLoading } = useMyApplications();
 
-  const { mutate: submitApplication, isPending: isSubmitting, isSuccess, isError } = useSubmitApplication();
   const { mutate: createApplication, isPending: isCreating } = useCreateAndSubmitApplication();
 
   // Déterminer l'étape courante basée sur le progrès
@@ -412,18 +410,8 @@ export function RegistrationWizard() {
             onPrimaryMajorChange={setPrimaryMajorId}
             onSecondaryMajorChange={setSecondaryMajorId}
             onPrevious={handlePrevious}
-            onSubmit={() => {
-              submitApplication();
-            }}
-            isSubmitting={isSubmitting}
             canSubmit={!!progress && progress.every((s) => s !== StepStatus.NOT_STARTED) && allDocsUploaded && !!primaryMajorId}
           />
-        )}
-        {isSuccess && (
-          <div className="mt-6 text-green-600 font-bold text-center">Votre dossier a été soumis avec succès !</div>
-        )}
-        {isError && (
-          <div className="mt-6 text-red-600 font-bold text-center">Erreur lors de la soumission du dossier. Veuillez réessayer.</div>
         )}
       </div>
       {/* Affichage du formulaire de recours si une étape est rejetée */}

@@ -1,10 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { Step1Data, Step2Data, Step3Data, Major } from "@/types/registration";
+import type { Step1Data, Step2Data, Step3Data, Major, ApplicationSubmissionResponseDTO } from "@/types/registration";
 import type { UploadedDocument } from "@/types/document";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useSubmissionStatus } from "@/hooks/useRegistration";
+import { useSubmitApplication } from "@/hooks/useRegistration";
+import { useState } from "react";
+import { toast } from "sonner";
 
 interface RecapitulatifFinalProps {
   step1Data?: Step1Data;
@@ -17,13 +20,32 @@ interface RecapitulatifFinalProps {
   onPrimaryMajorChange: (id: number) => void;
   onSecondaryMajorChange: (id: number | undefined) => void;
   onPrevious: () => void;
-  onSubmit: () => void;
-  isSubmitting: boolean;
   canSubmit: boolean;
 }
 
-export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents, majors, primaryMajorId, secondaryMajorId, onPrimaryMajorChange, onSecondaryMajorChange, onPrevious, onSubmit, isSubmitting, canSubmit }: Readonly<RecapitulatifFinalProps>) {
+export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents, majors, primaryMajorId, secondaryMajorId, onPrimaryMajorChange, onSecondaryMajorChange, onPrevious, canSubmit }: Readonly<RecapitulatifFinalProps>) {
   const { data: submissionStatus } = useSubmissionStatus();
+  const { submit, loading } = useSubmitApplication();
+  const [message, setMessage] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string[]>([]);
+
+  const handleSubmit = async () => {
+    try {
+      const res = await submit() as ApplicationSubmissionResponseDTO;
+      if (res.readyForSubmission) {
+        toast.success(res.message || "Candidature soumise avec succès !");
+        setMessage(null);
+        setMissing([]);
+      } else {
+        toast.error(res.message || "Impossible de soumettre la candidature.");
+        setMessage(res.message ?? "");
+        setMissing(res.missing || []);
+      }
+    } catch {
+      toast.error("Erreur lors de la soumission.");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <Card>
@@ -127,9 +149,27 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
                   {submissionStatus.message || "Veuillez compléter toutes les étapes, uploader tous les documents requis et sélectionner une filière principale avant de soumettre votre candidature."}
                 </div>
               )}
-              <Button onClick={onSubmit} disabled={!canSubmit || isSubmitting} type="button">
-                {isSubmitting ? "Soumission..." : "Soumettre ma candidature"}
+              <Button onClick={handleSubmit} disabled={loading}>
+                {loading ? "Soumission..." : "Soumettre ma candidature"}
               </Button>
+              {message && (
+                <div className="text-red-500 mt-2">{message}</div>
+              )}
+              {missing && missing.length > 0 && (
+                <ul className="text-red-500 mt-2">
+                  {missing.map((item) => (
+                    <li key={item}>
+                      - {item === "steps"
+                        ? "Étapes incomplètes"
+                        : item === "documents"
+                        ? "Documents manquants"
+                        : item === "majors"
+                        ? "Vœu non sélectionné"
+                        : item}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         </CardContent>

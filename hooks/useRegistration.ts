@@ -5,6 +5,7 @@ import { StepStatus } from "@/types/registration"
 import { AxiosError } from "axios"
 import type { SubmissionStatusDTO } from "@/types/registration";
 import { apiClient } from "@/lib/axios";
+import { useState } from "react";
 
 type ApiErrorResponse = { message?: string }
 
@@ -294,15 +295,24 @@ export function useSubmissionStatus() {
 }
 
 export function useSubmitApplication() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: registrationService.submitApplication,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["registration"] });
-      // Optionnel : toast.success("Candidature soumise avec succès");
-    },
-    onError: () => {
-      // Optionnel : toast.error("Erreur lors de la soumission de la candidature");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<any>(null);
+
+  const submit = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await registrationService.submitApplication();
+      setResult(res);
+      return res;
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Erreur lors de la soumission");
+      throw err;
+    } finally {
+      setLoading(false);
     }
-  });
+  };
+
+  return { submit, loading, error, result };
 }

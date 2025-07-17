@@ -168,3 +168,13 @@ export interface SubmissionStatusDTO {
   readyForSubmission: boolean;
   message: string;
 }
+
+// Réponse de soumission de candidature
+export interface ApplicationSubmissionResponseDTO {
+  readyForSubmission: boolean;
+  stepIds?: number[];
+  documentIds?: number[];
+  majorIds?: number[];
+  missing?: string[];
+  message?: string;
+}
