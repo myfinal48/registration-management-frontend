@@ -3,7 +3,7 @@ import { registrationService } from "@/services/registrationService"
 import { toast } from "sonner"
 import { StepStatus } from "@/types/registration"
 import { AxiosError } from "axios"
-import type { SubmissionStatusDTO } from "@/types/registration";
+import type { SubmissionStatusDTO, ApplicationSubmissionResponseDTO } from "@/types/registration";
 import { apiClient } from "@/lib/axios";
 import { useState } from "react";
 
@@ -297,17 +297,29 @@ export function useSubmissionStatus() {
 export function useSubmitApplication() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<ApplicationSubmissionResponseDTO | null>(null);
 
   const submit = async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await registrationService.submitApplication();
-      setResult(res);
-      return res;
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Erreur lors de la soumission");
+      setResult(res as ApplicationSubmissionResponseDTO);
+      return res as ApplicationSubmissionResponseDTO;
+    } catch (err: unknown) {
+      if (
+        err &&
+        typeof err === "object" &&
+        "response" in err &&
+        (err as { response?: unknown }).response &&
+        typeof (err as { response: { data?: unknown } }).response.data === "object" &&
+        "message" in ((err as { response: { data: { message?: string } } }).response.data as object)
+      ) {
+        const msg = ((err as { response: { data: { message?: string } } }).response.data as { message?: string }).message;
+        setError(typeof msg === 'string' ? msg : "Erreur lors de la soumission");
+      } else {
+        setError("Erreur lors de la soumission");
+      }
       throw err;
     } finally {
       setLoading(false);
