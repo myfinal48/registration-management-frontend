@@ -28,6 +28,7 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
   const { submit, loading } = useSubmitApplication();
   const [message, setMessage] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
+  const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = async () => {
     try {
@@ -36,6 +37,7 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
         toast.success(res.message || "Candidature soumise avec succès !");
         setMessage(null);
         setMissing([]);
+        setSubmitted(true);
       } else {
         toast.error(res.message || "Impossible de soumettre la candidature.");
         setMessage(res.message ?? "");
@@ -149,7 +151,7 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
                   {submissionStatus.message || "Veuillez compléter toutes les étapes, uploader tous les documents requis et sélectionner une filière principale avant de soumettre votre candidature."}
                 </div>
               )}
-              <Button onClick={handleSubmit} disabled={loading}>
+              <Button onClick={handleSubmit} disabled={loading || submitted}>
                 {loading ? "Soumission..." : "Soumettre ma candidature"}
               </Button>
               {message && (
