@@ -3,7 +3,12 @@
 import type { AuditLogFilters } from "@/types/audit";
 
 export const UsersCacheKeys = Object.freeze({
-    Users: 'users'
+  Users: 'users',
+  User: 'user'
+})
+
+export const StaffCacheKeys = Object.freeze({
+  Staffs: 'staffs'
 })
 
 export const AuditCacheKeys = Object.freeze({

@@ -11,8 +11,8 @@ export function HomeCta() {
                     Rejoignez des milliers de candidats qui ont soumis leur dossier via notre plateforme Mongo.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <Link href="/dashboard">
-                        <Button size="lg" variant="secondary" className="btn-animate">
+                    <Link href="/register">
+                        <Button size="lg" variant="secondary" className="btn-animate cursor-pointer">
                             Créer mon compte gratuitement
                             <ArrowRight className="ml-2 h-5 w-5" />
                         </Button>

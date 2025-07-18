@@ -18,8 +18,8 @@ export function HomeNav() {
                                 Connexion
                             </Button>
                         </Link>
-                        <Link href="/dashboard">
-                            <Button className="btn-animate">S&apos;inscrire</Button>
+                        <Link href="/register">
+                            <Button className="btn-animate cursor-pointer">S&apos;inscrire</Button>
                         </Link>
                     </div>
                 </div>
