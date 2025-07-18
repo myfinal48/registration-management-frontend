@@ -49,7 +49,7 @@ export function RegisterForm() {
         <Card className="shadow-lg w-full grid items-center">
           <CardHeader className="space-y-1 text-center">
             <CardTitle className="text-2xl font-bold">Créer un compte</CardTitle>
-            <CardDescription>Inscrivez-vous pour accéder à BelviCare</CardDescription>
+            <CardDescription>Inscrivez-vous pour accéder à Mongo</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <Form {...form}>

@@ -69,7 +69,7 @@ export function LoginForm() {
 
             if (result?.ok) {
                 toast.success("🎉 Connexion réussie!", {
-          description: "Bienvenue sur BelviCare!",
+          description: "Bienvenue sur Mongo!",
                 })
                 router.push("/dashboard")
             }
@@ -223,7 +223,7 @@ export function LoginForm() {
         <Card className="shadow-lg w-full md:max-w-md grid items-center">
                     <CardHeader className="space-y-1 text-center">
                         <CardTitle className="text-2xl font-bold">Connexion</CardTitle>
-                        <CardDescription>Connectez-vous à votre compte BelviCare</CardDescription>
+                        <CardDescription>Connectez-vous à votre compte Mongo</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
             {/* Boutons OAuth2 */}
