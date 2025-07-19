@@ -11,28 +11,36 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { SubmitButton } from "@/components/global"
 import { useStaff } from "@/hooks/useStaff"
+import { Eye, EyeOff } from "lucide-react"
 
 const RegisterSchema = z.object({
   username: z.string().min(2, "Le nom d'utilisateur est requis"),
   email: z.string().email("Un email valide est requis"),
   password: z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères"),
+  confirmPassword: z.string(),
   firstName: z.string().min(1, "Le prénom est requis"),
   lastName: z.string().min(1, "Le nom est requis"),
-})
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Les mots de passe ne correspondent pas",
+  path: ["confirmPassword"],
+});
 
 export function RegisterForm() {
   const form = useForm<z.infer<typeof RegisterSchema>>({
     resolver: zodResolver(RegisterSchema),
-    defaultValues: { username: "", email: "", password: "", firstName: "", lastName: "" },
+    defaultValues: { username: "", email: "", password: "", confirmPassword: "", firstName: "", lastName: "" },
   })
   const router = useRouter()
   const { createCandidate } = useStaff()
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   async function onSubmit(data: z.infer<typeof RegisterSchema>) {
     setLoading(true)
     try {
-      await createCandidate.mutateAsync({ data })
+      const { confirmPassword, ...submitData } = data;
+      await createCandidate.mutateAsync({ data: submitData })
       toast.success("Compte créé avec succès !")
       // Redirige vers /login avec les credentials préremplis
       router.push(`/login?email=${encodeURIComponent(data.email)}&password=${encodeURIComponent(data.password)}`)
@@ -87,12 +95,60 @@ export function RegisterForm() {
                     <FormItem>
                       <FormLabel>Mot de passe</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} disabled={loading} className="h-11" />
+                        <div className="relative">
+                          <Input
+                            type={showPassword ? "text" : "password"}
+                            placeholder="••••••••"
+                            {...field}
+                            disabled={loading}
+                            className="h-11"
+                          />
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                            onClick={() => setShowPassword((v) => !v)}
+                          >
+                            {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                          </button>
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+                {/* Champ de confirmation du mot de passe, affiché seulement si un mot de passe est saisi */}
+                {form.watch("password") && (
+                  <FormField
+                    control={form.control}
+                    name="confirmPassword"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Confirmer le mot de passe</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              type={showConfirmPassword ? "text" : "password"}
+                              placeholder="Confirmez le mot de passe"
+                              {...field}
+                              disabled={loading}
+                              className="h-11"
+                            />
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                              onClick={() => setShowConfirmPassword((v) => !v)}
+                            >
+                              {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                            </button>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="firstName"
