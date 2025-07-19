@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { UserDataTable } from "./UserDataTable"
 import { Separator } from "@/components/ui/separator"
-import { LoaderCircle, Plus } from "lucide-react"
+import { LoaderCircle, Plus, Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form"
@@ -25,7 +25,17 @@ const userSchema = z.object({
   lastName: z.string().min(1, "Nom requis"),
   role: z.nativeEnum(UserRoles),
   password: z.string().min(6, "Mot de passe requis").optional(), // only for create
-})
+  confirmPassword: z.string().optional(),
+}).refine((data) => {
+  // Si password est défini, confirmPassword doit être égal à password
+  if (data.password) {
+    return data.password === data.confirmPassword;
+  }
+  return true;
+}, {
+  message: "Les mots de passe ne correspondent pas",
+  path: ["confirmPassword"],
+});
 
 type UserFormType = z.infer<typeof userSchema>
 
@@ -36,18 +46,8 @@ export function UsersManagement() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const { createUser, updateUser, deleteUser } = useUser({})
-
-  // Formulaire pour create/edit
-  const userSchema = z.object({
-    username: z.string().min(2, "Nom d'utilisateur requis"),
-    email: z.string().email("Email valide requis"),
-    firstName: z.string().min(1, "Prénom requis"),
-    lastName: z.string().min(1, "Nom requis"),
-    role: z.nativeEnum(UserRoles),
-    password: z.string().min(6, "Mot de passe requis").optional(), // only for create
-  });
-
-  type UserFormType = z.infer<typeof userSchema>;
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const form = useForm<UserFormType>({
     resolver: zodResolver(userSchema),
@@ -57,7 +57,8 @@ export function UsersManagement() {
       firstName: "",
       lastName: "",
       role: UserRoles.CANDIDATE,
-      password: undefined, // Set to undefined for optionality
+      password: "",
+      confirmPassword: "",
     },
   });
 
@@ -65,7 +66,7 @@ export function UsersManagement() {
   const handleOpenCreate = () => {
     setEditMode(false);
     setSelectedUser(null);
-    form.reset({ username: "", email: "", firstName: "", lastName: "", role: UserRoles.CANDIDATE, password: undefined }); // Reset password to undefined
+    form.reset({ username: "", email: "", firstName: "", lastName: "", role: UserRoles.CANDIDATE, password: "", confirmPassword: "" });
     setOpen(true);
   };
 
@@ -79,7 +80,8 @@ export function UsersManagement() {
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
-      password: undefined, // Set password to undefined when editing
+      password: "",
+      confirmPassword: "",
     });
     setOpen(true);
   };
@@ -90,7 +92,7 @@ export function UsersManagement() {
     try {
       if (editMode && selectedUser) {
         // Edition
-        const { password, ...updateData } = values; // password is not sent for update
+        const { password, confirmPassword, ...updateData } = values; // confirmPassword n'est jamais envoyé
         console.log("Calling updateUser.mutateAsync", { id: selectedUser.id, updateData });
         await updateUser.mutateAsync({ id: selectedUser.id, data: updateData });
         toast.success("Utilisateur modifié !");
@@ -100,8 +102,9 @@ export function UsersManagement() {
           toast.error("Le mot de passe est requis pour la création");
           return;
         }
-        console.log("Calling createUser.mutateAsync", { data: values });
-        await createUser.mutateAsync({ data: values as RegisterRequest });
+        const { confirmPassword, ...createData } = values;
+        console.log("Calling createUser.mutateAsync", { data: createData });
+        await createUser.mutateAsync({ data: createData as RegisterRequest });
         toast.success("Utilisateur créé !");
       }
       setOpen(false);
@@ -234,19 +237,65 @@ export function UsersManagement() {
                 )}
               />
               {!editMode && (
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Mot de passe</FormLabel>
-                      <FormControl>
-                        <Input type="password" {...field} disabled={form.formState.isSubmitting} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                <>
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Mot de passe</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              type={showPassword ? "text" : "password"}
+                              {...field}
+                              disabled={form.formState.isSubmitting}
+                            />
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                              onClick={() => setShowPassword((v) => !v)}
+                            >
+                              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                            </button>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {/* Champ de confirmation du mot de passe, affiché seulement si un mot de passe est saisi */}
+                  {form.watch("password") && (
+                    <FormField
+                      control={form.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Confirmer le mot de passe</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input
+                                type={showConfirmPassword ? "text" : "password"}
+                                {...field}
+                                disabled={form.formState.isSubmitting}
+                              />
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                onClick={() => setShowConfirmPassword((v) => !v)}
+                              >
+                                {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                              </button>
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   )}
-                />
+                </>
               )}
               <DialogFooter>
                 <SubmitButton type="submit" loading={form.formState.isSubmitting}>
