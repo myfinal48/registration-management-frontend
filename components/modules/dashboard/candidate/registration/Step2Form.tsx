@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { StepStatus } from "@/types/registration"
 import { useSaveStep2, useUpdateStep2, useRegistrationStep } from "@/hooks/useRegistration";
 import type { Step2Data } from "@/types";
+import { LoadingContent } from "@/components/global";
 
 const step2Schema = z.object({
   phone: z.string().min(1, "Téléphone requis"),
@@ -62,7 +63,7 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
   }
 
   if (isLoading) {
-    return <div className="flex justify-center items-center min-h-[200px]">Chargement...</div>;
+    return <LoadingContent />;
   }
 
   return (

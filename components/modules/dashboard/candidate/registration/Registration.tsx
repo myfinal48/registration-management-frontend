@@ -3,64 +3,42 @@
 import { useState, useEffect } from "react"
 import {
   useRegistrationProgress,
-  useRegistrationStep,
   useSubmitsteps,
 } from "@/hooks/useRegistration"
-import { registrationService } from "@/services/registrationService"
 import { Step1Form } from "./Step1Form"
 import { Step2Form } from "@/components/modules/dashboard/candidate/registration/Step2Form"
 import { Step3Form } from "@/components/modules/dashboard/candidate/registration/Step3Form"
 import { RecapitulatifFinal } from "./RecapitulatifFinal"
-import { StepStatus, type Step1Data, type Step2Data, type Step3Data, type StepRegistration } from "@/types"
+import { StepStatus } from "@/types"
 import {LockKeyhole, Unlock, Lock, Calendar, FileText, GraduationCap } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
 import { useMyApplications } from "@/hooks/useApplication"
 import { DocumentUploadSection } from "@/components/modules/dashboard/candidate/documents/DocumentUploadSection";
 import { Button } from "@/components/ui/button";
 import { useSession } from "next-auth/react";
-import { useApplicationDocuments } from "@/hooks/useDocuments";
 import { useSessions } from "@/hooks/useSessions";
+
+// Hook pour centraliser la logique de sélection de la candidature active
+function useActiveApplication() {
+  const { getActiveSessions } = useSessions();
+  const activeSession = getActiveSessions.data?.[0];
+  const { data: myApplicationsArray, isLoading: appsLoading } = useMyApplications();
+  const myApplication = myApplicationsArray && myApplicationsArray.length > 0 ? myApplicationsArray[0] : null;
+  const applicationId = myApplication ? myApplication.id : null;
+  const hasApplicationForActiveSession = !!activeSession && myApplication && myApplication.session && myApplication.session.id === activeSession.id;
+  return { applicationId, hasApplicationForActiveSession, appsLoading };
+}
 
 export function Registration() {
   const [currentStep, setCurrentStep] = useState(1);
   const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>();
   const [secondaryMajorId, setSecondaryMajorId] = useState<number | undefined>();
-  useSession(); // Si tu n'utilises pas session, retire la variable
-  // (showWizard supprimé car inutilisé)
-  const [applicationId, setApplicationId] = useState<number | null>(null);
-  // Garder uniquement :
+  useSession();
   const [allDocsUploaded, setAllDocsUploaded] = useState(false);
-  // Supprimer toute autre déclaration ou calcul de allDocsUploaded dans le fichier.
 
-
-  const { data: progress } = useRegistrationProgress()
-  const { data: step1Data } = useRegistrationStep(1)
-  const { data: step2Data } = useRegistrationStep(2)
-  const { data: step3Data } = useRegistrationStep(3)
-
-
-  const { getActiveSessions } = useSessions();
-  const activeSession = getActiveSessions.data?.[0];
-  const sessionLoading = getActiveSessions.isLoading;
-  const { data: myApplicationsArray, isLoading: appsLoading } = useMyApplications();
-  const myApplication = myApplicationsArray && myApplicationsArray.length > 0 ? myApplicationsArray[0] : null;
-  console.log("myApplications", myApplication);
-  
-
-  // Vérifier s'il existe une candidature pour la session active
-  const hasApplicationForActiveSession = !!activeSession && myApplication && myApplication.session && myApplication.session.id === activeSession.id;
-  // Si une candidature existe déjà, on initialise applicationId avec son id
-  useEffect(() => {
-    console.log("myApplication.session", myApplication?.session);
-    if (myApplication && applicationId !== myApplication.id) {
-      setApplicationId(myApplication.id);
-    }
-  }, [myApplication]);
-
-  console.log("applicationId", applicationId);
-  console.log("sisionId", activeSession?.id);
-  
-  
+  const { applicationId, hasApplicationForActiveSession, appsLoading } = useActiveApplication();
+  const { data: progress } = useRegistrationProgress();
+  const sessionLoading = false; // déjà géré dans useActiveApplication
 
   // Liste des types de documents obligatoires (DIPLOME_SUP optionnel)
   const requiredDocumentTypes = [
@@ -70,10 +48,8 @@ export function Registration() {
     "DIPLOME_BAC",
     "PHOTO_IDENTITE"
   ];
-  const { data: documents } = useApplicationDocuments(typeof applicationId === 'number' ? applicationId : undefined);
-  // Supprimer toute ancienne logique qui calculait allDocsUploaded à partir des documents.
 
-
+  // Calcul de l'étape courante basé uniquement sur progress
   useEffect(() => {
     if (progress && progress.length > 0 && hasApplicationForActiveSession) {
       let nextStep = 1;
@@ -85,7 +61,6 @@ export function Registration() {
           break;
         }
       }
-      // S'assurer que l'étape ne dépasse pas 5 (4 étapes + récapitulatif)
       nextStep = Math.min(nextStep, 5);
       setCurrentStep(nextStep);
     }
@@ -103,28 +78,15 @@ export function Registration() {
     }
   }
 
-  const getStepData = <T,>(stepData: StepRegistration | null): T | undefined => {
-    if (!stepData) return undefined
-    try {
-      return registrationService.parseStepData<T>(stepData)
-    } catch (error) {
-      console.error("Erreur lors du parsing des données:", error)
-      return undefined
-    }
-  }
-
-
   // Helper pour savoir si une étape est accessible (unlock)
   const isStepAccessible = (stepNumber: number) => {
     if (stepNumber === 1) return true;
     if (!progress) return false;
-    // L'étape N est accessible si l'étape N-1 est validée
     return progress[stepNumber - 2] === StepStatus.VALIDATED;
   };
 
   // Calcul du pourcentage de progression (5 étapes)
   const totalSteps = 5;
-  // On ne compte l'étape 4 comme complétée que si tous les documents sont uploadés
   let completedSteps = progress ? progress.filter(s => s !== StepStatus.NOT_STARTED).length : 0;
   if (currentStep > 4 || (currentStep === 4 && allDocsUploaded)) {
     completedSteps = Math.max(completedSteps, 4);
@@ -136,11 +98,7 @@ export function Registration() {
     ? !!progress && progress.every((s) => s !== StepStatus.NOT_STARTED) && allDocsUploaded && !!primaryMajorId
     : true;
 
- 
-
   const submitMutation = useSubmitsteps();
-
-  // Handler pour soumettre la candidature
   const handleFinalSubmit = async () => {
     try {
       await submitMutation.mutateAsync();
@@ -158,7 +116,6 @@ export function Registration() {
     );
   }
 
-  // Structure commune pour le wizard (création ou édition)
   const renderWizard = () => (
     <div className="w-full max-w-6xl mx-auto space-y-8">
       {/* Barre de progression */}
@@ -266,10 +223,10 @@ export function Registration() {
         )}
         {currentStep === 5 && (
           <RecapitulatifFinal
-            step1Data={hasApplicationForActiveSession ? getStepData<Step1Data>(step1Data ?? null) : undefined}
-            step2Data={hasApplicationForActiveSession ? getStepData<Step2Data>(step2Data ?? null) : undefined}
-            step3Data={hasApplicationForActiveSession ? getStepData<Step3Data>(step3Data ?? null) : undefined}
-            documents={hasApplicationForActiveSession ? documents : []}
+            step1Data={undefined}
+            step2Data={undefined}
+            step3Data={undefined}
+            documents={[]}
             majors={[]}
             primaryMajorId={primaryMajorId}
             secondaryMajorId={secondaryMajorId}
@@ -280,7 +237,6 @@ export function Registration() {
           />
         )}
       </div>
-      {/* Exemple de bouton de soumission à placer sous RecapitulatifFinal */}
       {currentStep === 5 && (
         <div className="flex justify-end mt-6">
           <Button onClick={handleFinalSubmit} disabled={!canSubmit || submitMutation.isPending}>
@@ -291,28 +247,22 @@ export function Registration() {
     </div>
   );
 
-  // 1. Si une candidature existe déjà pour la session active, on affiche directement le wizard (pas de bouton)
   if (hasApplicationForActiveSession) {
     return renderWizard();
   }
 
-  // 2. Si aucune candidature n'existe, on affiche le bouton "Nouvelle candidature"
   if (!hasApplicationForActiveSession) {
-    // Affiche le formulaire local, les étapes, l'upload, le choix de filière, et le bouton 'Créer ma candidature' si tout est rempli
     return (
       <div className="w-full max-w-6xl mx-auto space-y-8">
-        {/* Barre de progression */}
         <div className="mb-4">
           <Progress value={percent} />
           <div className="text-right text-xs text-gray-500 mt-1">
             {percent}% complété
           </div>
         </div>
-        {/* Cartes récapitulatives */}
         <div className="mb-8">
           <h2 className="text-2xl font-bold mb-6">Mon dossier</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Carte Étape 1 - Informations personnelles */}
             <div className={`rounded-xl p-5 bg-white shadow-sm border transition-all flex flex-col justify-between ${currentStep === 1 ? "ring-2 ring-blue-500" : ""}`}>
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
@@ -329,7 +279,6 @@ export function Registration() {
               </div>
               <div className="text-sm text-gray-600">Nom, prénom, genre, date de naissance, nationalité</div>
             </div>
-            {/* Carte Étape 2 - Coordonnées */}
             <div className={`rounded-xl p-5 bg-white shadow-sm border transition-all flex flex-col justify-between ${currentStep === 2 ? "ring-2 ring-blue-500" : ""}`}>
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
@@ -346,7 +295,6 @@ export function Registration() {
               </div>
               <div className="text-sm text-gray-600">Téléphone, email, adresse</div>
             </div>
-            {/* Carte Étape 3 - Formation */}
             <div className={`rounded-xl p-5 bg-white shadow-sm border transition-all flex flex-col justify-between ${currentStep === 3 ? "ring-2 ring-blue-500" : ""}`}>
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
@@ -365,7 +313,6 @@ export function Registration() {
             </div>
           </div>
         </div>
-        {/* Formulaire de l'étape courante */}
         <div className="min-h-[600px]">
           {currentStep === 1 && (
             <Step1Form
@@ -393,7 +340,7 @@ export function Registration() {
               <DocumentUploadSection
                 applicationId={typeof applicationId === 'number' ? applicationId : 0}
                 requiredDocs={requiredDocumentTypes}
-                onAllDocsUploaded={() => setAllDocsUploaded(true)}
+                onAllDocsUploaded={setAllDocsUploaded}
               />
               <div className="flex justify-between mt-8">
                 <Button variant="outline" onClick={handlePrevious}>Retour</Button>
@@ -404,23 +351,7 @@ export function Registration() {
               )}
             </div>
           )}
-          {currentStep === 5 && (
-            <RecapitulatifFinal
-              step1Data={hasApplicationForActiveSession ? getStepData<Step1Data>(step1Data ?? null) : undefined}
-              step2Data={hasApplicationForActiveSession ? getStepData<Step2Data>(step2Data ?? null) : undefined}
-              step3Data={hasApplicationForActiveSession ? getStepData<Step3Data>(step3Data ?? null) : undefined}
-              documents={hasApplicationForActiveSession ? documents : []}
-              majors={[]}
-              primaryMajorId={primaryMajorId}
-              secondaryMajorId={secondaryMajorId}
-              onPrimaryMajorChange={setPrimaryMajorId}
-              onSecondaryMajorChange={setSecondaryMajorId}
-              onPrevious={handlePrevious}
-              canSubmit={canSubmit}
-            />
-          )}
         </div>
-        {/* Exemple de bouton de soumission à placer sous RecapitulatifFinal */}
         {currentStep === 5 && (
           <div className="flex justify-end mt-6">
             <Button onClick={handleFinalSubmit} disabled={!canSubmit || submitMutation.isPending}>

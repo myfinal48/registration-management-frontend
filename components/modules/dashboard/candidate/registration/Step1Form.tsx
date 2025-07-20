@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Plus, Trash2 } from "lucide-react"
 import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
 import type { Step1Data } from "@/types";
+import { LoadingContent } from "@/components/global";
 
 const step1Schema = z.object({
   lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères").regex(/^[A-Za-zÀ-ÿ\s-]+$/, "Lettres uniquement"),
@@ -70,7 +71,7 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
 
   if (isLoading) {
-    return <div className="flex justify-center items-center min-h-[200px]">Chargement...</div>;
+    return <LoadingContent />;
   }
 
   const onSubmit = async (data: Step1FormValues) => {

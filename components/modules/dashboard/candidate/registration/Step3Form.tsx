@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import type { StepStatus } from "@/types/registration"
 import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
 import type { Step3Data } from "@/types";
+import { LoadingContent } from "@/components/global";
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise"),
@@ -60,7 +61,7 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
   }
 
   if (isLoading) {
-    return <div className="flex justify-center items-center min-h-[200px]">Chargement...</div>;
+    return <LoadingContent />;
   }
 
   return (
