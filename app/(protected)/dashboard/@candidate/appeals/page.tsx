@@ -1,5 +1,5 @@
 "use client"
-import { SubmitAppealForm } from "@/components/modules/dashboard/candidate/home/appeals/SubmitAppealForm";
+import { SubmitAppealForm } from "@/components/modules/dashboard/candidate/appeals/SubmitAppealForm";
 import { useAppeals } from "@/hooks/useAppeal";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";

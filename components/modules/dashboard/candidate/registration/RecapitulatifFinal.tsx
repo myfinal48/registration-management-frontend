@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { Step1Data, Step2Data, Step3Data, Major, ApplicationSubmissionResponseDTO } from "@/types/registration";
+import type { Step1Data, Step2Data, Step3Data, Major, ApplicationSubmissionResponseDTO } from "@/types";
 import type { UploadedDocument } from "@/types/document";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useSubmissionStatus } from "@/hooks/useRegistration";
@@ -29,10 +29,12 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
   const [message, setMessage] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
+  const [lastResponse, setLastResponse] = useState<ApplicationSubmissionResponseDTO | null>(null);
 
   const handleSubmit = async () => {
     try {
       const res = await submit() as ApplicationSubmissionResponseDTO;
+      setLastResponse(res);
       if (res.readyForSubmission) {
         toast.success(res.message || "Candidature soumise avec succès !");
         setMessage(null);
@@ -152,7 +154,7 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
                 </div>
               )}
               <Button onClick={handleSubmit} disabled={loading || submitted}>
-                {loading ? "Soumission..." : "Soumettre ma candidature"}
+                {loading ? "Soumission..." : submitted ? "Candidature soumise" : "Soumettre ma candidature"}
               </Button>
               {message && (
                 <div className="text-red-500 mt-2">{message}</div>
@@ -171,6 +173,20 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
                     </li>
                   ))}
                 </ul>
+              )}
+              {/* Affichage détaillé des étapes/documents/majors manquants si backend les fournit */}
+              {lastResponse && !lastResponse.readyForSubmission && (
+                <div className="mt-2 text-sm text-gray-600">
+                  {lastResponse.steps && lastResponse.steps.length > 0 && (
+                    <div>Étapes : {lastResponse.steps.map(s => s.name).join(", ")}</div>
+                  )}
+                  {lastResponse.documents && lastResponse.documents.length > 0 && (
+                    <div>Documents : {lastResponse.documents.map(d => d.name).join(", ")}</div>
+                  )}
+                  {lastResponse.majors && lastResponse.majors.length > 0 && (
+                    <div>Filières : {lastResponse.majors.map(m => m.name).join(", ")}</div>
+                  )}
+                </div>
               )}
             </div>
           </div>

@@ -7,15 +7,15 @@ import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
-import { useUserDocuments } from "@/hooks/useDocuments";
+import { useApplicationDocuments } from "@/hooks/useDocuments";
 import type { SubmitAppealRequest } from "@/types/appeal";
 
-export function SubmitAppealForm() {
+export function SubmitAppealForm({ applicationId }: { applicationId: number }) {
   const [reason, setReason] = useState("");
   const [stepId, setStepId] = useState<number | undefined>(undefined);
   const [selectedDocs, setSelectedDocs] = useState<number[]>([]);
   const submitAppeal = useSubmitAppeal();
-  const { data: documents } = useUserDocuments();
+  const { data: documents } = useApplicationDocuments(applicationId);
 
   // Simule les étapes (à adapter selon ton modèle réel)
   const steps = [

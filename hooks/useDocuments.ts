@@ -1,31 +1,54 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { documentService } from "@/services/documentService";
-import type { UploadedDocument, DocumentType } from "@/types/document";
+import type { UploadedDocument, DocumentType } from "@/types";
+import { queryClient } from "@/providers";
+import { DocumentCacheKeys } from "@/lib/const";
 
-export function useUserDocuments() {
+export function useApplicationDocuments(applicationId?: number) {
   return useQuery<UploadedDocument[]>({
-    queryKey: ["user-documents"],
-    queryFn: documentService.getUserDocuments,
+    queryKey: DocumentCacheKeys.ByApplication(applicationId ?? 0),
+    queryFn: () => {
+      if (!applicationId) return Promise.resolve([]);
+      return documentService.getDocumentsByApplication(applicationId);
+    },
+    enabled: !!applicationId,
   });
 }
 
-export function useUploadDocument() {
-  const queryClient = useQueryClient();
+export function useUploadDocument(applicationId?: number) {
+  
   return useMutation({
     mutationFn: ({ file, type }: { file: File; type: DocumentType }) =>
       documentService.uploadDocument(file, type),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-documents"] });
+      if (applicationId) {
+        queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
+      }
     },
   });
 }
 
-export function useDeleteDocument() {
-  const queryClient = useQueryClient();
+export function useDeleteDocument(applicationId?: number) {
+  
   return useMutation({
     mutationFn: (id: number) => documentService.deleteDocument(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-documents"] });
+      if (applicationId) {
+        queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
+      }
+    },
+  });
+}
+
+export function useValidateDocument(applicationId?: number) {
+  
+  return useMutation({
+    mutationFn: ({ id, status, comment }: { id: number; status: "PENDING" | "VALIDATED" | "REJECTED"; comment?: string }) =>
+      documentService.validateDocument(id, status, comment),
+    onSuccess: () => {
+      if (applicationId) {
+        queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
+      }
     },
   });
 }
@@ -36,8 +59,11 @@ export function useDownloadDocument() {
   });
 }
 
-export function useDownloadAllDocumentsZip() {
+export function useDownloadAllDocumentsZip(applicationId?: number) {
   return useMutation({
-    mutationFn: () => documentService.downloadAllDocumentsZip(),
+    mutationFn: () => {
+      if (!applicationId) return Promise.reject("applicationId requis");
+      return documentService.downloadAllDocumentsZipByApplication(applicationId);
+    },
   });
 } 

@@ -1,27 +1,33 @@
 // Types pour la gestion des documents
 
-export type DocumentType =
-  | "CNI_RECTO"
-  | "CNI_VERSO"
-  | "PHOTO_IDENTITE"
-  | "DIPLOME_BAC"
-  | "DIPLOME_SUP"
-  | "ACTE_NAISSANCE";
+export enum DocumentType {
+  CNI_RECTO = "CNI_RECTO",
+  CNI_VERSO = "CNI_VERSO",
+  ACTE_NAISSANCE = "ACTE_NAISSANCE",
+  DIPLOME_BAC = "DIPLOME_BAC",
+  DIPLOME_SUP = "DIPLOME_SUP",
+  PHOTO_IDENTITE = "PHOTO_IDENTITE",
+}
 
 export enum DocumentStatus {
   PENDING = "PENDING",
-  VALIDATED = "VALIDATED",
+  APPROVED = "APPROVED",
   REJECTED = "REJECTED",
+  VALIDATED = "VALIDATED",
 }
 
 export type UploadedDocument = {
   id: number;
-  type: DocumentType;
+  type: DocumentType | string;
   fileName: string;
   filePath: string;
   mimeType: string;
   size: number;
-  status: DocumentStatus;
+  uploadedAt?: string;
+  status: DocumentStatus | string;
+  application?: unknown;
+  label?: string;
+  valid?: boolean;
   validatedAt?: string;
   validationComment?: string;
 }; 

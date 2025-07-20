@@ -37,3 +37,6 @@ export interface Session {
 // export types
 
 export * from "./user"
+export * from "./registration"
+export * from "./application"
+export * from "./document"

@@ -58,7 +58,11 @@ function ApplicationsListAndForm() {
                     <Badge variant={app.applicationStatus === "SUBMITTED" ? "default" : app.applicationStatus === "REJECTED" ? "destructive" : "secondary"}>
                       {app.applicationStatus}
                     </Badge>
-                    <span className="text-xs text-gray-500">{new Date(app.submissionDate).toLocaleString()}</span>
+                    <span className="text-xs text-gray-500">{
+                      app.submissionDate && !isNaN(new Date(app.submissionDate).getTime())
+                        ? new Date(app.submissionDate).toLocaleString()
+                        : "-"
+                    }</span>
                   </div>
                   <div>
                     <span className="font-medium">Filière :</span> {app.primaryMajor?.name || "-"}

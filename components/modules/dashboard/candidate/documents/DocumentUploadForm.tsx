@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { useRef } from "react";
-import { useUserDocuments, useUploadDocument, useDeleteDocument, useDownloadDocument, useDownloadAllDocumentsZip } from "@/hooks/useDocuments";
+import { useApplicationDocuments, useUploadDocument, useDeleteDocument, useDownloadDocument, useDownloadAllDocumentsZip } from "@/hooks/useDocuments";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UploadCloud, Trash2, Download } from "lucide-react";
@@ -28,13 +28,13 @@ const documentSchema = z.object({
 
 type DocumentFormValues = z.infer<typeof documentSchema>;
 
-function DocumentCard({ type, label, userDoc, onUploadSuccess }: { type: DocumentType; label: string; userDoc?: UploadedDocument; onUploadSuccess?: () => void }) {
+function DocumentCard({ type, label, userDoc, onUploadSuccess, applicationId }: { type: DocumentType; label: string; userDoc?: UploadedDocument; onUploadSuccess?: () => void; applicationId: number }) {
   const form = useForm<DocumentFormValues>({
     resolver: zodResolver(documentSchema),
     defaultValues: { type },
   });
-  const uploadMutation = useUploadDocument();
-  const deleteMutation = useDeleteDocument();
+  const uploadMutation = useUploadDocument(applicationId);
+  const deleteMutation = useDeleteDocument(applicationId);
   const downloadMutation = useDownloadDocument();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -142,9 +142,9 @@ function DocumentCard({ type, label, userDoc, onUploadSuccess }: { type: Documen
   );
 }
 
-export function DocumentUploadForm({ onUploadSuccess }: { onUploadSuccess?: () => void } = {}) {
-  const { data: documents } = useUserDocuments();
-  const downloadAllZip = useDownloadAllDocumentsZip();
+export function DocumentUploadForm({ applicationId, onUploadSuccess }: { applicationId: number; onUploadSuccess?: () => void }) {
+  const { data: documents } = useApplicationDocuments(applicationId);
+  const downloadAllZip = useDownloadAllDocumentsZip(applicationId);
   return (
     <div>
       <div className="flex justify-end mb-4">
@@ -168,7 +168,7 @@ export function DocumentUploadForm({ onUploadSuccess }: { onUploadSuccess?: () =
         {DOCUMENTS.map((docType) => {
           const userDoc = documents?.find((d: UploadedDocument) => d.type === docType.type);
           return (
-            <DocumentCard key={docType.type} type={docType.type as DocumentType} label={docType.label} userDoc={userDoc} onUploadSuccess={onUploadSuccess} />
+            <DocumentCard key={docType.type} type={docType.type as DocumentType} label={docType.label} userDoc={userDoc} onUploadSuccess={onUploadSuccess} applicationId={applicationId} />
           );
         })}
       </div>

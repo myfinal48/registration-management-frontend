@@ -1,28 +1,41 @@
 // Types pour les étapes d'inscription
-export interface Step1Data {
-  lastName: string
-  firstNames: string[]
-  gender: "M" | "F" | "Non-binary"
-  birthDate: string // ISO string
-  nationality: string
-  idType: IdTypeEnum
+export type Step1Data = {
+  lastName: string;
+  firstNames: string[];
+  gender: "M" | "F" | "Non-binary";
+  birthDate: string; // format ISO string
+  nationality: string;
+  idType: "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
+};
+
+export type Step2Data = {
+  phone: string;
+  email: string;
+  address: string;
+  country: string;
+  city: string;
+  district: string;
+};
+
+export type Step3Data = {
+  previousSchool: string;
+  educationLevel: string;
+  graduationYear: string;
+  honors: string;
+  diplomaCountry: string;
+};
+
+export interface Step4Data {
+  selectedMajors: number[] // IDs des filières choisies
+  motivation: string
+  careerGoals: string
 }
 
-export interface Step2Data {
-  phone: string
-  email: string
-  address: string
-  country: string
-  city: string
-  district: string
-}
-
-export interface Step3Data {
-  previousSchool: string
-  educationLevel: string
-  graduationYear: string
-  honors: string
-  diplomaCountry: string
+export interface Step5Data {
+  documentsValidated: boolean
+  paymentCompleted: boolean
+  termsAccepted: boolean
+  conditionsAccepted: boolean
 }
 
 // Énumérations correspondant au backend
@@ -44,26 +57,7 @@ export enum ApplicationStatus {
   ACCEPTED = "ACCEPTED",
 }
 
-export enum DocumentStatus {
-  PENDING = "PENDING",
-  APPROVED = "APPROVED",
-  REJECTED = "REJECTED",
-}
-
-export enum DocumentType {
-  CNI_RECTO = "CNI_RECTO",
-  CNI_VERSO = "CNI_VERSO",
-  ACTE_NAISSANCE = "ACTE_NAISSANCE",
-  DIPLOME_BAC = "DIPLOME_BAC",
-  DIPLOME_SUP = "DIPLOME_SUP",
-  PHOTO_IDENTITE = "PHOTO_IDENTITE",
-}
-
-export enum IdTypeEnum {
-  CNI = "CNI",
-  PASSPORT = "PASSPORT",
-  BIRTH_CERTIFICATE = "BIRTH_CERTIFICATE",
-}
+export type IdTypeEnum = "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
 
 export interface AppealResponse {
   id: number
@@ -120,31 +114,13 @@ export type RegistrationStep = {
   lastModifiedDate: string
 }
 
-// Type pour une filière (major)
-export interface Major {
-  id: number;
-  name: string;
-  description: string;
-  code: string;
-}
-
-// Type pour un vœu (choix de filière)
-export interface SelectedMajor {
-  majorId: number;
-  order: number;
-}
-
-// Type pour une candidature (application)
-export interface Application {
-  id: number;
-  user: {
-    id: number;
-    firstName: string;
-    lastName: string;
-    email: string;
-    // autres champs si besoin
-  };
-  applicationStatus: ApplicationStatus;
-  submissionDate: string;
-  // autres champs si besoin
+// Statut de soumission pour feedback dynamique
+export interface SubmissionStatusDTO {
+  allStepsValidated: boolean;
+  allDocsApproved: boolean;
+  allStepsCompleted: boolean;
+  allDocsUploaded: boolean;
+  majorSelected: boolean;
+  readyForSubmission: boolean;
+  message: string;
 }

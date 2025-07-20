@@ -1,4 +1,4 @@
-import { useUserDocuments, useDeleteDocument } from "@/hooks/useDocuments";
+import { useApplicationDocuments, useDeleteDocument } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Download, Trash2 } from "lucide-react";
@@ -16,9 +16,9 @@ function getStatusLabel(status: string) {
   }
 }
 
-export function DocumentList() {
-  const { data: documents = [], isLoading } = useUserDocuments();
-  const deleteDoc = useDeleteDocument();
+export function DocumentList({ applicationId }: { applicationId: number }) {
+  const { data: documents = [], isLoading } = useApplicationDocuments(applicationId);
+  const deleteDoc = useDeleteDocument(applicationId);
 
   if (isLoading) return <div>Chargement...</div>;
 
