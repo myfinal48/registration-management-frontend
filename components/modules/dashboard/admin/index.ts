@@ -1,1 +1,2 @@
-export * from './UsersManagement' 
+export * from './UsersManagement'
+export * from "./sessions"; 
