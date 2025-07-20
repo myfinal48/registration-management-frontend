@@ -17,3 +17,10 @@ export const AuditCacheKeys = Object.freeze({
     Detail: (id: number) => ["audit", "detail", id],
     All: ["audit", "all"],
 });
+
+export const SessionsCacheKeys = Object.freeze({
+  Sessions: 'sessions',
+  Session: 'session',
+  ActiveSessions: 'activeSessions',
+  SessionsByYear: (year: string) => ["sessions", "year", year],
+});
