@@ -1,1 +1,2 @@
-export * from "./SubmitAppealForm"
+export * from "./SubmitAppealForm";
+export * from "./Appeals";

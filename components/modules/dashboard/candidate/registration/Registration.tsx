@@ -10,19 +10,18 @@ import { Step1Form } from "./Step1Form"
 import { Step2Form } from "@/components/modules/dashboard/candidate/registration/Step2Form"
 import { Step3Form } from "@/components/modules/dashboard/candidate/registration/Step3Form"
 import { RecapitulatifFinal } from "./RecapitulatifFinal"
-import { StepStatus, type Step1Data, type Step2Data, type Step3Data, type StepRegistration, type Major } from "@/types/registration"
+import { StepStatus, type Step1Data, type Step2Data, type Step3Data, type StepRegistration } from "@/types"
 import {LockKeyhole, Unlock, Lock, Calendar, FileText, GraduationCap } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
-import { useActiveSession, useMyApplications } from "@/hooks/useApplication"
+import { useMyApplications } from "@/hooks/useApplication"
 import { DocumentUploadForm } from "@/components/modules/dashboard/candidate/documents/DocumentUploadForm";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/axios";
 import { useSession } from "next-auth/react";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
 
-export function RegistrationWizard() {
+export function Registration() {
   const [currentStep, setCurrentStep] = useState(1);
-  const [majors, setMajors] = useState<Major[]>([]);
   const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>();
   const [secondaryMajorId, setSecondaryMajorId] = useState<number | undefined>();
   useSession(); // Si tu n'utilises pas session, retire la variable
@@ -31,10 +30,7 @@ export function RegistrationWizard() {
   const [applicationId, setApplicationId] = useState<number | null>(null);
   // (loading supprimé car inutilisé)
 
-  // Récupérer la liste des filières au montage
-  useEffect(() => {
-    apiClient.get("/majors").then(res => setMajors(res.data)).catch(() => setMajors([]));
-  }, []);
+
 
   const { data: progress } = useRegistrationProgress()
   const { data: step1Data } = useRegistrationStep(1)
@@ -291,7 +287,7 @@ export function RegistrationWizard() {
             step2Data={hasApplicationForActiveSession ? getStepData<Step2Data>(step2Data ?? null) : undefined}
             step3Data={hasApplicationForActiveSession ? getStepData<Step3Data>(step3Data ?? null) : undefined}
             documents={hasApplicationForActiveSession ? documents : []}
-            majors={majors}
+            majors={[]}
             primaryMajorId={primaryMajorId}
             secondaryMajorId={secondaryMajorId}
             onPrimaryMajorChange={setPrimaryMajorId}
@@ -440,7 +436,7 @@ export function RegistrationWizard() {
               step2Data={hasApplicationForActiveSession ? getStepData<Step2Data>(step2Data ?? null) : undefined}
               step3Data={hasApplicationForActiveSession ? getStepData<Step3Data>(step3Data ?? null) : undefined}
               documents={hasApplicationForActiveSession ? documents : []}
-              majors={majors}
+              majors={[]}
               primaryMajorId={primaryMajorId}
               secondaryMajorId={secondaryMajorId}
               onPrimaryMajorChange={setPrimaryMajorId}
