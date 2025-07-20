@@ -3,6 +3,7 @@ import { applicationService } from "@/services/applicationService";
 import type { CandidateApplication, CreateApplicationRequestDTO } from "@/types";
 import { ApplicationCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
+import { toast } from "sonner";
 
 // Toujours retourner la liste la plus fraîche des candidatures
 export function useMyApplications() {
@@ -28,6 +29,10 @@ export function useCreateAndSubmitApplication() {
     mutationFn: (payload: CreateApplicationRequestDTO) => applicationService.createAndSubmitApplication(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-applications"] });
+      toast.success("Candidature créée et soumise avec succès");
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de la création de la candidature");
     },
   });
 }
@@ -72,6 +77,10 @@ export function useCreateApplication() {
     mutationFn: (payload: CreateApplicationRequestDTO) => applicationService.createApplication(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      toast.success("Candidature créée avec succès");
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de la création de la candidature");
     },
   });
 }
@@ -83,6 +92,10 @@ export function useSubmitApplication() {
     mutationFn: () => applicationService.submitApplication(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      toast.success("Candidature soumise avec succès");
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de la soumission de la candidature");
     },
   });
 }

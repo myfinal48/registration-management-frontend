@@ -3,6 +3,7 @@ import { appealService } from "@/services/appealService";
 import type { Appeal, SubmitAppealRequestDTO, RespondToAppealRequestDTO } from "@/types";
 import { queryClient } from "@/providers";
 import { AppealCacheKeys } from "@/lib/const";
+import { toast } from "sonner";
 
 export function useAppeals() {
   return useQuery<Appeal[]>({
@@ -32,6 +33,10 @@ export function useSubmitAppeal() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: AppealCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: AppealCacheKeys.Mine });
+      toast.success("Recours soumis avec succès");
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de la soumission du recours");
     },
   });
 }
@@ -43,6 +48,10 @@ export function useRespondToAppeal() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: AppealCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: AppealCacheKeys.Mine });
+      toast.success("Réponse au recours envoyée avec succès");
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de la réponse au recours");
     },
   });
 } 

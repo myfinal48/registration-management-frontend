@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import type { StepStatus } from "@/types/registration"
-import { useSaveStep3, useUpdateStep3 } from "@/hooks/useRegistration";
-import { useState } from "react";
+import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
+import type { Step3Data } from "@/types";
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise"),
@@ -22,15 +22,19 @@ const step3Schema = z.object({
 type Step3FormValues = z.infer<typeof step3Schema>
 
 export interface Step3FormProps {
-  initialData?: Step3FormValues
   onComplete: () => void
   onPrevious: () => void
-  isUpdate?: boolean
-  canModify?: boolean
   status: StepStatus | null
 }
 
-export function Step3Form({ initialData, onComplete, onPrevious, status }: Readonly<Step3FormProps>) {
+export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3FormProps>) {
+  const { data: stepData, isLoading } = useRegistrationStep(3);
+  let initialData: Partial<Step3FormValues> | undefined = undefined;
+  if (stepData && stepData.data) {
+    try {
+      initialData = JSON.parse(stepData.data);
+    } catch {}
+  }
   const form = useForm<Step3FormValues>({
     resolver: zodResolver(step3Schema),
     defaultValues: initialData || {
@@ -45,65 +49,22 @@ export function Step3Form({ initialData, onComplete, onPrevious, status }: Reado
 
   const saveStep3 = useSaveStep3();
   const updateStep3 = useUpdateStep3();
-
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
 
-  const [updateLoading, setUpdateLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(!isUpdate);
-
   const onSubmit = async (data: Step3FormValues) => {
-    if (isUpdate) {
-      updateStep3.mutate(data, {
-        onSuccess: () => onComplete(),
-      });
-    } else {
-      saveStep3.mutate(data, {
-        onSuccess: () => onComplete(),
-      });
-    }
+    const payload: Step3Data = { ...data };
+    const mutation = isUpdate ? updateStep3 : saveStep3;
+    mutation.mutate(payload, {
+      onSuccess: onComplete,
+    });
+  }
+
+  if (isLoading) {
+    return <div className="flex justify-center items-center min-h-[200px]">Chargement...</div>;
   }
 
   return (
     <Card className="w-full max-w-6xl mx-auto relative">
-      {/* Boutons en haut à droite */}
-      {isUpdate && (
-        <div className="absolute top-4 right-4 z-10 flex gap-2">
-          {!isEditing ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsEditing(true)}
-            >
-              Mettre à jour
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={async () => {
-                  setUpdateLoading(true);
-                  await updateStep3.mutateAsync(form.getValues());
-                  setUpdateLoading(false);
-                  setIsEditing(false);
-                }}
-                disabled={updateLoading}
-              >
-                {updateLoading ? (<span className="animate-spin mr-2 h-4 w-4 inline-block border-b-2 border-gray-900 rounded-full" />) : null}
-                {updateLoading ? "Enregistrement..." : "Enregistrer"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsEditing(false)}
-                disabled={updateLoading}
-              >
-                Annuler
-              </Button>
-            </>
-          )}
-        </div>
-      )}
       <CardHeader>
         <CardTitle>Étape 3: Parcours scolaire</CardTitle>
         <CardDescription>Renseignez les informations sur votre parcours académique</CardDescription>
@@ -119,7 +80,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, status }: Reado
                   <FormItem>
                     <FormLabel>École précédente *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nom de l'école précédente" {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Input placeholder="Nom de l'école précédente" {...field} value={field.value ?? ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -132,7 +93,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, status }: Reado
                   <FormItem>
                     <FormLabel>Niveau d&apos;éducation *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Licence, Master, etc." {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Input placeholder="Licence, Master, etc." {...field} value={field.value ?? ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -145,7 +106,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, status }: Reado
                   <FormItem>
                     <FormLabel>Année d&apos;obtention *</FormLabel>
                     <FormControl>
-                      <Input placeholder="2023" {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Input placeholder="2023" {...field} value={field.value ?? ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -160,7 +121,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, status }: Reado
                   <FormItem>
                     <FormLabel>Mention *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Très bien, Bien, etc." {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Input placeholder="Très bien, Bien, etc." {...field} value={field.value ?? ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -173,7 +134,7 @@ export function Step3Form({ initialData, onComplete, onPrevious, status }: Reado
                   <FormItem>
                     <FormLabel>Pays du diplôme *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Pays du diplôme" {...field} value={field.value ?? ""} disabled={!isEditing} />
+                      <Input placeholder="Pays du diplôme" {...field} value={field.value ?? ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -184,8 +145,8 @@ export function Step3Form({ initialData, onComplete, onPrevious, status }: Reado
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit">
-                Suivant
+              <Button type="submit" disabled={saveStep3.isPending || updateStep3.isPending}>
+                {saveStep3.isPending || updateStep3.isPending ? "Enregistrement..." : "Suivant"}
               </Button>
             </div>
           </form>
