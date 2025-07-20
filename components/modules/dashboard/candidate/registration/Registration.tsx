@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/axios";
 import { useSession } from "next-auth/react";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
+import { useSessions } from "@/hooks/useSessions";
 
 export function Registration() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -38,17 +39,19 @@ export function Registration() {
   const { data: step3Data } = useRegistrationStep(3)
 
 
-  const { data: activeSession, isLoading: sessionLoading } = useActiveSession();
+  const { getActiveSessions } = useSessions();
+  const activeSession = getActiveSessions.data?.[0];
+  const sessionLoading = getActiveSessions.isLoading;
   const { data: myApplications, isLoading: appsLoading } = useMyApplications();
 
   // Vérifier s'il existe une candidature pour la session active
   const hasApplicationForActiveSession = !!activeSession && myApplications?.some(
-    (app) => app.sessionId === activeSession.id
+    (app) => app.session && app.session.id === activeSession.id
   );
   // Si une candidature existe déjà, on initialise applicationId avec son id
   useEffect(() => {
     if (activeSession && myApplications) {
-      const currentApplication = myApplications.find(app => app.sessionId === activeSession.id);
+      const currentApplication = myApplications.find(app => app.session && app.session.id === activeSession.id);
       if (currentApplication && applicationId !== currentApplication.id) {
         setApplicationId(currentApplication.id);
       }

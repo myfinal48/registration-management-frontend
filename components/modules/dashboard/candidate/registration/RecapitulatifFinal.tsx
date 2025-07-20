@@ -1,11 +1,10 @@
+"use client"
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { Step1Data, Step2Data, Step3Data, Major, ApplicationSubmissionResponseDTO } from "@/types";
-import type { UploadedDocument } from "@/types/document";
+import type { Step1Data, Step2Data, Step3Data, Major, ApplicationSubmissionResponseDTO, UploadedDocument } from "@/types";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { useSubmissionStatus } from "@/hooks/useRegistration";
-import { useSubmitApplication } from "@/hooks/useRegistration";
+import { useSubmissionStatus, useSubmitsteps } from "@/hooks/useRegistration";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -25,7 +24,7 @@ interface RecapitulatifFinalProps {
 
 export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents, majors, primaryMajorId, secondaryMajorId, onPrimaryMajorChange, onSecondaryMajorChange, onPrevious, canSubmit }: Readonly<RecapitulatifFinalProps>) {
   const { data: submissionStatus } = useSubmissionStatus();
-  const { submit, loading } = useSubmitApplication();
+  const submitMutation = useSubmitsteps();
   const [message, setMessage] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
@@ -33,7 +32,7 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
 
   const handleSubmit = async () => {
     try {
-      const res = await submit() as ApplicationSubmissionResponseDTO;
+      const res = await submitMutation.mutateAsync() as ApplicationSubmissionResponseDTO;
       setLastResponse(res);
       if (res.readyForSubmission) {
         toast.success(res.message || "Candidature soumise avec succès !");
@@ -153,8 +152,8 @@ export function RecapitulatifFinal({ step1Data, step2Data, step3Data, documents,
                   {submissionStatus.message || "Veuillez compléter toutes les étapes, uploader tous les documents requis et sélectionner une filière principale avant de soumettre votre candidature."}
                 </div>
               )}
-              <Button onClick={handleSubmit} disabled={loading || submitted}>
-                {loading ? "Soumission..." : submitted ? "Candidature soumise" : "Soumettre ma candidature"}
+              <Button onClick={handleSubmit} disabled={submitMutation.isPending || submitted}>
+                {submitMutation.isPending ? "Soumission..." : submitted ? "Candidature soumise" : "Soumettre ma candidature"}
               </Button>
               {message && (
                 <div className="text-red-500 mt-2">{message}</div>

@@ -50,17 +50,6 @@ export const AppealCacheKeys = Object.freeze({
     Mine: ["appeals", "mine"],
 });
 
-export const StaffCacheKeys = Object.freeze({
-  Staffs: 'staffs'
-})
-
-export const AuditCacheKeys = Object.freeze({
-    Base: ["audit"],
-    Search: (filters: AuditLogFilters) => ["audit", "search", filters],
-    Detail: (id: number) => ["audit", "detail", id],
-    All: ["audit", "all"],
-});
-
 export const SessionsCacheKeys = Object.freeze({
   Sessions: 'sessions',
   Session: 'session',
