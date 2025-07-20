@@ -1,5 +1,5 @@
-import type { User, Session } from "./index";
-import type { Appeal } from "./appeal";
+import type { User, Session, StepRegistration } from "./index";
+import type { UploadedDocument } from "./document";
 
 export type Step1DTO = {
   lastName: string;
@@ -76,9 +76,28 @@ export type CandidateApplication = {
   assignedAgent?: User;
 };
 
+export type Appeal = {
+  id: number;
+  application: CandidateApplication;
+  step: StepRegistration;
+  reason: string;
+  appealDate: string;
+  response?: string;
+  responseDate?: string;
+  resolved: boolean;
+  approved: boolean;
+  documents?: UploadedDocument[];
+};
+
 export type CreateApplicationRequestDTO = {
   sessionId: number;
   userId: number;
   majorId: number;
   stepIds: number[];
+};
+
+export type SubmitAppealRequestDTO = {
+  reason: string;
+  documentIds?: number[];
+  stepId?: number;
 };
