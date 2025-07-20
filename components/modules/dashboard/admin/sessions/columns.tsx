@@ -13,7 +13,7 @@ export function columns({ onEdit, onDelete }: {
     {
       accessorKey: "name",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Session <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+        <Button variant="ghost" className="px-0" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Session <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
       ),
       enableSorting: true,
       enableColumnFilter: true,
@@ -21,7 +21,7 @@ export function columns({ onEdit, onDelete }: {
     {
       accessorKey: "year",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Année <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+        <Button variant="ghost" className="px-0" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Année <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
       ),
       enableSorting: true,
       enableColumnFilter: true,
@@ -29,7 +29,7 @@ export function columns({ onEdit, onDelete }: {
     {
       accessorKey: "startDate",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Début <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+        <Button variant="ghost" className="px-0" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Début <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
       ),
       cell: ({ row }) => new Date(row.getValue("startDate")).toLocaleDateString(),
       enableSorting: true,
@@ -38,7 +38,7 @@ export function columns({ onEdit, onDelete }: {
     {
       accessorKey: "endDate",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Fin <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+        <Button variant="ghost" className="px-0" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Fin <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
       ),
       cell: ({ row }) => new Date(row.getValue("endDate")).toLocaleDateString(),
       enableSorting: true,
@@ -47,18 +47,9 @@ export function columns({ onEdit, onDelete }: {
     {
       accessorKey: "registrationFee",
       header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>{"Frais d'inscription"}<ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+        <Button variant="ghost" className="px-0" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>{"Frais d'inscription"}<ArrowUpDown className="ml-2 h-4 w-4" /></Button>
       ),
       cell: ({ row }) => `${row.getValue("registrationFee")} XF`,
-      enableSorting: true,
-      enableColumnFilter: true,
-    },
-    {
-      accessorKey: "isActive",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Active <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
-      ),
-      cell: ({ row }) => row.getValue("isActive") ? "Oui" : "Non",
       enableSorting: true,
       enableColumnFilter: true,
     },
