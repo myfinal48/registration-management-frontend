@@ -59,16 +59,6 @@ export enum ApplicationStatus {
 
 export type IdTypeEnum = "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
 
-export interface AppealResponse {
-  id: number
-  reason: string
-  appealDate: string // ISO string
-  response: string
-  responseDate: string // ISO string
-  resolved: boolean
-  approved: boolean
-}
-
 // Formulaire global d'inscription (RegistrationFormDTO)
 export interface RegistrationFormData {
   personalInfo: Step1Data

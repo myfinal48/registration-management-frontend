@@ -43,3 +43,9 @@ export const DocumentCacheKeys = Object.freeze({
     ByApplication: (applicationId: number) => ["application-documents", applicationId],
     // Ajoute d'autres clés si besoin (ex: ById, All, etc.)
 });
+
+export const AppealCacheKeys = Object.freeze({
+    All: ["appeals"],
+    ById: (id: number) => ["appeals", id],
+    Mine: ["appeals", "mine"],
+});

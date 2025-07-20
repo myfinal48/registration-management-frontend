@@ -1,14 +1,27 @@
 import { apiClient } from "@/lib/axios";
-import type { AppealResponse, SubmitAppealRequest } from "@/types/appeal";
+import type { Appeal, RespondToAppealRequestDTO, SubmitAppealRequestDTO } from "@/types";
+
+const BASE_URL = "/appeals";
 
 export const appealService = {
-  async getMyAppeals(): Promise<AppealResponse[]> {
-    const { data } = await apiClient.get<AppealResponse[]>("/appeals/mine");
+  async getAllAppeals(): Promise<Appeal[]> {
+    const { data } = await apiClient.get<Appeal[]>(BASE_URL);
     return data;
   },
-  async submitAppeal(payload: SubmitAppealRequest): Promise<AppealResponse> {
-    const { data } = await apiClient.post<{ data: AppealResponse }>("/appeals/submit", payload);
-    // Certains backends renvoient { data: ... }, d'autres directement l'objet
+  async getAppealById(id: number): Promise<Appeal> {
+    const { data } = await apiClient.get<Appeal>(`${BASE_URL}/${id}`);
+    return data;
+  },
+  async getMyAppeals(): Promise<Appeal[]> {
+    const { data } = await apiClient.get<Appeal[]>(`${BASE_URL}/mine`);
+    return data;
+  },
+  async submitAppeal(payload: SubmitAppealRequestDTO): Promise<Appeal> {
+    const { data } = await apiClient.post<{ data: Appeal }>(`${BASE_URL}/submit`, payload);
     return data.data ?? data;
+  },
+  async respondToAppeal(applicationId: number, payload: RespondToAppealRequestDTO): Promise<{ message: string; data: unknown }> {
+    const { data } = await apiClient.post<{ message: string; data: unknown }>(`${BASE_URL}/${applicationId}/respond`, payload);
+    return data;
   },
 }; 

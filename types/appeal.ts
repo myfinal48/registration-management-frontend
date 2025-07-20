@@ -19,4 +19,23 @@ export type SubmitAppealRequest = {
 export interface RespondToAppealRequestDTO {
   response: string;
   approved: boolean;
-} 
+}
+
+export type Appeal = {
+  id: number;
+  application: unknown; // à typer si besoin
+  step: unknown; // à typer si besoin
+  reason: string;
+  appealDate: string;
+  response?: string;
+  responseDate?: string;
+  resolved: boolean;
+  approved: boolean;
+  documents?: unknown[]; // à typer si besoin
+};
+
+export type SubmitAppealRequestDTO = {
+  reason: string;
+  documentIds?: number[];
+  stepId?: number;
+}; 
