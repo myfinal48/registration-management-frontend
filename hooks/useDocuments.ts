@@ -3,6 +3,7 @@ import { documentService } from "@/services/documentService";
 import type { UploadedDocument, DocumentType } from "@/types";
 import { queryClient } from "@/providers";
 import { DocumentCacheKeys } from "@/lib/const";
+import { toast } from "sonner";
 
 export function useApplicationDocuments(applicationId?: number) {
   return useQuery<UploadedDocument[]>({
@@ -24,6 +25,10 @@ export function useUploadDocument(applicationId?: number) {
       if (applicationId) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
       }
+      toast.success("Document téléversé avec succès.");
+    },
+    onError: () => {
+      toast.error("Erreur lors du téléversement du document.");
     },
   });
 }
@@ -36,6 +41,10 @@ export function useDeleteDocument(applicationId?: number) {
       if (applicationId) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
       }
+      toast.success("Document supprimé avec succès.");
+    },
+    onError: () => {
+      toast.error("Erreur lors de la suppression du document.");
     },
   });
 }
@@ -49,6 +58,10 @@ export function useValidateDocument(applicationId?: number) {
       if (applicationId) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
       }
+      toast.success("Statut du document mis à jour.");
+    },
+    onError: () => {
+      toast.error("Erreur lors de la validation du document.");
     },
   });
 }
@@ -56,6 +69,12 @@ export function useValidateDocument(applicationId?: number) {
 export function useDownloadDocument() {
   return useMutation({
     mutationFn: (id: number) => documentService.downloadDocument(id),
+    onSuccess: () => {
+      toast.success("Téléchargement du document lancé.");
+    },
+    onError: () => {
+      toast.error("Erreur lors du téléchargement du document.");
+    },
   });
 }
 
@@ -64,6 +83,12 @@ export function useDownloadAllDocumentsZip(applicationId?: number) {
     mutationFn: () => {
       if (!applicationId) return Promise.reject("applicationId requis");
       return documentService.downloadAllDocumentsZipByApplication(applicationId);
+    },
+    onSuccess: () => {
+      toast.success("Téléchargement de l'archive lancé.");
+    },
+    onError: () => {
+      toast.error("Erreur lors du téléchargement de l'archive.");
     },
   });
 } 

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import {
   useRegistrationProgress,
   useRegistrationStep,
+  useSubmitsteps,
 } from "@/hooks/useRegistration"
 import { registrationService } from "@/services/registrationService"
 import { Step1Form } from "./Step1Form"
@@ -14,9 +15,8 @@ import { StepStatus, type Step1Data, type Step2Data, type Step3Data, type StepRe
 import {LockKeyhole, Unlock, Lock, Calendar, FileText, GraduationCap } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
 import { useMyApplications } from "@/hooks/useApplication"
-import { DocumentUploadForm } from "@/components/modules/dashboard/candidate/documents/DocumentUploadForm";
+import { DocumentUploadSection } from "@/components/modules/dashboard/candidate/documents/DocumentUploadSection";
 import { Button } from "@/components/ui/button";
-import { apiClient } from "@/lib/axios";
 import { useSession } from "next-auth/react";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
 import { useSessions } from "@/hooks/useSessions";
@@ -27,10 +27,10 @@ export function Registration() {
   const [secondaryMajorId, setSecondaryMajorId] = useState<number | undefined>();
   useSession(); // Si tu n'utilises pas session, retire la variable
   // (showWizard supprimé car inutilisé)
-  const [creationError, setCreationError] = useState<string | null>(null);
   const [applicationId, setApplicationId] = useState<number | null>(null);
-  // (loading supprimé car inutilisé)
-
+  // Garder uniquement :
+  const [allDocsUploaded, setAllDocsUploaded] = useState(false);
+  // Supprimer toute autre déclaration ou calcul de allDocsUploaded dans le fichier.
 
 
   const { data: progress } = useRegistrationProgress()
@@ -42,21 +42,25 @@ export function Registration() {
   const { getActiveSessions } = useSessions();
   const activeSession = getActiveSessions.data?.[0];
   const sessionLoading = getActiveSessions.isLoading;
-  const { data: myApplications, isLoading: appsLoading } = useMyApplications();
+  const { data: myApplicationsArray, isLoading: appsLoading } = useMyApplications();
+  const myApplication = myApplicationsArray && myApplicationsArray.length > 0 ? myApplicationsArray[0] : null;
+  console.log("myApplications", myApplication);
+  
 
   // Vérifier s'il existe une candidature pour la session active
-  const hasApplicationForActiveSession = !!activeSession && myApplications?.some(
-    (app) => app.session && app.session.id === activeSession.id
-  );
+  const hasApplicationForActiveSession = !!activeSession && myApplication && myApplication.session && myApplication.session.id === activeSession.id;
   // Si une candidature existe déjà, on initialise applicationId avec son id
   useEffect(() => {
-    if (activeSession && myApplications) {
-      const currentApplication = myApplications.find(app => app.session && app.session.id === activeSession.id);
-      if (currentApplication && applicationId !== currentApplication.id) {
-        setApplicationId(currentApplication.id);
-      }
+    console.log("myApplication.session", myApplication?.session);
+    if (myApplication && applicationId !== myApplication.id) {
+      setApplicationId(myApplication.id);
     }
-  }, [activeSession, myApplications]);
+  }, [myApplication]);
+
+  console.log("applicationId", applicationId);
+  console.log("sisionId", activeSession?.id);
+  
+  
 
   // Liste des types de documents obligatoires (DIPLOME_SUP optionnel)
   const requiredDocumentTypes = [
@@ -67,9 +71,8 @@ export function Registration() {
     "PHOTO_IDENTITE"
   ];
   const { data: documents } = useApplicationDocuments(typeof applicationId === 'number' ? applicationId : undefined);
-  const allDocsUploaded = requiredDocumentTypes.every(type =>
-    documents?.some((doc: { type: string }) => doc.type === type)
-  );
+  // Supprimer toute ancienne logique qui calculait allDocsUploaded à partir des documents.
+
 
   useEffect(() => {
     if (progress && progress.length > 0 && hasApplicationForActiveSession) {
@@ -128,14 +131,6 @@ export function Registration() {
   }
   const percent = Math.round((completedSteps / totalSteps) * 100);
 
-  // Ajoute cette fonction pour passer à l'étape suivante après upload
-  const handleDocumentUploadNext = () => {
-    // On ne passe à l'étape suivante que si tous les documents sont uploadés
-    if (currentStep === 4 && allDocsUploaded) {
-      setCurrentStep(currentStep + 1);
-    }
-  };
-
   // Définir la condition de soumission possible
   const canSubmit = hasApplicationForActiveSession
     ? !!progress && progress.every((s) => s !== StepStatus.NOT_STARTED) && allDocsUploaded && !!primaryMajorId
@@ -143,17 +138,13 @@ export function Registration() {
 
  
 
+  const submitMutation = useSubmitsteps();
+
   // Handler pour soumettre la candidature
   const handleFinalSubmit = async () => {
-    setCreationError(null);
     try {
-      await apiClient.post('/applications/submit');
-      // Affiche succès, etc.
-    } catch {
-      setCreationError('Erreur lors de la soumission.');
-    } finally {
-      // setLoading(false); // This line was removed as per the edit hint.
-    }
+      await submitMutation.mutateAsync();
+    } catch {}
   };
 
   if (sessionLoading || appsLoading) {
@@ -238,26 +229,12 @@ export function Registration() {
       <div className="min-h-[600px]">
         {currentStep === 1 && (
           <Step1Form
-            initialData={hasApplicationForActiveSession ? (() => {
-              const data = getStepData<Step1Data>(step1Data ?? null)
-              if (!data) return undefined
-              let idType = data.idType as string;
-              if (idType === "BIRTH_CERTIFICATE") idType = "ACTE_NAISSANCE";
-              return {
-                ...data,
-                firstNames: Array.isArray(data.firstNames)
-                  ? data.firstNames.map((fn) => ({ value: fn }))
-                  : [],
-                idType: idType as 'CNI' | 'PASSPORT' | 'ACTE_NAISSANCE',
-              }
-            })() : undefined}
             onNext={handleNext}
             status={hasApplicationForActiveSession && progress ? progress[0] ?? null : null}
           />
         )}
         {currentStep === 2 && (
           <Step2Form
-            initialData={hasApplicationForActiveSession ? getStepData<Step2Data>(step2Data ?? null) : undefined}
             onNext={handleNext}
             onPrevious={handlePrevious}
             status={hasApplicationForActiveSession && progress ? progress[1] ?? null : null}
@@ -265,7 +242,6 @@ export function Registration() {
         )}
         {currentStep === 3 && (
           <Step3Form
-            initialData={hasApplicationForActiveSession ? getStepData<Step3Data>(step3Data ?? null) : undefined}
             onComplete={handleNext}
             onPrevious={handlePrevious}
             status={hasApplicationForActiveSession && progress ? progress[2] ?? null : null}
@@ -274,7 +250,11 @@ export function Registration() {
         {currentStep === 4 && (
           <div>
             <h2 className="text-2xl font-bold mb-6">Étape 4 : Upload des documents</h2>
-            <DocumentUploadForm applicationId={typeof applicationId === 'number' ? applicationId : -1} onUploadSuccess={handleDocumentUploadNext} />
+            <DocumentUploadSection
+              applicationId={typeof applicationId === 'number' ? applicationId : -1}
+              requiredDocs={requiredDocumentTypes}
+              onAllDocsUploaded={setAllDocsUploaded}
+            />
             <div className="flex justify-between mt-8">
               <Button variant="outline" onClick={handlePrevious}>Retour</Button>
               <Button onClick={handleNext} disabled={!allDocsUploaded}>Suivant</Button>
@@ -303,7 +283,9 @@ export function Registration() {
       {/* Exemple de bouton de soumission à placer sous RecapitulatifFinal */}
       {currentStep === 5 && (
         <div className="flex justify-end mt-6">
-          <Button onClick={handleFinalSubmit} disabled={!canSubmit}>Soumettre ma candidature</Button>
+          <Button onClick={handleFinalSubmit} disabled={!canSubmit || submitMutation.isPending}>
+            {submitMutation.isPending ? "Soumission..." : "Soumettre ma candidature"}
+          </Button>
         </div>
       )}
     </div>
@@ -387,26 +369,12 @@ export function Registration() {
         <div className="min-h-[600px]">
           {currentStep === 1 && (
             <Step1Form
-              initialData={hasApplicationForActiveSession ? (() => {
-                const data = getStepData<Step1Data>(step1Data ?? null)
-                if (!data) return undefined
-                let idType = data.idType as string;
-                if (idType === "BIRTH_CERTIFICATE") idType = "ACTE_NAISSANCE";
-                return {
-                  ...data,
-                  firstNames: Array.isArray(data.firstNames)
-                    ? data.firstNames.map((fn) => ({ value: fn }))
-                    : [],
-                  idType: idType as 'CNI' | 'PASSPORT' | 'ACTE_NAISSANCE',
-                }
-              })() : undefined}
               onNext={handleNext}
               status={hasApplicationForActiveSession && progress ? progress[0] ?? null : null}
             />
           )}
           {currentStep === 2 && (
             <Step2Form
-              initialData={hasApplicationForActiveSession ? getStepData<Step2Data>(step2Data ?? null) : undefined}
               onNext={handleNext}
               onPrevious={handlePrevious}
               status={hasApplicationForActiveSession && progress ? progress[1] ?? null : null}
@@ -414,7 +382,6 @@ export function Registration() {
           )}
           {currentStep === 3 && (
             <Step3Form
-              initialData={hasApplicationForActiveSession ? getStepData<Step3Data>(step3Data ?? null) : undefined}
               onComplete={handleNext}
               onPrevious={handlePrevious}
               status={hasApplicationForActiveSession && progress ? progress[2] ?? null : null}
@@ -423,7 +390,11 @@ export function Registration() {
           {currentStep === 4 && (
             <div>
               <h2 className="text-2xl font-bold mb-6">Étape 4 : Upload des documents</h2>
-              <DocumentUploadForm applicationId={typeof applicationId === 'number' ? applicationId : -1} onUploadSuccess={handleDocumentUploadNext} />
+              <DocumentUploadSection
+                applicationId={typeof applicationId === 'number' ? applicationId : 0}
+                requiredDocs={requiredDocumentTypes}
+                onAllDocsUploaded={() => setAllDocsUploaded(true)}
+              />
               <div className="flex justify-between mt-8">
                 <Button variant="outline" onClick={handlePrevious}>Retour</Button>
                 <Button onClick={handleNext} disabled={!allDocsUploaded}>Suivant</Button>
@@ -452,10 +423,11 @@ export function Registration() {
         {/* Exemple de bouton de soumission à placer sous RecapitulatifFinal */}
         {currentStep === 5 && (
           <div className="flex justify-end mt-6">
-            <Button onClick={handleFinalSubmit} disabled={!canSubmit}>Soumettre ma candidature</Button>
+            <Button onClick={handleFinalSubmit} disabled={!canSubmit || submitMutation.isPending}>
+              {submitMutation.isPending ? "Soumission..." : "Soumettre ma candidature"}
+            </Button>
           </div>
         )}
-        {creationError && <p className="mt-2 text-red-600">{creationError}</p>}
       </div>
     );
   }

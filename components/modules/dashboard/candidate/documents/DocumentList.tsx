@@ -16,7 +16,8 @@ function getStatusLabel(status: string) {
   }
 }
 
-export function DocumentList({ applicationId }: { applicationId: number }) {
+interface DocumentListProps { applicationId: number }
+export function DocumentList({ applicationId }: Readonly<DocumentListProps>) {
   const { data: documents = [], isLoading } = useApplicationDocuments(applicationId);
   const deleteDoc = useDeleteDocument(applicationId);
 
