@@ -44,6 +44,12 @@ export const DocumentCacheKeys = Object.freeze({
     // Ajoute d'autres clés si besoin (ex: ById, All, etc.)
 });
 
+export const AppealCacheKeys = Object.freeze({
+    All: ["appeals"],
+    ById: (id: number) => ["appeals", id],
+    Mine: ["appeals", "mine"],
+});
+
 export const StaffCacheKeys = Object.freeze({
   Staffs: 'staffs'
 })
