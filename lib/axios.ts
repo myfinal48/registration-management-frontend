@@ -9,7 +9,6 @@ import {getEnv} from "@/lib/env";
 export const apiClient: AxiosInstance = axios.create({
     baseURL: getEnv().apiUrl,
     headers: {
-        "Content-Type": "application/json",
         Accept: "application/json",
     },
 })
@@ -18,9 +17,18 @@ apiClient.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
         try {
             const session = await getSession();
+            config.headers = config.headers ?? {};
+
             if (session?.accessToken) {
-                config.headers = config.headers ?? {};
                 config.headers.Authorization = `Bearer ${session.accessToken}`;
+            }
+
+            if (config.method && ['post', 'put', 'patch'].includes(config.method.toLowerCase())) {
+                // Only add Content-Type if there's a body and the header isn't already set.
+                // This prevents adding Content-Type to requests with no body (like form submissions with URL params).
+                if (config.data && !config.headers['Content-Type']) {
+                    config.headers['Content-Type'] = 'application/json';
+                }
             }
             return config;
         } catch (error) {

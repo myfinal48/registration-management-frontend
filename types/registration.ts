@@ -5,7 +5,7 @@ export type Step1Data = {
   gender: "M" | "F" | "Non-binary";
   birthDate: string; // format ISO string
   nationality: string;
-  idType: "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
+  idType: "CNI" | "PASSPORT" | "BIRTH_CERTIFICATE";
 };
 
 export type Step2Data = {
@@ -57,7 +57,7 @@ export enum ApplicationStatus {
   ACCEPTED = "ACCEPTED",
 }
 
-export type IdTypeEnum = "CNI" | "PASSPORT" | "ACTE_NAISSANCE";
+export type IdTypeEnum = "CNI" | "PASSPORT" | "BIRTH_CERTIFICATE";
 
 // Formulaire global d'inscription (RegistrationFormDTO)
 export interface RegistrationFormData {
@@ -69,14 +69,11 @@ export interface RegistrationFormData {
 export interface StepRegistration {
   id: number
   stepNumber: number
-  data: string // JSON string dans le backend
   status: StepStatus
   lastModifiedDate: string // ISO string
-  application: {
-    id: number
-    userId: string
-    applicationStatus: ApplicationStatus
-  }
+  version: number
+  dataObject: Record<string, any>
+  applicationId: number
 }
 
 // Interface pour les données parsées
@@ -86,11 +83,8 @@ export interface ParsedStepRegistration {
   data: RegistrationFormData | Step1Data | Step2Data | Step3Data
   status: StepStatus
   lastModifiedDate: string
-  application: {
-    id: number
-    userId: string
-    applicationStatus: ApplicationStatus
-  }
+  version: number
+  applicationId: number
 }
 
 // Le progrès est maintenant une liste de statuts
@@ -102,15 +96,4 @@ export type RegistrationStep = {
   data: RegistrationData
   status: StepStatus
   lastModifiedDate: string
-}
-
-// Statut de soumission pour feedback dynamique
-export interface SubmissionStatusDTO {
-  allStepsValidated: boolean;
-  allDocsApproved: boolean;
-  allStepsCompleted: boolean;
-  allDocsUploaded: boolean;
-  majorSelected: boolean;
-  readyForSubmission: boolean;
-  message: string;
 }

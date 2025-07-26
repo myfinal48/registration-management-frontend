@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/axios"
-import type { Step1Data, Step2Data, Step3Data, Step4Data, Step5Data, StepRegistration, RegistrationProgress, SubmissionStatusDTO } from "@/types/registration"
+import type { Step1Data, Step2Data, Step3Data, StepRegistration, RegistrationProgress, SubmissionStatusDTO, ApplicationSubmissionResponseDTO } from "@/types"
 import { AxiosError } from "axios"
 
 const BASE_URL = "/steps"
@@ -21,14 +21,9 @@ export const registrationService = {
     return response.data
   },
 
-  async saveStep4(data: Step4Data): Promise<StepRegistration> {
-    const response = await apiClient.post(`${BASE_URL}/4`, data)
-    return response.data
-  },
-
-  async saveStep5(data: Step5Data): Promise<StepRegistration> {
-    const response = await apiClient.post(`${BASE_URL}/5`, data)
-    return response.data
+  async saveStep4(): Promise<StepRegistration> {
+    const response = await apiClient.post(`${BASE_URL}/4`);
+    return response.data;
   },
 
   // Mettre à jour une étape
@@ -44,16 +39,6 @@ export const registrationService = {
 
   async updateStep3(data: Step3Data): Promise<StepRegistration> {
     const response = await apiClient.put(`${BASE_URL}/3`, data)
-    return response.data
-  },
-
-  async updateStep4(data: Step4Data): Promise<StepRegistration> {
-    const response = await apiClient.put(`${BASE_URL}/4`, data)
-    return response.data
-  },
-
-  async updateStep5(data: Step5Data): Promise<StepRegistration> {
-    const response = await apiClient.put(`${BASE_URL}/5`, data)
     return response.data
   },
 
@@ -83,9 +68,9 @@ export const registrationService = {
     return response.data
   },
 
-  // Vérifier si toutes les étapes sont validées
-  async checkAllStepsValidated(): Promise<boolean> {
-    const response = await apiClient.get(`${BASE_URL}/all-steps-validated`)
+  // Récupérer toutes les étapes validées
+  async getAllValidatedSteps(): Promise<StepRegistration[]> {
+    const response = await apiClient.get(`${BASE_URL}/all-validated`)
     return response.data
   },
 
@@ -96,18 +81,8 @@ export const registrationService = {
   },
 
   // Soumettre la candidature
-  async submitSteps(): Promise<unknown> {
-    const response = await apiClient.post(`${BASE_URL}/submit`);
+  async submitSteps(): Promise<ApplicationSubmissionResponseDTO> {
+    const response = await apiClient.post<ApplicationSubmissionResponseDTO>(`${BASE_URL}/submit`);
     return response.data;
-  },
-
-  // Utilitaire pour parser les données JSON du backend
-  parseStepData<T>(step: StepRegistration): T {
-    try {
-      return JSON.parse(step.data) as T
-    } catch (error) {
-      console.error("Erreur lors du parsing des données de l'étape:", error)
-      throw new Error("Données de l'étape invalides")
-    }
   },
 }

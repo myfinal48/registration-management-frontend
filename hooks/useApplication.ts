@@ -1,9 +1,11 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import type { ApplicationSubmissionResponseDTO, CandidateApplication, CreateApplicationRequestDTO } from "@/types";
 import { applicationService } from "@/services/applicationService";
-import type { CandidateApplication, CreateApplicationRequestDTO } from "@/types";
 import { ApplicationCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
 import { toast } from "sonner";
+import type { AxiosError } from "axios";
 
 // Toujours retourner la liste la plus fraîche des candidatures
 export function useMyApplications() {
@@ -23,17 +25,11 @@ export function useMyApplicationById(id: number) {
   });
 }
 
-export function useCreateAndSubmitApplication() {
-
-  return useMutation({
-    mutationFn: (payload: CreateApplicationRequestDTO) => applicationService.createAndSubmitApplication(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["my-applications"] });
-      toast.success("Candidature créée et soumise avec succès");
-    },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || "Erreur lors de la création de la candidature");
-    },
+export function useMyApplicationBySession(sessionId?: number) {
+  return useQuery<CandidateApplication | null>({
+    queryKey: ["my-application-session", sessionId],
+    queryFn: () => applicationService.getMyApplicationBySession(sessionId!),
+    enabled: !!sessionId,
   });
 }
 
@@ -72,85 +68,129 @@ export function useAssignedApplications() {
 
 // Hook pour créer une candidature
 export function useCreateApplication() {
-
   return useMutation({
     mutationFn: (payload: CreateApplicationRequestDTO) => applicationService.createApplication(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      queryClient.invalidateQueries({ queryKey: ["my-applications"] });
       toast.success("Candidature créée avec succès");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || "Erreur lors de la création de la candidature");
+    onError: (err: AxiosError<{ message?: string }>, variables) => {
+      if (err.response?.status === 409) {
+        toast.error("Une candidature existe déjà pour cette session.");
+        if (variables?.sessionId) {
+          queryClient.invalidateQueries({ queryKey: ["my-application-session", variables.sessionId] });
+        }
+      } else {
+        toast.error(err?.response?.data?.message || "Erreur lors de la création de la candidature");
+      }
     },
   });
 }
 
 // Hook pour soumettre une candidature
-export function useSubmitApplication() {
-
-  return useMutation({
-    mutationFn: () => applicationService.submitApplication(),
+export const useSubmitApplication = () => {
+  const queryClient = useQueryClient();
+  return useMutation<ApplicationSubmissionResponseDTO, Error, { id: number; primaryMajorId?: number; secondaryMajorId?: number | null }>({ 
+    mutationFn: async ({ id, primaryMajorId, secondaryMajorId }) => {
+      try {
+        return await applicationService.submitApplication(id, primaryMajorId, secondaryMajorId);
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 400) {
+          // Pour les erreurs 400, nous considérons que c'est une réponse attendue
+          // qui contient la liste des champs manquants.
+          return error.response.data as ApplicationSubmissionResponseDTO;
+        }
+        // Pour toutes les autres erreurs, nous les propageons.
+        throw error;
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
-      toast.success("Candidature soumise avec succès");
+      queryClient.invalidateQueries({ queryKey: ["my-applications"] });
+      queryClient.invalidateQueries({ queryKey: ["submission-status"] });
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || "Erreur lors de la soumission de la candidature");
+    onError: (error: Error) => {
+      if (isAxiosError(error)) {
+        toast.error(error.response?.data?.message || "Une erreur est survenue lors de la soumission.");
+      } else {
+        toast.error(error.message || "Une erreur est survenue lors de la soumission.");
+      }
     },
   });
 }
 
+// Hook pour vérifier si la candidature est prête pour la soumission
+export const useIsApplicationReady = (userId: number | undefined) => {
+  return useQuery({
+    queryKey: ["is-application-ready", userId],
+    queryFn: () => {
+      if (!userId) return Promise.resolve({ isReady: false });
+      return applicationService.isReadyForSubmission(userId);
+    },
+    enabled: !!userId, // La requête ne s'exécute que si userId est défini
+    refetchOnWindowFocus: true, // Rafraîchit quand l'utilisateur revient sur la page
+    refetchInterval: 30000, // Rafraîchit toutes les 30 secondes
+    staleTime: 0, // Considère les données comme périmées immédiatement
+  });
+};
+
 // Hook pour revert une candidature
 export function useRevertApplication() {
-
   return useMutation({
     mutationFn: (userId: number) => applicationService.revertApplication(userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      queryClient.invalidateQueries({ queryKey: ["my-applications"] });
+      toast.success("Candidature remise en cours");
     },
   });
 }
 
 // Hook pour reset les étapes d'une candidature
 export function useResetSteps() {
-
   return useMutation({
     mutationFn: (userId: number) => applicationService.resetSteps(userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
-    },
-  });
-}
-
-// Hook pour créer une candidature vide
-export function useCreateApplicationEmpty() {
-
-  return useMutation({
-    mutationFn: () => applicationService.createApplicationEmpty(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      toast.success("Étapes réinitialisées avec succès");
     },
   });
 }
 
 // Hook pour réassigner un agent
 export function useReassignAgent() {
-
   return useMutation({
     mutationFn: ({ id, newAgentId }: { id: number; newAgentId: number }) => applicationService.reassignAgent(id, newAgentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      toast.success("Agent réassigné avec succès");
     },
   });
 }
 
 // Hook pour assigner un agent
 export function useAssignAgent() {
-
   return useMutation({
     mutationFn: ({ id, agentId }: { id: number; agentId: number }) => applicationService.assignAgent(id, agentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      toast.success("Agent assigné avec succès");
     },
   });
-} 
+}
+
+// Hook pour supprimer une candidature
+export function useDeleteApplication() {
+  return useMutation({
+    mutationFn: (id: number) => applicationService.deleteApplication(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      queryClient.invalidateQueries({ queryKey: ["my-applications"] });
+      toast.success("Candidature supprimée avec succès");
+    },
+    onError: (err: AxiosError<{ message?: string }>) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de la suppression de la candidature");
+    },
+  });
+}

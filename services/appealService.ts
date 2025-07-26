@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/axios";
-import type { Appeal, RespondToAppealRequestDTO, SubmitAppealRequestDTO } from "@/types";
+import type { Appeal, ApiResponse, RespondToAppealRequestDTO, SubmitAppealRequestDTO } from "@/types";
 
 const BASE_URL = "/appeals";
 
@@ -16,12 +16,12 @@ export const appealService = {
     const { data } = await apiClient.get<Appeal[]>(`${BASE_URL}/mine`);
     return data;
   },
-  async submitAppeal(payload: SubmitAppealRequestDTO): Promise<Appeal> {
-    const { data } = await apiClient.post<{ data: Appeal }>(`${BASE_URL}/submit`, payload);
-    return data.data ?? data;
+  async submitAppeal(payload: SubmitAppealRequestDTO): Promise<ApiResponse> {
+    const { data } = await apiClient.post<ApiResponse>(`${BASE_URL}/submit`, payload);
+    return data;
   },
-  async respondToAppeal(applicationId: number, payload: RespondToAppealRequestDTO): Promise<{ message: string; data: unknown }> {
-    const { data } = await apiClient.post<{ message: string; data: unknown }>(`${BASE_URL}/${applicationId}/respond`, payload);
+  async respondToAppeal(applicationId: number, payload: RespondToAppealRequestDTO): Promise<ApiResponse> {
+    const { data } = await apiClient.post<ApiResponse>(`${BASE_URL}/${applicationId}/respond`, payload);
     return data;
   },
 }; 

@@ -1,19 +1,18 @@
 import { apiClient } from "@/lib/axios";
-import type { UploadedDocument, DocumentType } from "@/types";
+import type { UploadedDocumentDTO, DocumentType } from "@/types";
 
 const BASE_URL = "/documents";
 
 export const documentService = {
-  async getDocumentsByApplication(applicationId: number): Promise<UploadedDocument[]> {
-    const { data } = await apiClient.get<UploadedDocument[]>(`${BASE_URL}/application/${applicationId}`);
+  async getDocumentsByApplication(applicationId: number): Promise<UploadedDocumentDTO[]> {
+    const { data } = await apiClient.get<UploadedDocumentDTO[]>(`${BASE_URL}/application/${applicationId}`);
     return data;
   },
 
-  async uploadDocument(file: File, type: DocumentType): Promise<UploadedDocument> {
+  async uploadDocument(file: File, type: DocumentType): Promise<UploadedDocumentDTO> {
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("type", type);
-    const { data } = await apiClient.post<UploadedDocument>(`${BASE_URL}/upload`, formData, {
+    const { data } = await apiClient.post<UploadedDocumentDTO>(`${BASE_URL}/upload?type=${type}`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
     return data;
@@ -28,24 +27,20 @@ export const documentService = {
     return data;
   },
 
-  // (optionnel) Télécharger tous les documents d'une candidature en zip si le backend le permet
-  async downloadAllDocumentsZipByApplication(applicationId: number): Promise<Blob> {
-    const { data } = await apiClient.get(`${BASE_URL}/application/${applicationId}/zip`, { responseType: "blob" });
+  async getUserDocuments(): Promise<UploadedDocumentDTO[]> {
+    const { data } = await apiClient.get<UploadedDocumentDTO[]>(`${BASE_URL}/user`);
     return data;
   },
 
-  async validateDocument(id: number, status: "PENDING" | "VALIDATED" | "REJECTED", comment?: string): Promise<UploadedDocument> {
+  async downloadUserDocumentsZip(): Promise<Blob> {
+    const { data } = await apiClient.get(`${BASE_URL}/user/zip`, { responseType: "blob" });
+    return data;
+  },
+
+  async validateDocument(id: number, status: "PENDING" | "VALIDATED" | "REJECTED", comment?: string): Promise<UploadedDocumentDTO> {
     const params: Record<string, string> = { status };
     if (comment) params.comment = comment;
-    const { data } = await apiClient.patch<UploadedDocument>(`${BASE_URL}/${id}/valider`, null, { params });
+    const { data } = await apiClient.patch<UploadedDocumentDTO>(`${BASE_URL}/${id}/valider`, null, { params });
     return data;
   },
 };
-
-export async function uploadDocument(type: string, file: File) {
-  const formData = new FormData();
-  formData.append("file", file);
-  return apiClient.post(`${BASE_URL}/upload?type=${type}`, formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
-} 

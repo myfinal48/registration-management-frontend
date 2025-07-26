@@ -11,6 +11,8 @@ import type { StepStatus } from "@/types/registration"
 import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
 import type { Step3Data } from "@/types";
 import { LoadingContent } from "@/components/global";
+import { useEffect, useMemo } from "react";
+import { toast } from "sonner";
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise"),
@@ -30,12 +32,15 @@ export interface Step3FormProps {
 
 export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(3);
-  let initialData: Partial<Step3FormValues> | undefined = undefined;
-  if (stepData && stepData.data) {
-    try {
-      initialData = JSON.parse(stepData.data);
-    } catch {}
-  }
+
+  const initialData: Partial<Step3FormValues> | undefined = useMemo(() => {
+    if (stepData && stepData.dataObject) {
+      try {
+        return stepData.dataObject as Step3Data;
+      } catch {}
+    }
+    return undefined;
+  }, [stepData]);
   const form = useForm<Step3FormValues>({
     resolver: zodResolver(step3Schema),
     defaultValues: initialData || {
@@ -48,6 +53,12 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
     mode: "onTouched"
   })
 
+  useEffect(() => {
+    if (initialData) {
+      form.reset(initialData);
+    }
+  }, [initialData, form]);
+
   const saveStep3 = useSaveStep3();
   const updateStep3 = useUpdateStep3();
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
@@ -59,6 +70,25 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
       onSuccess: onComplete,
     });
   }
+
+  const handleUpdate = async () => {
+    const isValid = await form.trigger();
+    if (!isValid) {
+      toast.error("Veuillez corriger les erreurs dans le formulaire.");
+      return;
+    }
+    const data = form.getValues();
+    const payload: Step3Data = { ...data };
+
+    updateStep3.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Parcours scolaire mis à jour avec succès !");
+      },
+      onError: () => {
+        toast.error("Une erreur est survenue lors de la mise à jour.");
+      }
+    });
+  };
 
   if (isLoading) {
     return <LoadingContent />;
@@ -146,9 +176,16 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit" disabled={saveStep3.isPending || updateStep3.isPending}>
-                {saveStep3.isPending || updateStep3.isPending ? "Enregistrement..." : "Suivant"}
-              </Button>
+              <div className="flex gap-4">
+                {isUpdate && (
+                  <Button type="button" variant="secondary" onClick={handleUpdate} disabled={updateStep3.isPending}>
+                    {updateStep3.isPending ? "Mise à jour..." : "Mettre à jour"}
+                  </Button>
+                )}
+                <Button type="submit" disabled={saveStep3.isPending || updateStep3.isPending}>
+                  {saveStep3.isPending || updateStep3.isPending ? "Enregistrement..." : "Suivant"}
+                </Button>
+              </div>
             </div>
           </form>
         </Form>

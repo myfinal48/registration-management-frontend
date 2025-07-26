@@ -27,6 +27,16 @@ export type Step3DTO = {
   diplomaCountry: string;
 };
 
+export type StepRegistrationDTO = {
+  id: number;
+  stepNumber: number;
+  status: string;
+  lastModifiedDate: string;
+  version: number;
+  dataObject: Record<string, any>;
+  applicationId: number;
+};
+
 export type StepInfoDTO = {
   id: number;
   name: string;
@@ -48,7 +58,7 @@ export type ApplicationSubmissionResponseDTO = {
   steps: StepInfoDTO[];
   documents: DocumentInfoDTO[];
   majors: MajorInfoDTO[];
-  missing: string[];
+  missing: string[][];
   message: string;
 };
 
@@ -61,6 +71,27 @@ export type StepStatusDTO = {
 export type Major = {
   id: number;
   name: string;
+  code: string;
+  description: string;
+  active: boolean;
+};
+
+export type MajorDTO = {
+  id: number;
+  name: string;
+  code: string;
+  description: string;
+  active: boolean;
+};
+
+export type SubmissionStatusDTO = {
+  allStepsValidated: boolean;
+  allDocsApproved: boolean;
+  allStepsCompleted: boolean;
+  allDocsUploaded: boolean;
+  majorSelected: boolean;
+  readyForSubmission: boolean;
+  message: string;
 };
 
 export type CandidateApplication = {
@@ -79,6 +110,8 @@ export type CandidateApplication = {
 export type CreateApplicationRequestDTO = {
   sessionId: number;
   userId: number;
-  majorId: number;
-  stepIds: number[];
+};
+
+export type MajorStatusUpdateDTO = {
+  isActive: boolean;
 };

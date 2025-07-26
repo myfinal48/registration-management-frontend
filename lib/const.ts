@@ -41,7 +41,8 @@ export const ApplicationCacheKeys = Object.freeze({
 
 export const DocumentCacheKeys = Object.freeze({
     ByApplication: (applicationId: number) => ["application-documents", applicationId],
-    // Ajoute d'autres clés si besoin (ex: ById, All, etc.)
+    User: ["user-documents"],
+    ById: (id: number) => ["document", id]
 });
 
 export const AppealCacheKeys = Object.freeze({
@@ -56,3 +57,11 @@ export const SessionsCacheKeys = Object.freeze({
   ActiveSessions: 'activeSessions',
   SessionsByYear: (year: string) => ["sessions", "year", year],
 });
+
+export const MajorCacheKeys = Object.freeze({
+  Base: ["majors"],
+  All: ["majors", "all"],
+  Active: ["majors", "active"],
+  ById: (id: number) => ["majors", id],
+});
+

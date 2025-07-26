@@ -11,6 +11,8 @@ import { StepStatus } from "@/types/registration"
 import { useSaveStep2, useUpdateStep2, useRegistrationStep } from "@/hooks/useRegistration";
 import type { Step2Data } from "@/types";
 import { LoadingContent } from "@/components/global";
+import { useEffect, useMemo } from "react";
+import { toast } from "sonner";
 
 const step2Schema = z.object({
   phone: z.string().min(1, "Téléphone requis"),
@@ -31,12 +33,15 @@ export interface Step2FormProps {
 
 export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(2);
-  let initialData: Partial<Step2FormValues> | undefined = undefined;
-  if (stepData && stepData.data) {
-    try {
-      initialData = JSON.parse(stepData.data);
-    } catch {}
-  }
+
+  const initialData: Partial<Step2FormValues> | undefined = useMemo(() => {
+    if (stepData && stepData.dataObject) {
+      try {
+        return stepData.dataObject as Step2Data;
+      } catch {}
+    }
+    return undefined;
+  }, [stepData]);
   const form = useForm<Step2FormValues>({
     resolver: zodResolver(step2Schema),
     defaultValues: initialData || {
@@ -50,6 +55,12 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
     mode: "onTouched"
   })
 
+  useEffect(() => {
+    if (initialData) {
+      form.reset(initialData);
+    }
+  }, [initialData, form]);
+
   const saveStep2 = useSaveStep2();
   const updateStep2 = useUpdateStep2();
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
@@ -61,6 +72,25 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
       onSuccess: onNext,
     });
   }
+
+  const handleUpdate = async () => {
+    const isValid = await form.trigger();
+    if (!isValid) {
+      toast.error("Veuillez corriger les erreurs dans le formulaire.");
+      return;
+    }
+    const data = form.getValues();
+    const payload: Step2Data = { ...data };
+
+    updateStep2.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Coordonnées mises à jour avec succès !");
+      },
+      onError: () => {
+        toast.error("Une erreur est survenue lors de la mise à jour.");
+      }
+    });
+  };
 
   if (isLoading) {
     return <LoadingContent />;
@@ -161,9 +191,16 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
               <Button type="button" variant="outline" onClick={onPrevious}>
                 Précédent
               </Button>
-              <Button type="submit" disabled={saveStep2.isPending || updateStep2.isPending}>
-                {saveStep2.isPending || updateStep2.isPending ? "Enregistrement..." : "Suivant"}
-              </Button>
+              <div className="flex gap-4">
+                {isUpdate && (
+                  <Button type="button" variant="secondary" onClick={handleUpdate} disabled={updateStep2.isPending}>
+                    {updateStep2.isPending ? "Mise à jour..." : "Mettre à jour"}
+                  </Button>
+                )}
+                <Button type="submit" disabled={saveStep2.isPending || updateStep2.isPending}>
+                  {saveStep2.isPending || updateStep2.isPending ? "Enregistrement..." : "Suivant"}
+                </Button>
+              </div>
             </div>
           </form>
         </Form>

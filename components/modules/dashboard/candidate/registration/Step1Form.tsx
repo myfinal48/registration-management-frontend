@@ -12,6 +12,8 @@ import { Plus, Trash2 } from "lucide-react"
 import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
 import type { Step1Data } from "@/types";
 import { LoadingContent } from "@/components/global";
+import { useEffect, useMemo } from "react";
+import { toast } from "sonner";
 
 const step1Schema = z.object({
   lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères").regex(/^[A-Za-zÀ-ÿ\s-]+$/, "Lettres uniquement"),
@@ -23,7 +25,7 @@ const step1Schema = z.object({
   gender: z.enum(["M", "F", "Non-binary"], { required_error: "Genre requis" }),
   birthDate: z.string().min(1, "Date de naissance requise"),
   nationality: z.string().min(2, "Nationalité requise"),
-  idType: z.enum(["CNI", "PASSPORT", "ACTE_NAISSANCE"], { required_error: "Type de pièce requis" }),
+  idType: z.enum(["CNI", "PASSPORT", "BIRTH_CERTIFICATE"], { required_error: "Type de pièce requis" }),
 })
 
 type Step1FormValues = z.infer<typeof step1Schema>;
@@ -37,17 +39,23 @@ interface Step1FormProps {
 
 export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'initialData' | 'isLoading'>>) {
   const { data: stepData, isLoading } = useRegistrationStep(1);
-  let initialData: Partial<Step1FormValues> | undefined = undefined;
-  if (stepData && stepData.data) {
-    try {
-      initialData = JSON.parse(stepData.data);
-      if (initialData && Array.isArray(initialData.firstNames)) {
-        initialData.firstNames = initialData.firstNames.map((fn: string | { value: string }) =>
-          typeof fn === "string" ? { value: fn } : fn
-        );
-      }
-    } catch {}
-  }
+
+  const initialData: Partial<Step1FormValues> | undefined = useMemo(() => {
+    if (stepData && stepData.dataObject) {
+      try {
+        const data = stepData.dataObject as Step1Data;
+        return {
+          lastName: data.lastName,
+          firstNames: data.firstNames.map(name => ({ value: name })),
+          gender: data.gender,
+          birthDate: data.birthDate,
+          nationality: data.nationality,
+          idType: data.idType
+        };
+      } catch {}
+    }
+    return undefined;
+  }, [stepData]);
 
   const form = useForm<Step1FormValues>({
     resolver: zodResolver(step1Schema),
@@ -60,6 +68,12 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
       idType: "CNI"
     },
   })
+
+  useEffect(() => {
+    if (initialData) {
+      form.reset(initialData);
+    }
+  }, [initialData, form]);
 
   const { fields, append, remove } = useFieldArray<Step1FormValues>({
     control: form.control,
@@ -86,6 +100,32 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
     const mutation = isUpdate ? updateStep1 : saveStep1;
     mutation.mutate(payload, {
       onSuccess: onNext,
+    });
+  };
+
+  const handleUpdate = async () => {
+    const isValid = await form.trigger();
+    if (!isValid) {
+      toast.error("Veuillez corriger les erreurs dans le formulaire.");
+      return;
+    }
+    const data = form.getValues();
+    const payload: Step1Data = {
+      lastName: data.lastName,
+      firstNames: data.firstNames.map(f => f.value),
+      gender: data.gender,
+      birthDate: data.birthDate,
+      nationality: data.nationality,
+      idType: data.idType,
+    };
+
+    updateStep1.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Informations mises à jour avec succès !");
+      },
+      onError: () => {
+        toast.error("Une erreur est survenue lors de la mise à jour.");
+      }
     });
   };
 
@@ -200,7 +240,7 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
                       <SelectContent>
                         <SelectItem value="CNI">Carte Nationale d&apos;Identité</SelectItem>
                         <SelectItem value="PASSPORT">Passeport</SelectItem>
-                        <SelectItem value="ACTE_NAISSANCE">Acte de naissance</SelectItem>
+                        <SelectItem value="BIRTH_CERTIFICATE">Acte de naissance</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -208,7 +248,12 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
                 )}
               />
             </div>
-            <div className="w-full flex justify-end mt-8">
+            <div className="w-full flex justify-end mt-8 gap-4">
+              {isUpdate && (
+                <Button type="button" variant="secondary" onClick={handleUpdate} disabled={updateStep1.isPending}>
+                  {updateStep1.isPending ? "Mise à jour..." : "Mettre à jour"}
+                </Button>
+              )}
               <Button type="submit" disabled={form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending}>
                 {form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending ? "Enregistrement..." : "Suivant"}
               </Button>
