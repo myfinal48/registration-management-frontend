@@ -8,18 +8,34 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Download, Trash2, UploadCloud } from "lucide-react";
+import { toast } from "sonner";
 
-const uploadSchema = z.object({
-  file: z
-    .any()
-    .refine((file) => file && file.length > 0, "Un fichier est requis"),
-});
-
-type FormValues = z.infer<typeof uploadSchema>;
+const createUploadSchema = (acceptedTypes: string[], maxSizeMB: number = 5) => {
+  const maxSizeBytes = maxSizeMB * 1024 * 1024;
+  
+  return z.object({
+    file: z
+      .any()
+      .refine((file) => file && file.length > 0, "Un fichier est requis")
+      .refine((file) => {
+        if (!file || file.length === 0) return false;
+        const fileType = file[0].type;
+        return acceptedTypes.some(type => {
+          if (type === '.pdf') return fileType === 'application/pdf';
+          if (type === '.jpg' || type === '.jpeg') return fileType === 'image/jpeg';
+          if (type === '.png') return fileType === 'image/png';
+          return false;
+        });
+      }, `Type de fichier non supporté. Types acceptés: ${acceptedTypes.join(', ')}`)
+      .refine((file) => {
+        if (!file || file.length === 0) return false;
+        return file[0].size <= maxSizeBytes;
+      }, `La taille du fichier ne doit pas dépasser ${maxSizeMB}MB`),
+  });
+};
 
 interface DocumentCardProps {
   type: DocumentType;
-  backendType: string;
   label: string;
   userDoc?: UploadedDocument;
   applicationId: number;
@@ -28,7 +44,6 @@ interface DocumentCardProps {
 
 export function DocumentCard({
   type,
-  backendType,
   label,
   userDoc,
   applicationId,
@@ -37,23 +52,36 @@ export function DocumentCard({
   const uploadMutation = useUploadDocument(applicationId);
   const deleteMutation = useDeleteDocument(applicationId);
   const downloadMutation = useDownloadDocument();
+  
+  const getAcceptedTypes = (docType: DocumentType) => {
+    if (docType === "PHOTO_IDENTITE" || docType === "CNI_RECTO" || docType === "CNI_VERSO") {
+      return [".jpg", ".jpeg", ".png"];
+    }
+    return [".pdf"];
+  };
+  
+  const acceptedTypes = getAcceptedTypes(type);
+  const acceptType = acceptedTypes.join(",");
+  const uploadSchema = createUploadSchema(acceptedTypes);
+  
+  type FormValues = z.infer<typeof uploadSchema>;
+  
   const form = useForm<FormValues>({
     resolver: zodResolver(uploadSchema),
     defaultValues: { file: undefined },
   });
 
-  let acceptType = ".pdf";
-  if (type === "PHOTO_IDENTITE" || type === "CNI_RECTO" || type === "CNI_VERSO") {
-    acceptType = ".jpg,.jpeg,.png";
-  }
-
   const onSubmit = (values: FormValues) => {
     uploadMutation.mutate(
-      { file: values.file[0], type: backendType as DocumentType },
+      { file: values.file[0], type },
       {
         onSuccess: () => {
           form.reset();
+          toast.success("Document téléversé avec succès !");
           if (onUploadSuccess) onUploadSuccess();
+        },
+        onError: (error: any) => {
+          toast.error(error?.response?.data?.message || "Erreur lors du téléversement");
         },
       }
     );
@@ -109,14 +137,14 @@ export function DocumentCard({
                     type="file"
                     accept={acceptType}
                     onChange={(e) => field.onChange(e.target.files)}
-                    disabled={isProcessing || isValidated}
+                    disabled={isProcessing}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          <Button type="submit" disabled={isProcessing || isValidated} className="w-full">
+          <Button type="submit" disabled={isProcessing} className="w-full">
             {userDoc ? "Remplacer" : "Téléverser"}
           </Button>
         </form>
@@ -127,7 +155,15 @@ export function DocumentCard({
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => deleteMutation.mutate(userDoc.id, { onSuccess: onUploadSuccess })}
+              onClick={() => deleteMutation.mutate(userDoc.id, { 
+                onSuccess: () => {
+                  toast.success("Document supprimé avec succès !");
+                  if (onUploadSuccess) onUploadSuccess();
+                },
+                onError: (error: any) => {
+                  toast.error(error?.response?.data?.message || "Erreur lors de la suppression");
+                }
+              })}
               disabled={isProcessing}
             >
               <Trash2 className="mr-1 h-4 w-4" /> Supprimer
@@ -137,13 +173,17 @@ export function DocumentCard({
             variant="outline"
             size="sm"
             onClick={async () => {
-              const blob = await downloadMutation.mutateAsync(userDoc.id);
-              const url = window.URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = userDoc.fileName;
-              a.click();
-              window.URL.revokeObjectURL(url);
+              try {
+                const blob = await downloadMutation.mutateAsync(userDoc.id);
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = userDoc.fileName;
+                a.click();
+                window.URL.revokeObjectURL(url);
+              } catch (error: any) {
+                toast.error(error?.response?.data?.message || "Erreur lors du téléchargement");
+              }
             }}
             disabled={downloadMutation.isPending}
           >

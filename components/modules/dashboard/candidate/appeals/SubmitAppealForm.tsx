@@ -1,99 +1,148 @@
 "use client"
-import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useSubmitAppeal } from "@/hooks/useAppeal";
 import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { Select } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { AxiosError } from "axios";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
+import { REGISTRATION_STEPS } from "@/lib/const";
 import type { SubmitAppealRequest } from "@/types/appeal";
 
+const appealSchema = z.object({
+  reason: z
+    .string()
+    .min(20, "La raison doit contenir au moins 20 caractères")
+    .max(1000, "La raison ne peut pas dépasser 1000 caractères")
+    .trim(),
+  stepId: z.number().optional(),
+  documentIds: z.array(z.number()).optional(),
+});
+
+type FormValues = z.infer<typeof appealSchema>;
+
 export function SubmitAppealForm({ applicationId }: { applicationId: number }) {
-  const [reason, setReason] = useState("");
-  const [stepId, setStepId] = useState<number | undefined>(undefined);
-  const [selectedDocs, setSelectedDocs] = useState<number[]>([]);
   const submitAppeal = useSubmitAppeal();
   const { data: documents } = useApplicationDocuments(applicationId);
+  
+  const form = useForm<FormValues>({
+    resolver: zodResolver(appealSchema),
+    defaultValues: {
+      reason: "",
+      stepId: undefined,
+      documentIds: [],
+    },
+  });
 
-  // Simule les étapes (à adapter selon ton modèle réel)
-  const steps = [
-    { id: 1, label: "Informations personnelles" },
-    { id: 2, label: "Coordonnées" },
-    { id: 3, label: "Parcours scolaire" },
-  ];
-
-  const handleDocToggle = (id: number) => {
-    setSelectedDocs((prev) =>
-      prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id]
-    );
+  const handleDocToggle = (docId: number, checked: boolean) => {
+    const currentIds = form.getValues("documentIds") || [];
+    if (checked) {
+      form.setValue("documentIds", [...currentIds, docId]);
+    } else {
+      form.setValue("documentIds", currentIds.filter(id => id !== docId));
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reason.trim()) {
-      toast.error("Veuillez saisir la raison de votre recours.");
-      return;
-    }
+  const onSubmit = (values: FormValues) => {
     const data: SubmitAppealRequest = {
-      reason,
-      stepId,
-      documentIds: selectedDocs.length > 0 ? selectedDocs : undefined,
+      reason: values.reason,
+      stepId: values.stepId,
+      documentIds: values.documentIds && values.documentIds.length > 0 ? values.documentIds : undefined,
     };
+    
     submitAppeal.mutate(data, {
       onSuccess: () => {
         toast.success("Recours soumis avec succès !");
-        setReason("");
-        setStepId(undefined);
-        setSelectedDocs([]);
+        form.reset();
       },
-      onError: (err: unknown) => {
-        const error = err as AxiosError<{ message?: string }>;
-        toast.error(error.response?.data?.message ?? error.message ?? "Erreur lors de la soumission du recours");
+      onError: (error: any) => {
+        toast.error(error?.response?.data?.message || "Erreur lors de la soumission du recours");
       },
     });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-xl mx-auto">
-      <label className="block font-medium mb-1">Motif du recours</label>
-      <Textarea
-        value={reason}
-        onChange={e => setReason(e.target.value)}
-        placeholder="Expliquez pourquoi vous souhaitez faire un recours..."
-        rows={4}
-        disabled={submitAppeal.isPending}
-      />
-      <div>
-        <label className="block font-medium mb-1">Étape concernée (optionnel)</label>
-        <Select value={stepId?.toString() ?? ""} onValueChange={v => setStepId(v ? Number(v) : undefined)} disabled={submitAppeal.isPending}>
-          <option value="">Aucune</option>
-          {steps.map((step) => (
-            <option key={step.id} value={step.id}>{step.label}</option>
-          ))}
-        </Select>
-      </div>
-      <div>
-        <label className="block font-medium mb-1">Documents concernés (optionnel)</label>
-        <div className="flex flex-col gap-2">
-          {documents?.map((doc) => (
-            <label key={doc.id} className="flex items-center gap-2">
-              <Checkbox
-                checked={selectedDocs.includes(doc.id)}
-                onCheckedChange={() => handleDocToggle(doc.id)}
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 max-w-xl mx-auto">
+        <FormField
+          control={form.control}
+          name="reason"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Motif du recours</FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  placeholder="Expliquez pourquoi vous souhaitez faire un recours... (minimum 20 caractères)"
+                  rows={4}
+                  disabled={submitAppeal.isPending}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormField
+          control={form.control}
+          name="stepId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Étape concernée (optionnel)</FormLabel>
+              <Select 
+                value={field.value?.toString() || ""} 
+                onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
                 disabled={submitAppeal.isPending}
-              />
-              <span>{doc.fileName}</span>
-            </label>
-          ))}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sélectionner une étape" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="">Aucune</SelectItem>
+                  {REGISTRATION_STEPS.map((step) => (
+                    <SelectItem key={step.id} value={step.id.toString()}>
+                      {step.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <div>
+          <FormLabel>Documents concernés (optionnel)</FormLabel>
+          <div className="flex flex-col gap-2 mt-2">
+            {!documents || documents.length === 0 ? (
+              <p className="text-sm text-gray-500 italic">Aucun document disponible</p>
+            ) : (
+              documents.map((doc) => (
+                <label key={doc.id} className="flex items-center gap-2">
+                  <Checkbox
+                    checked={(form.getValues("documentIds") || []).includes(doc.id)}
+                    onCheckedChange={(checked) => handleDocToggle(doc.id, checked as boolean)}
+                    disabled={submitAppeal.isPending}
+                  />
+                  <span className="text-sm">{doc.fileName}</span>
+                </label>
+              ))
+            )}
+          </div>
         </div>
-      </div>
-      <div className="flex justify-end">
-        <Button type="submit" disabled={submitAppeal.isPending}>
-          {submitAppeal.isPending ? "Envoi..." : "Soumettre le recours"}
-        </Button>
-      </div>
-    </form>
+        
+        <div className="flex justify-end">
+          <Button type="submit" disabled={submitAppeal.isPending}>
+            {submitAppeal.isPending ? "Envoi..." : "Soumettre le recours"}
+          </Button>
+        </div>
+      </form>
+    </Form>
   );
 } 

@@ -31,3 +31,11 @@ export const MajorCacheKeys = Object.freeze({
   ById: (id: number) => ["majors", id],
 });
 
+export const REGISTRATION_STEPS = [
+  { id: 1, label: "Informations personnelles" },
+  { id: 2, label: "Coordonnées" },
+  { id: 3, label: "Parcours scolaire" },
+] as const;
+
+export type RegistrationStep = typeof REGISTRATION_STEPS[number];
+
