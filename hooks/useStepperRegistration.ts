@@ -61,26 +61,12 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
   };
 
   const handleNextFromStep4 = () => {
-    // Si pas d'applicationId, on passe directement à l'étape 5
-    if (!applicationId) {
-      setCurrentStep(5);
-      return;
+    // Invalider les caches et passer à l'étape 5
+    queryClient.invalidateQueries({ queryKey: ["registration-progress"] });
+    if (applicationId) {
+      queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
     }
-
-    // Sinon, on sauvegarde l'étape 4 puis on passe à l'étape 5
-    saveStep4.mutate(undefined, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["registration-progress"] });
-        queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
-        setCurrentStep(5);
-      },
-      onError: (error) => {
-        console.error("Erreur lors de la sauvegarde de l'étape 4:", error);
-        // Même en cas d'erreur, on peut permettre le passage à l'étape 5
-        // car l'étape 4 (documents) n'est pas bloquante pour voir le récapitulatif
-        setCurrentStep(5);
-      },
-    });
+    setCurrentStep(5);
   };
 
   const isStepAccessible = (stepNumber: number) => {
@@ -98,7 +84,7 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
   const percent = Math.round((completedSteps / totalSteps) * 100);
 
   const canSubmit = hasApplicationForActiveSession
-    ? progressArray.length > 0 && progressArray.every((s) => s !== StepStatus.NOT_STARTED)
+    ? progressArray.length >= 3 && progressArray.slice(0, 3).every((s) => s === StepStatus.VALIDATED)
     : false;
 
   return {

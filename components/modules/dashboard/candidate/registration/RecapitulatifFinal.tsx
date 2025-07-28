@@ -58,9 +58,10 @@ export function RecapitulatifFinal({sessionId, onPrevious, canSubmit, applicatio
         return;
       }
 
+      console.log('Submitting with primaryMajorId:', primaryMajorId, 'secondaryMajorId:', secondaryMajorId);
       const res = await submitMutation.mutateAsync({ 
         id: applicationId, 
-        primaryMajorId: primaryMajorId, 
+        primaryMajorId: primaryMajorId!, 
         secondaryMajorId: secondaryMajorId 
       });
       setLastResponse(res);

@@ -1,47 +1,63 @@
 "use client"
 
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { applicationService } from "@/services/applicationService";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectItem, SelectTrigger, SelectContent } from "@/components/ui/select";
-import { Application } from "@/types/registration";
+import { Button } from "@/components/ui/button";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { ErrorMessage } from "@/components/ui/error-message";
+import { CandidateApplication } from "@/types";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
+
+// Statuts constants pour éviter les requêtes API inutiles
+const APPLICATION_STATUSES = ["PENDING", "VALIDATED", "REJECTED", "IN_REVIEW"];
 
 export function AgentValidatedPage() {
   const [status, setStatus] = useState<string | undefined>(undefined);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("date");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
-  // Récupère dynamiquement les statuts
-  const { data: statuses } = useQuery<string[]>({
-    queryKey: ["application-statuses"],
-    queryFn: applicationService.getApplicationStatuses,
+  // Debounce pour la recherche
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Récupère les dossiers avec filtrage et tri côté serveur
+  const { 
+    data: applications = [], 
+    isLoading, 
+    error: applicationsError,
+    refetch: refetchApplications 
+  } = useQuery<CandidateApplication[]>({
+    queryKey: ["applications", status, debouncedSearch, sort],
+    queryFn: () => applicationService.getAllApplications(status, debouncedSearch, sort),
   });
 
-  // Récupère les dossiers selon le statut sélectionné
-  const { data: applications = [], isLoading } = useQuery<Application[]>({
-    queryKey: ["applications", status],
-    queryFn: () => applicationService.getApplications(status),
-  });
+  const formatDate = (dateString: string) => {
+    try {
+      return format(new Date(dateString), "dd/MM/yyyy HH:mm", { locale: fr });
+    } catch {
+      return "Date invalide";
+    }
+  };
 
-  // Filtrage recherche et tri côté frontend
-  const filtered = useMemo(() => {
-    let result = applications as Application[];
-    if (search) {
-      result = result.filter((app: Application) =>
-        app.user.firstName.toLowerCase().includes(search.toLowerCase()) ||
-        app.user.lastName.toLowerCase().includes(search.toLowerCase()) ||
-        app.user.email.toLowerCase().includes(search.toLowerCase())
-      );
-    }
-    if (sort === "date") {
-      result = result.slice().sort((a: Application, b: Application) => new Date(b.submissionDate).getTime() - new Date(a.submissionDate).getTime());
-    } else if (sort === "name") {
-      result = result.slice().sort((a: Application, b: Application) => a.user.lastName.localeCompare(b.user.lastName));
-    }
-    return result;
-  }, [applications, search, sort]);
+  if (applicationsError) {
+    return (
+      <div>
+        <h1 className="text-2xl font-bold mb-4">Traitement de dossier</h1>
+        <ErrorMessage 
+          message="Impossible de charger les candidatures. Veuillez réessayer."
+          onRetry={refetchApplications}
+        />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -49,10 +65,11 @@ export function AgentValidatedPage() {
       <Tabs value={status ?? "ALL"} onValueChange={(v: string) => setStatus(v === "ALL" ? undefined : v)}>
         <TabsList>
           <TabsTrigger value="ALL">Tous</TabsTrigger>
-          {Array.isArray(statuses) && statuses.map((s: string) => (
+          {APPLICATION_STATUSES.map((s: string) => (
             <TabsTrigger key={s} value={s}>{s}</TabsTrigger>
           ))}
         </TabsList>
+        
         <div className="flex gap-4 my-4">
           <Input
             placeholder="Recherche nom, prénom, email..."
@@ -68,34 +85,76 @@ export function AgentValidatedPage() {
             </SelectContent>
           </Select>
         </div>
+        
         <TabsContent value={status ?? "ALL"}>
           {isLoading ? (
-            <div>Chargement...</div>
+            <LoadingSpinner />
+          ) : applications.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              Aucune candidature trouvée
+            </div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>Email</th>
-                  <th>Statut</th>
-                  <th>Date</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((app: Application) => (
-                  <tr key={app.id}>
-                    <td>{app.user ? `${app.user.lastName} ${app.user.firstName}` : '-'}</td>
-                    <td>{app.user ? app.user.email : '-'}</td>
-                    <td>{app.applicationStatus}</td>
-                    <td>{new Date(app.submissionDate).toLocaleDateString()}</td>
-                    <td>
-                      {/* Bouton pour voir le détail, valider, rejeter, etc. */}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full table-auto border-collapse bg-white shadow-sm rounded-lg">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="text-left py-3 px-4 font-medium text-gray-900 border-b">Nom</th>
+                    <th className="text-left py-3 px-4 font-medium text-gray-900 border-b">Email</th>
+                    <th className="text-left py-3 px-4 font-medium text-gray-900 border-b">Statut</th>
+                    <th className="text-left py-3 px-4 font-medium text-gray-900 border-b">Date de soumission</th>
+                    <th className="text-left py-3 px-4 font-medium text-gray-900 border-b">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {applications.map((app: CandidateApplication, index: number) => (
+                    <tr key={app.id} className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                      <td className="py-3 px-4 border-b">
+                        {app.user ? `${app.user.lastName} ${app.user.firstName}` : 
+                          <span className="text-gray-400 italic">Non renseigné</span>
+                        }
+                      </td>
+                      <td className="py-3 px-4 border-b">
+                        {app.user?.email || 
+                          <span className="text-gray-400 italic">Non renseigné</span>
+                        }
+                      </td>
+                      <td className="py-3 px-4 border-b">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          app.applicationStatus === 'VALIDATED' ? 'bg-green-100 text-green-800' :
+                          app.applicationStatus === 'REJECTED' ? 'bg-red-100 text-red-800' :
+                          app.applicationStatus === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-blue-100 text-blue-800'
+                        }`}>
+                          {app.applicationStatus}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 border-b text-gray-600">
+                        {app.submissionDate ? formatDate(app.submissionDate) : 
+                          <span className="text-gray-400 italic">Non soumis</span>
+                        }
+                      </td>
+                      <td className="py-3 px-4 border-b">
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline">
+                            Voir détail
+                          </Button>
+                          {app.applicationStatus === 'PENDING' && (
+                            <>
+                              <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700">
+                                Valider
+                              </Button>
+                              <Button size="sm" variant="destructive">
+                                Rejeter
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </TabsContent>
       </Tabs>

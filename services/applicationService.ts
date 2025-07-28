@@ -17,8 +17,13 @@ export const applicationService = {
     const { data } = await apiClient.post<CandidateApplication>(BASE_URL, payload);
     return data;
   },
-  async getAllApplications(status?: string): Promise<CandidateApplication[]> {
-    const { data } = await apiClient.get<CandidateApplication[]>(BASE_URL, { params: status ? { status } : {} });
+  async getAllApplications(status?: string, search?: string, sort?: string): Promise<CandidateApplication[]> {
+    const params: Record<string, string> = {};
+    if (status) params.status = status;
+    if (search) params.search = search;
+    if (sort) params.sort = sort;
+    
+    const { data } = await apiClient.get<CandidateApplication[]>(BASE_URL, { params });
     return data;
   },
   async getApplicationById(id: number): Promise<CandidateApplication> {
@@ -33,16 +38,16 @@ export const applicationService = {
     const { data } = await apiClient.get<CandidateApplication[]>(`${BASE_URL}/assigned`);
     return data;
   },
-  async submitApplication(id: number, primaryMajorId?: number, secondaryMajorId?: number | null): Promise<ApplicationSubmissionResponseDTO> {
+  async submitApplication(id: number, primaryMajorId: number, secondaryMajorId?: number | null): Promise<ApplicationSubmissionResponseDTO> {
     const params = new URLSearchParams();
-    if (primaryMajorId) {
-      params.append('primaryMajorId', primaryMajorId.toString());
-    }
-    if (secondaryMajorId) {
+    params.append('primaryMajorId', primaryMajorId.toString());
+    
+    if (secondaryMajorId !== undefined && secondaryMajorId !== null) {
       params.append('secondaryMajorId', secondaryMajorId.toString());
     }
 
     const url = `/applications/${id}/submit?${params.toString()}`;
+    console.log('Submitting with URL:', url);
     const response = await apiClient.post(url);
     return response.data;
   },

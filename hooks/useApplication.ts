@@ -91,7 +91,7 @@ export function useCreateApplication() {
 // Hook pour soumettre une candidature
 export const useSubmitApplication = () => {
   const queryClient = useQueryClient();
-  return useMutation<ApplicationSubmissionResponseDTO, Error, { id: number; primaryMajorId?: number; secondaryMajorId?: number | null }>({ 
+  return useMutation<ApplicationSubmissionResponseDTO, Error, { id: number; primaryMajorId: number; secondaryMajorId?: number | null }>({ 
     mutationFn: async ({ id, primaryMajorId, secondaryMajorId }) => {
       try {
         return await applicationService.submitApplication(id, primaryMajorId, secondaryMajorId);
