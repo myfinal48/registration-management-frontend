@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import type {ApplicationSubmissionResponseDTO } from "@/types";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useRegistrationStep, useSubmissionStatus } from "@/hooks/useRegistration";
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
 import { useMajors } from "@/hooks/useMajors";
@@ -14,69 +14,77 @@ import { useSubmitApplication, useMyApplicationBySession } from "@/hooks/useAppl
 interface RecapitulatifFinalProps {
   sessionId?: number;
   onPrevious: () => void;
-  canSubmit: boolean;
   applicationId?: number;
 }
 
-export function RecapitulatifFinal({sessionId, onPrevious, canSubmit, applicationId }: Readonly<RecapitulatifFinalProps>) {
+export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Readonly<RecapitulatifFinalProps>) {
   const { data: submissionStatus } = useSubmissionStatus();
-  // const submitMutation = useSubmitSteps();
   const submitMutation = useSubmitApplication();
-    const { data: step1Data } = useRegistrationStep(1);
-    const { data: step2Data } = useRegistrationStep(2);
-    const { data: step3Data } = useRegistrationStep(3);
-    const { data: documents = [] } = useApplicationDocuments(applicationId);
-    const { data: majors = [] } = useMajors();
-    console.log("applicationId",applicationId);
-    console.log("sessionId recap",sessionId);
-    console.log( "documents",documents);
-    console.log("majors",majors);
-    
-
-    const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>(undefined);
-    const [secondaryMajorId, setSecondaryMajorId] = useState<number | undefined>(undefined);
-  const [message, setMessage] = useState<string | null>(null);
-  const [missing, setMissing] = useState<string[]>([]);
-  const [submitted, setSubmitted] = useState(false);
+  const { data: step1Data } = useRegistrationStep(1);
+  const { data: step2Data } = useRegistrationStep(2);
+  const { data: step3Data } = useRegistrationStep(3);
+  const { data: documents = [] } = useApplicationDocuments(applicationId);
+  const { data: majors = [] } = useMajors();
   const { data: applicationData, isLoading: isApplicationLoading } = useMyApplicationBySession(sessionId);
-  const isSubmittable = applicationData?.applicationStatus === "EN_COURS";
+
+  const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>(undefined);
+  const [secondaryMajorId, setSecondaryMajorId] = useState<number | undefined>(undefined);
   const [lastResponse, setLastResponse] = useState<ApplicationSubmissionResponseDTO | null>(null);
+
+  // Initialiser les filières depuis applicationData
+  useEffect(() => {
+    if (applicationData) {
+      setPrimaryMajorId(applicationData.primaryMajorId || undefined);
+      setSecondaryMajorId(applicationData.secondaryMajorId || undefined);
+    }
+  }, [applicationData]);
+
+  // Logique de soumission centralisée
+  const isApplicationStatusReadyForSubmission = applicationData?.applicationStatus === "EN_COURS";
+  const isSubmitting = submitMutation.isPending || isApplicationLoading;
+  const isSubmissionDisabled = !isApplicationStatusReadyForSubmission || !primaryMajorId || isSubmitting || isAlreadySubmitted;
+
+  // Formatage des prénoms cohérent
+  const formatFirstNames = (firstNames: any): string => {
+    if (!Array.isArray(firstNames)) return "";
+    return firstNames.map(name => typeof name === 'string' ? name : name.value).join(", ");
+  };
+
   const onPrimaryMajorChange = (id: number) => setPrimaryMajorId(id);
   const onSecondaryMajorChange = (id: number | undefined) => setSecondaryMajorId(id);
 
-  // Afficher le récapitulatif même avec des données partielles
-  // Le message de chargement n'est plus nécessaire car on peut afficher "Non renseigné" pour les sections manquantes
+  // Vérifier si la candidature est soumise via le statut
+  const isAlreadySubmitted = applicationData?.applicationStatus === "SOUMIS" || applicationData?.applicationStatus === "EN_ATTENTE_VALIDATION";
 
   const handleSubmit = async () => {
     if (!applicationId) {
       toast.error("ID de candidature manquant.");
       return;
     }
-    try {
-      if (!primaryMajorId) {
-        toast.error("Veuillez sélectionner une filière principale.");
-        return;
-      }
+    
+    if (!primaryMajorId) {
+      toast.error("Veuillez sélectionner une filière principale.");
+      return;
+    }
 
-      console.log('Submitting with primaryMajorId:', primaryMajorId, 'secondaryMajorId:', secondaryMajorId);
+    try {
       const res = await submitMutation.mutateAsync({ 
         id: applicationId, 
-        primaryMajorId: primaryMajorId!, 
-        secondaryMajorId: secondaryMajorId 
+        primaryMajorId, 
+        secondaryMajorId 
       });
+      
       setLastResponse(res);
+      
       if (res.readyForSubmission) {
         toast.success(res.message || "Candidature soumise avec succès !");
-        setMessage(null);
-        setMissing([]);
-        setSubmitted(true);
       } else {
         toast.error(res.message || "Impossible de soumettre la candidature.");
-        setMessage(res.message ?? "");
-        setMissing(res.missing?.flat() ?? []);
       }
-    } catch {
-      toast.error("Erreur lors de la soumission.");
+    } catch (error: any) {
+      console.error('Erreur lors de la soumission:', error);
+      const errorMessage = error?.response?.data?.message || error?.message || "Erreur lors de la soumission.";
+      toast.error(errorMessage);
     }
   };
 
@@ -92,7 +100,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, canSubmit, applicatio
             {step1Data ? (
               <ul className="text-sm text-gray-700">
                 <li><b>Nom :</b> {step1Data.dataObject.lastName}</li>
-                <li><b>Prénoms :</b> {Array.isArray(step1Data.dataObject.firstNames) ? step1Data.dataObject.firstNames.map(f => typeof f === 'string' ? f : (f as { value: string }).value).join(", ") : ""}</li>
+                <li><b>Prénoms :</b> {formatFirstNames(step1Data.dataObject.firstNames)}</li>
                 <li><b>Genre :</b> {step1Data.dataObject.gender}</li>
                 <li><b>Date de naissance :</b> {step1Data.dataObject.birthDate}</li>
                 <li><b>Nationalité :</b> {step1Data.dataObject.nationality}</li>
@@ -127,10 +135,6 @@ export function RecapitulatifFinal({sessionId, onPrevious, canSubmit, applicatio
           </div>
           <div className="mb-4">
   <div className="font-semibold mb-1">Documents</div>
-  {/* Affichage d'un message d'erreur si un document est manquant/illisible */}
-  {message && message.includes('Some files are missing') && (
-    <div className="text-red-500 mb-2">{message}</div>
-  )}
   <div className="grid gap-1">
     {documents && documents.length > 0 ? (
       documents.map((doc) => (
@@ -200,47 +204,46 @@ export function RecapitulatifFinal({sessionId, onPrevious, canSubmit, applicatio
           <div className="flex justify-between mt-6 flex-col sm:flex-row gap-4">
             <Button variant="outline" onClick={onPrevious} type="button">Retour</Button>
             <div className="flex flex-col items-end w-full sm:w-auto">
-              {(!canSubmit || !primaryMajorId) && (
+              {isSubmissionDisabled && !isAlreadySubmitted && (
                 <div className="mb-2 text-sm text-red-600 text-right max-w-md">
                   {!primaryMajorId 
                     ? 'Veuillez sélectionner une filière principale pour pouvoir soumettre.'
-                    : submissionStatus?.message || 'Veuillez compléter toutes les conditions requises.'
+                    : !isApplicationStatusReadyForSubmission
+                    ? 'La candidature n\'est pas dans un état permettant la soumission.'
+                    : 'Veuillez compléter toutes les conditions requises.'
                   }
                 </div>
               )}
-              <Button onClick={handleSubmit} disabled={!canSubmit || !primaryMajorId || submitMutation.isPending || submitted || !isSubmittable || isApplicationLoading}>
-                {isApplicationLoading ? "Chargement..." : submitMutation.isPending ? "Soumission en cours..." : "Soumettre ma candidature"}
+              {isAlreadySubmitted && (
+                <div className="mb-2 text-sm text-green-600 text-right max-w-md">
+                  Candidature déjà soumise avec succès !
+                </div>
+              )}
+              <Button onClick={handleSubmit} disabled={isSubmissionDisabled}>
+                {isAlreadySubmitted 
+                  ? "Candidature soumise" 
+                  : isSubmitting 
+                  ? "Soumission en cours..." 
+                  : "Soumettre ma candidature"
+                }
               </Button>
-              {message && (
-                <div className="text-red-500 mt-2">{message}</div>
-              )}
-              {missing && missing.length > 0 && (
-                <ul className="text-red-500 mt-2">
-                  {missing.map((item) => (
-                    <li key={item}>
-                      - {item === "steps"
-                        ? "Étapes incomplètes"
-                        : item === "documents"
-                        ? "Documents manquants"
-                        : item === "majors"
-                        ? "Vœu non sélectionné"
-                        : item}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {/* Affichage détaillé des étapes/documents/majors manquants si backend les fournit */}
+              {/* Messages d'erreur centralisés */}
               {lastResponse && !lastResponse.readyForSubmission && (
-                <div className="mt-2 text-sm text-gray-600">
-                  {lastResponse.steps && lastResponse.steps.length > 0 && (
-                    <div>Étapes : {lastResponse.steps.map(s => s.name).join(", ")}</div>
+                <div className="mt-2 text-sm">
+                  {lastResponse.message && (
+                    <div className="text-red-500 mb-2">{lastResponse.message}</div>
                   )}
-                  {lastResponse.documents && lastResponse.documents.length > 0 && (
-                    <div>Documents : {lastResponse.documents.map(d => d.name).join(", ")}</div>
-                  )}
-                  {lastResponse.majors && lastResponse.majors.length > 0 && (
-                    <div>Filières : {lastResponse.majors.map(m => m.name).join(", ")}</div>
-                  )}
+                  <div className="text-gray-600">
+                    {lastResponse.steps && lastResponse.steps.length > 0 && (
+                      <div>Étapes manquantes : {lastResponse.steps.map(s => s.name).join(", ")}</div>
+                    )}
+                    {lastResponse.documents && lastResponse.documents.length > 0 && (
+                      <div>Documents manquants : {lastResponse.documents.map(d => d.name).join(", ")}</div>
+                    )}
+                    {lastResponse.majors && lastResponse.majors.length > 0 && (
+                      <div>Filières requises : {lastResponse.majors.map(m => m.name).join(", ")}</div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
