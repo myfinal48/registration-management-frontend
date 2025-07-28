@@ -39,3 +39,11 @@ export const REGISTRATION_STEPS = [
 
 export type RegistrationStep = typeof REGISTRATION_STEPS[number];
 
+export const REGISTRATION_PROGRESS_STEPS = [
+  { number: 1, title: "Informations personnelles", description: "Vos données de base" },
+  { number: 2, title: "Formation et expérience", description: "Votre parcours" },
+  { number: 3, title: "Finalisation", description: "Documents et motivation" },
+] as const;
+
+export type RegistrationProgressStep = typeof REGISTRATION_PROGRESS_STEPS[number];
+

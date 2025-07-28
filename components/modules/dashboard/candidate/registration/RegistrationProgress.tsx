@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle, Clock, XCircle, Circle } from "lucide-react"
 import { StepStatus, RegistrationProgress } from "@/types/registration"
+import { REGISTRATION_PROGRESS_STEPS } from "@/lib/const"
 
 interface RegistrationProgressProps {
   progress: RegistrationProgress
@@ -11,14 +12,13 @@ interface RegistrationProgressProps {
 }
 
 export function RegistrationProgressComponent({ progress, currentStep }: Readonly<RegistrationProgressProps>) {
-  const steps = [
-    { number: 1, title: "Informations personnelles", description: "Vos données de base" },
-    { number: 2, title: "Formation et expérience", description: "Votre parcours" },
-    { number: 3, title: "Finalisation", description: "Documents et motivation" },
-  ]
+  const steps = REGISTRATION_PROGRESS_STEPS
 
   const getStepStatus = (stepIndex: number): StepStatus | null => {
-    return progress[stepIndex] ?? null
+    if (stepIndex < 0 || stepIndex >= progress.length) {
+      return null;
+    }
+    return progress[stepIndex] ?? null;
   }
 
   const getStepIcon = (stepNumber: number) => {
@@ -60,19 +60,17 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
   }
 
   const getStepColor = (stepNumber: number) => {
-    const status = getStepStatus(stepNumber - 1)
-
+    // Priorité à l'étape courante
     if (stepNumber === currentStep) {
       return "border-blue-500 bg-blue-50"
     }
 
+    const status = getStepStatus(stepNumber - 1)
     switch (status) {
       case StepStatus.VALIDATED:
         return "border-green-500 bg-green-50"
       case StepStatus.REJECTED:
         return "border-red-500 bg-red-50"
-      case StepStatus.IN_PROGRESS:
-        return "border-blue-500 bg-blue-50"
       default:
         return "border-gray-200 bg-gray-50"
     }
@@ -80,8 +78,12 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
 
   // Calculer le progrès global
   const completedSteps = progress.filter((status: StepStatus) => status === StepStatus.VALIDATED).length
-  const totalSteps = 3
+  const totalSteps = steps.length
   const progressPercentage = (completedSteps / totalSteps) * 100
+  
+  // États globaux
+  const hasRejectedSteps = progress.some((status: StepStatus) => status === StepStatus.REJECTED)
+  const isComplete = completedSteps === totalSteps
 
   return (
     <Card className="w-full">
@@ -102,6 +104,29 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
               />
             </div>
           </div>
+
+          {/* Messages d'état en évidence */}
+          {hasRejectedSteps && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <div className="flex items-center space-x-2">
+                <XCircle className="h-5 w-5 text-red-600" />
+                <p className="text-sm text-red-800">
+                  Une ou plusieurs étapes ont été rejetées. Veuillez les corriger et les soumettre à nouveau.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {isComplete && (
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="flex items-center space-x-2">
+                <CheckCircle className="h-5 w-5 text-green-600" />
+                <p className="text-sm text-green-800">
+                  Toutes les étapes ont été validées ! Votre dossier d&apos;inscription est complet.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Étapes détaillées */}
           <div className="space-y-4">
@@ -136,28 +161,7 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
             ))}
           </div>
 
-          {/* Messages d'état */}
-          {progress.some((status: StepStatus) => status === StepStatus.REJECTED) && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <div className="flex items-center space-x-2">
-                <XCircle className="h-5 w-5 text-red-600" />
-                <p className="text-sm text-red-800">
-                  Une ou plusieurs étapes ont été rejetées. Veuillez les corriger et les soumettre à nouveau.
-                </p>
-              </div>
-            </div>
-          )}
 
-          {completedSteps === totalSteps && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex items-center space-x-2">
-                <CheckCircle className="h-5 w-5 text-green-600" />
-                <p className="text-sm text-green-800">
-                  Toutes les étapes ont été validées ! Votre dossier d&apos;inscription est complet.
-                </p>
-              </div>
-            </div>
-          )}
         </div>
       </CardContent>
     </Card>
