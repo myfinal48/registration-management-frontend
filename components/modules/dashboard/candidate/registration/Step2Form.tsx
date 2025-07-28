@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { StepStatus } from "@/types/registration"
@@ -15,12 +16,18 @@ import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
 
 const step2Schema = z.object({
-  phone: z.string().min(1, "Téléphone requis"),
+  phone: z.string()
+    .min(1, "Téléphone requis")
+    .regex(/^[+]?[0-9\s\-\(\)]{8,15}$/, "Format de téléphone invalide"),
   email: z.string().email("Email invalide"),
-  address: z.string().min(1, "Adresse requise"),
-  country: z.string().min(1, "Pays requis"),
-  city: z.string().min(1, "Ville requise"),
-  district: z.string().min(1, "Quartier requis"),
+  address: z.string().min(1, "Adresse requise").max(200, "Adresse trop longue"),
+  country: z.enum([
+    "France", "Allemagne", "Espagne", "Italie", "Royaume-Uni", États-Unis", 
+    "Canada", "Belgique", "Suisse", "Pays-Bas", "Portugal", "Maroc", 
+    "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Cameroun", "Autre"
+  ], { required_error: "Pays requis" }),
+  city: z.string().min(1, "Ville requise").max(100, "Nom de ville trop long"),
+  district: z.string().min(1, "Quartier requis").max(100, "Nom de quartier trop long"),
 })
 
 type Step2FormValues = z.infer<typeof step2Schema>
@@ -38,7 +45,10 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
     if (stepData && stepData.dataObject) {
       try {
         return stepData.dataObject as Step2Data;
-      } catch {}
+      } catch (error) {
+        console.error('Erreur lors de la transformation des données initiales:', error);
+        toast.error('Erreur lors du chargement des données sauvegardées');
+      }
     }
     return undefined;
   }, [stepData]);
@@ -64,30 +74,23 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
   const saveStep2 = useSaveStep2();
   const updateStep2 = useUpdateStep2();
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
+  const isFormDisabled = form.formState.isSubmitting || saveStep2.isPending || updateStep2.isPending;
 
   const onSubmit = async (data: Step2FormValues) => {
     const payload: Step2Data = { ...data };
     const mutation = isUpdate ? updateStep2 : saveStep2;
+    
     mutation.mutate(payload, {
-      onSuccess: onNext,
-    });
-  }
-
-  const handleUpdate = async () => {
-    const isValid = await form.trigger();
-    if (!isValid) {
-      toast.error("Veuillez corriger les erreurs dans le formulaire.");
-      return;
-    }
-    const data = form.getValues();
-    const payload: Step2Data = { ...data };
-
-    updateStep2.mutate(payload, {
       onSuccess: () => {
-        toast.success("Coordonnées mises à jour avec succès !");
+        if (isUpdate) {
+          toast.success("Coordonnées mises à jour avec succès !");
+        } else {
+          onNext();
+        }
       },
-      onError: () => {
-        toast.error("Une erreur est survenue lors de la mise à jour.");
+      onError: (error: any) => {
+        const errorMessage = error?.response?.data?.message || "Une erreur est survenue lors de l'enregistrement.";
+        toast.error(errorMessage);
       }
     });
   };
@@ -113,7 +116,7 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
                   <FormItem>
                     <FormLabel>Téléphone *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Numéro de téléphone" {...field} value={field.value ?? ""} />
+                      <Input placeholder="+33 1 23 45 67 89" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -126,7 +129,7 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
                   <FormItem>
                     <FormLabel>Email *</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="votre@email.com" {...field} value={field.value ?? ""} />
+                      <Input type="email" placeholder="votre@email.com" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -139,7 +142,7 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
                   <FormItem>
                     <FormLabel>Adresse *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Adresse complète" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Adresse complète" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -153,9 +156,33 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pays *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Pays" {...field} value={field.value ?? ""} />
-                    </FormControl>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner un pays" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="France">France</SelectItem>
+                        <SelectItem value="Allemagne">Allemagne</SelectItem>
+                        <SelectItem value="Espagne">Espagne</SelectItem>
+                        <SelectItem value="Italie">Italie</SelectItem>
+                        <SelectItem value="Royaume-Uni">Royaume-Uni</SelectItem>
+                        <SelectItem value="États-Unis">États-Unis</SelectItem>
+                        <SelectItem value="Canada">Canada</SelectItem>
+                        <SelectItem value="Belgique">Belgique</SelectItem>
+                        <SelectItem value="Suisse">Suisse</SelectItem>
+                        <SelectItem value="Pays-Bas">Pays-Bas</SelectItem>
+                        <SelectItem value="Portugal">Portugal</SelectItem>
+                        <SelectItem value="Maroc">Maroc</SelectItem>
+                        <SelectItem value="Algérie">Algérie</SelectItem>
+                        <SelectItem value="Tunisie">Tunisie</SelectItem>
+                        <SelectItem value="Sénégal">Sénégal</SelectItem>
+                        <SelectItem value="Côte d'Ivoire">Côte d'Ivoire</SelectItem>
+                        <SelectItem value="Cameroun">Cameroun</SelectItem>
+                        <SelectItem value="Autre">Autre</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -167,7 +194,7 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
                   <FormItem>
                     <FormLabel>Ville *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ville" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Ville" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -180,7 +207,7 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
                   <FormItem>
                     <FormLabel>Quartier *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Quartier" {...field} value={field.value ?? ""} />
+                      <Input placeholder="Quartier" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -188,19 +215,12 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
               />
             </div>
             <div className="w-full flex justify-between mt-4">
-              <Button type="button" variant="outline" onClick={onPrevious}>
+              <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>
                 Précédent
               </Button>
-              <div className="flex gap-4">
-                {isUpdate && (
-                  <Button type="button" variant="secondary" onClick={handleUpdate} disabled={updateStep2.isPending}>
-                    {updateStep2.isPending ? "Mise à jour..." : "Mettre à jour"}
-                  </Button>
-                )}
-                <Button type="submit" disabled={saveStep2.isPending || updateStep2.isPending}>
-                  {saveStep2.isPending || updateStep2.isPending ? "Enregistrement..." : "Suivant"}
-                </Button>
-              </div>
+              <Button type="submit" disabled={isFormDisabled}>
+                {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+              </Button>
             </div>
           </form>
         </Form>
