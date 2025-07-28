@@ -1,36 +1,85 @@
 import { useApplicationDocuments, useDownloadUserDocumentsZip } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
-import { UploadedDocumentDTO, DocumentType, UploadedDocument } from "@/types/document";
+import { UploadedDocumentDTO, DocumentType } from "@/types/document";
 import { DocumentCard } from "./DocumentCard";
 import { useMyApplications } from "@/hooks/useApplication";
 import { DocumentCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { ErrorMessage } from "@/components/ui/error-message";
+import { toast } from "sonner";
 
 // Liste des documents attendus
-const DOCUMENTS = [
-  { type: "CNI_RECTO" as DocumentType, label: "CNI (Recto)" },
-  { type: "CNI_VERSO" as DocumentType, label: "CNI (Verso)" },
-  { type: "BIRTH_CERTIFICATE" as DocumentType, label: "Acte de naissance" },
-  { type: "DIPLOME_BAC" as DocumentType, label: "Diplôme du Bac" },
-  { type: "PHOTO_IDENTITE" as DocumentType, label: "Photo d'identité" },
-  { type: "DIPLOME_SUP" as DocumentType, label: "Diplôme Supérieur" },
+const DOCUMENTS: Array<{ type: DocumentType; label: string }> = [
+  { type: DocumentType.CNI_RECTO, label: "CNI (Recto)" },
+  { type: DocumentType.CNI_VERSO, label: "CNI (Verso)" },
+  { type: DocumentType.BIRTH_CERTIFICATE, label: "Acte de naissance" },
+  { type: DocumentType.DIPLOME_BAC, label: "Diplôme du Bac" },
+  { type: DocumentType.PHOTO_IDENTITE, label: "Photo d'identité" },
+  { type: DocumentType.DIPLOME_SUP, label: "Diplôme Supérieur" },
 ];
 
-export function DocumentUploadForm() {
+interface DocumentUploadFormProps {
+  applicationId?: number;
+}
 
-  const { data: myApplications, isPending } = useMyApplications();
-  const applicationId = myApplications?.[0].id;
-  const { data: documents = [], refetch, isLoading } = useApplicationDocuments(applicationId);
+export function DocumentUploadForm({ applicationId: propApplicationId }: DocumentUploadFormProps = {}) {
+  const { 
+    data: myApplications, 
+    isPending: applicationsLoading, 
+    error: applicationsError,
+    refetch: refetchApplications 
+  } = useMyApplications();
+  
+  const applicationId = propApplicationId || myApplications?.[0]?.id;
+  
+  const { 
+    data: documents = [], 
+    refetch, 
+    isLoading: documentsLoading,
+    error: documentsError 
+  } = useApplicationDocuments(applicationId);
+  
   const downloadZipMutation = useDownloadUserDocumentsZip();
 
-  if (isPending) {
-    return <div>Chargement de l&apos;application...</div>;
+  // Gestion des erreurs d'applications
+  if (applicationsError) {
+    return (
+      <ErrorMessage 
+        message="Impossible de charger vos candidatures. Veuillez réessayer."
+        onRetry={refetchApplications}
+      />
+    );
   }
+
+  // Chargement des applications
+  if (applicationsLoading) {
+    return <LoadingSpinner />;
+  }
+
+  // Aucune candidature trouvée
+  if (!applicationId) {
+    return (
+      <div className="text-center py-8">
+        <p className="text-gray-600 mb-4">Aucune candidature active trouvée.</p>
+        <p className="text-sm text-gray-500">Veuillez d'abord créer une candidature pour téléverser vos documents.</p>
+      </div>
+    );
+  }
+
+  // Gestion des erreurs de documents
+  if (documentsError) {
+    return (
+      <ErrorMessage 
+        message="Impossible de charger les documents. Veuillez réessayer."
+        onRetry={refetch}
+      />
+    );
+  }
+
   const onUploadSuccess = () => {
-    if (applicationId) {
-      queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
-    }
+    queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
   };
 
   const userDocs = DOCUMENTS.reduce((acc, docInfo) => {
@@ -39,7 +88,6 @@ export function DocumentUploadForm() {
   }, {} as Record<DocumentType, UploadedDocumentDTO | undefined>);
 
   const handleDownloadAll = async () => {
-    if (!applicationId) return;
     try {
       const blob = await downloadZipMutation.mutateAsync();
       const url = window.URL.createObjectURL(blob);
@@ -50,13 +98,13 @@ export function DocumentUploadForm() {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error("Erreur lors du téléchargement du ZIP", error);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Erreur lors du téléchargement du ZIP");
     }
   };
 
-  if (isLoading) {
-    return <div>Chargement des documents...</div>;
+  if (documentsLoading) {
+    return <LoadingSpinner />;
   }
 
   return (
@@ -70,14 +118,7 @@ export function DocumentUploadForm() {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {DOCUMENTS.map(({ type, label }) => {
-          const userDocDTO = userDocs[type];
-          const userDoc: UploadedDocument | undefined = userDocDTO
-            ? { 
-                ...userDocDTO, 
-                filePath: '', 
-                label: userDocDTO.label ?? undefined 
-              }
-            : undefined;
+          const userDoc = userDocs[type];
 
           return (
             <DocumentCard
@@ -85,9 +126,8 @@ export function DocumentUploadForm() {
               type={type}
               label={label}
               userDoc={userDoc}
-              applicationId={applicationId!}
-              onUploadSuccess={onUploadSuccess || refetch}
-              backendType={type}
+              applicationId={applicationId}
+              onUploadSuccess={onUploadSuccess}
             />
           );
         })}
