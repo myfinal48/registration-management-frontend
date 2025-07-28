@@ -23,21 +23,31 @@ const step1Schema = z.object({
     })
   ).min(1, "Au moins un prénom est requis"),
   gender: z.enum(["M", "F", "Non-binary"], { required_error: "Genre requis" }),
-  birthDate: z.string().min(1, "Date de naissance requise"),
-  nationality: z.string().min(2, "Nationalité requise"),
+  birthDate: z.string()
+    .min(1, "Date de naissance requise")
+    .refine((date) => {
+      const birthDate = new Date(date);
+      const today = new Date();
+      const minAge = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
+      const maxAge = new Date(today.getFullYear() - 16, today.getMonth(), today.getDate());
+      return birthDate >= minAge && birthDate <= maxAge;
+    }, "Vous devez avoir entre 16 et 100 ans"),
+  nationality: z.enum([
+    "Française", "Allemande", "Espagnole", "Italienne", "Britannique", "Américaine", 
+    "Canadienne", "Belge", "Suisse", "Néerlandaise", "Portugaise", "Marocaine", 
+    "Algérienne", "Tunisienne", "Sénégalaise", "Ivoirienne", "Camerounaise", "Autre"
+  ], { required_error: "Nationalité requise" }),
   idType: z.enum(["CNI", "PASSPORT", "BIRTH_CERTIFICATE"], { required_error: "Type de pièce requis" }),
 })
 
 type Step1FormValues = z.infer<typeof step1Schema>;
 
 interface Step1FormProps {
-  initialData?: Partial<Step1FormValues>,
   onNext: () => void,
-  status?: string | null,
-  isLoading?: boolean
+  status?: string | null
 }
 
-export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'initialData' | 'isLoading'>>) {
+export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(1);
 
   const initialData: Partial<Step1FormValues> | undefined = useMemo(() => {
@@ -52,7 +62,10 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
           nationality: data.nationality,
           idType: data.idType
         };
-      } catch {}
+      } catch (error) {
+        console.error('Erreur lors de la transformation des données initiales:', error);
+        toast.error('Erreur lors du chargement des données sauvegardées');
+      }
     }
     return undefined;
   }, [stepData]);
@@ -83,6 +96,7 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
   const saveStep1 = useSaveStep1();
   const updateStep1 = useUpdateStep1();
   const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
+  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending;
 
   if (isLoading) {
     return <LoadingContent />;
@@ -97,34 +111,19 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
       nationality: data.nationality,
       idType: data.idType,
     };
+    
     const mutation = isUpdate ? updateStep1 : saveStep1;
     mutation.mutate(payload, {
-      onSuccess: onNext,
-    });
-  };
-
-  const handleUpdate = async () => {
-    const isValid = await form.trigger();
-    if (!isValid) {
-      toast.error("Veuillez corriger les erreurs dans le formulaire.");
-      return;
-    }
-    const data = form.getValues();
-    const payload: Step1Data = {
-      lastName: data.lastName,
-      firstNames: data.firstNames.map(f => f.value),
-      gender: data.gender,
-      birthDate: data.birthDate,
-      nationality: data.nationality,
-      idType: data.idType,
-    };
-
-    updateStep1.mutate(payload, {
       onSuccess: () => {
-        toast.success("Informations mises à jour avec succès !");
+        if (isUpdate) {
+          toast.success("Informations mises à jour avec succès !");
+        } else {
+          onNext();
+        }
       },
-      onError: () => {
-        toast.error("Une erreur est survenue lors de la mise à jour.");
+      onError: (error: any) => {
+        const errorMessage = error?.response?.data?.message || "Une erreur est survenue lors de l'enregistrement.";
+        toast.error(errorMessage);
       }
     });
   };
@@ -146,7 +145,7 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
                   <FormItem>
                     <FormLabel>Nom *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Votre nom" {...field} value={field.value ?? ""} disabled={form.formState.isSubmitting} />
+                      <Input placeholder="Votre nom" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -162,7 +161,7 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
                   render={({ field }) => (
                     <FormItem className="flex items-center gap-2">
                       <FormControl>
-                        <Input placeholder={`Prénom ${idx + 1}`} {...field} value={field.value ?? ""} disabled={form.formState.isSubmitting} />
+                        <Input placeholder={`Prénom ${idx + 1}`} {...field} value={field.value ?? ""} disabled={isFormDisabled} />
                       </FormControl>
                       {fields.length > 1 && (
                         <Button type="button" variant="ghost" size="icon" onClick={() => remove(idx)}>
@@ -183,7 +182,7 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sexe *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={form.formState.isSubmitting}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -206,7 +205,7 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
                   <FormItem>
                     <FormLabel>Date de naissance *</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} value={field.value ?? ""} disabled={form.formState.isSubmitting} />
+                      <Input type="date" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -218,9 +217,33 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Nationalité *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Nationalité" {...field} value={field.value ?? ""} disabled={form.formState.isSubmitting} />
-                    </FormControl>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner votre nationalité" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Française">Française</SelectItem>
+                        <SelectItem value="Allemande">Allemande</SelectItem>
+                        <SelectItem value="Espagnole">Espagnole</SelectItem>
+                        <SelectItem value="Italienne">Italienne</SelectItem>
+                        <SelectItem value="Britannique">Britannique</SelectItem>
+                        <SelectItem value="Américaine">Américaine</SelectItem>
+                        <SelectItem value="Canadienne">Canadienne</SelectItem>
+                        <SelectItem value="Belge">Belge</SelectItem>
+                        <SelectItem value="Suisse">Suisse</SelectItem>
+                        <SelectItem value="Néerlandaise">Néerlandaise</SelectItem>
+                        <SelectItem value="Portugaise">Portugaise</SelectItem>
+                        <SelectItem value="Marocaine">Marocaine</SelectItem>
+                        <SelectItem value="Algérienne">Algérienne</SelectItem>
+                        <SelectItem value="Tunisienne">Tunisienne</SelectItem>
+                        <SelectItem value="Sénégalaise">Sénégalaise</SelectItem>
+                        <SelectItem value="Ivoirienne">Ivoirienne</SelectItem>
+                        <SelectItem value="Camerounaise">Camerounaise</SelectItem>
+                        <SelectItem value="Autre">Autre</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -231,7 +254,7 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type de pièce d&apos;identité *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={form.formState.isSubmitting}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -249,13 +272,8 @@ export function Step1Form({ onNext, status }: Readonly<Omit<Step1FormProps, 'ini
               />
             </div>
             <div className="w-full flex justify-end mt-8 gap-4">
-              {isUpdate && (
-                <Button type="button" variant="secondary" onClick={handleUpdate} disabled={updateStep1.isPending}>
-                  {updateStep1.isPending ? "Mise à jour..." : "Mettre à jour"}
-                </Button>
-              )}
-              <Button type="submit" disabled={form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending}>
-                {form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending ? "Enregistrement..." : "Suivant"}
+              <Button type="submit" disabled={isFormDisabled}>
+                {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
               </Button>
             </div>
           </form>
