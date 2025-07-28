@@ -22,7 +22,7 @@ const step2Schema = z.object({
   email: z.string().email("Email invalide"),
   address: z.string().min(1, "Adresse requise").max(200, "Adresse trop longue"),
   country: z.enum([
-    "France", "Allemagne", "Espagne", "Italie", "Royaume-Uni", États-Unis", 
+    "France", "Allemagne", "Espagne", "Italie", "Royaume-Uni", "Etats-Unis", 
     "Canada", "Belgique", "Suisse", "Pays-Bas", "Portugal", "Maroc", 
     "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Cameroun", "Autre"
   ], { required_error: "Pays requis" }),
@@ -168,7 +168,7 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
                         <SelectItem value="Espagne">Espagne</SelectItem>
                         <SelectItem value="Italie">Italie</SelectItem>
                         <SelectItem value="Royaume-Uni">Royaume-Uni</SelectItem>
-                        <SelectItem value="États-Unis">États-Unis</SelectItem>
+                        <SelectItem value="Etats-Unis">Etats-Unis</SelectItem>
                         <SelectItem value="Canada">Canada</SelectItem>
                         <SelectItem value="Belgique">Belgique</SelectItem>
                         <SelectItem value="Suisse">Suisse</SelectItem>
