@@ -8,7 +8,7 @@ import { useRegistrationStep } from "@/hooks/useRegistration";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
-import { useMajors } from "@/hooks/useMajors";
+import { useActiveMajors } from "@/hooks/useMajors";
 import { useSubmitApplication, useMyApplicationBySession } from "@/hooks/useApplication";
 import type { Step1Data, Step2Data, Step3Data } from "@/types/registration";
 
@@ -25,7 +25,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   const { data: step2Data } = useRegistrationStep(2);
   const { data: step3Data } = useRegistrationStep(3);
   const { data: documents = [] } = useApplicationDocuments(applicationId);
-  const { data: majors = [] } = useMajors();
+  const { data: majors = [] } = useActiveMajors();
   const { data: applicationData, isLoading: isApplicationLoading } = useMyApplicationBySession(sessionId);
 
   const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>(undefined);
@@ -42,13 +42,10 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
     }
   }, [applicationData]);
 
-  // Vérifier si la candidature est soumise via le statut
   const isAlreadySubmitted = applicationData?.applicationStatus === "SOUMIS" || applicationData?.applicationStatus === "EN_ATTENTE_VALIDATION";
-
-  // Logique de soumission centralisée
-  const isApplicationStatusReadyForSubmission = applicationData?.applicationStatus === "EN_COURS";
   const isSubmitting = submitMutation.isPending || isApplicationLoading;
-  const isSubmissionDisabled = !isApplicationStatusReadyForSubmission || !primaryMajorId || isSubmitting || isAlreadySubmitted;
+  // Désactive seulement si pas de filière principale, soumission en cours ou déjà soumise
+  const isSubmissionDisabled = !primaryMajorId || isSubmitting || isAlreadySubmitted;
 
   // Formatage des prénoms cohérent
   const formatFirstNames = (firstNames: unknown): string => {
@@ -238,8 +235,6 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
                 <div className="mb-2 text-sm text-red-600 text-right max-w-md">
                   {!primaryMajorId 
                     ? 'Veuillez sélectionner une filière principale pour pouvoir soumettre.'
-                    : !isApplicationStatusReadyForSubmission
-                    ? 'La candidature n\'est pas dans un état permettant la soumission.'
                     : 'Veuillez compléter toutes les conditions requises.'
                   }
                 </div>

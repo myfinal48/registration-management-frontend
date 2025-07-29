@@ -1,7 +1,7 @@
 import { useApplicationDocuments, useDownloadUserDocumentsZip } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
-import { UploadedDocumentDTO, DocumentType } from "@/types/document";
+import { UploadedDocumentDTO, DocumentType, UploadedDocument } from "@/types/document";
 import { DocumentCard } from "./DocumentCard";
 import { useMyApplications } from "@/hooks/useApplication";
 import { DocumentCacheKeys } from "@/lib/const";
@@ -22,6 +22,16 @@ const DOCUMENTS: Array<{ type: DocumentType; label: string }> = [
 
 interface DocumentUploadFormProps {
   applicationId?: number;
+}
+
+// Mapping sûr
+function mapDtoToUploadedDocument(dto?: UploadedDocumentDTO): UploadedDocument | undefined {
+  if (!dto) return undefined;
+  return {
+    ...dto,
+    filePath: dto.fileName ?? "", // Utilise fileName comme chemin minimal
+    label: dto.label ?? undefined,
+  };
 }
 
 export function DocumentUploadForm({ applicationId: propApplicationId }: DocumentUploadFormProps = {}) {
@@ -63,7 +73,7 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
     return (
       <div className="text-center py-8">
         <p className="text-gray-600 mb-4">Aucune candidature active trouvée.</p>
-        <p className="text-sm text-gray-500">Veuillez d'abord créer une candidature pour téléverser vos documents.</p>
+        <p className="text-sm text-gray-500">Veuillez d&apos;abord créer une candidature pour téléverser vos documents.</p>
       </div>
     );
   }
@@ -82,10 +92,11 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
     queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
   };
 
+  // Dans le reduce :
   const userDocs = DOCUMENTS.reduce((acc, docInfo) => {
-    acc[docInfo.type] = documents.find((d) => d.type === docInfo.type);
+    acc[docInfo.type] = mapDtoToUploadedDocument(documents.find((d) => d.type === docInfo.type));
     return acc;
-  }, {} as Record<DocumentType, UploadedDocumentDTO | undefined>);
+  }, {} as Record<DocumentType, UploadedDocument | undefined>);
 
   const handleDownloadAll = async () => {
     try {
@@ -98,8 +109,18 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Erreur lors du téléchargement du ZIP");
+    } catch (error: unknown) {
+      let message = "Erreur lors du téléchargement du ZIP";
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: unknown }).response === "object" &&
+        (error as { response?: { data?: { message?: string } } }).response?.data?.message
+      ) {
+        message = (error as { response: { data: { message: string } } }).response.data.message;
+      }
+      toast.error(message);
     }
   };
 
@@ -124,7 +145,7 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
             <DocumentCard
               key={type}
               type={type}
-              label={label}
+              label={userDoc?.label || label} // Use userDoc.label if available, otherwise fallback to label
               userDoc={userDoc}
               applicationId={applicationId}
               onUploadSuccess={onUploadSuccess}

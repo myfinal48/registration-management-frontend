@@ -85,4 +85,10 @@ export const registrationService = {
     const response = await apiClient.post<ApplicationSubmissionResponseDTO>(`${BASE_URL}/submit`);
     return response.data;
   },
+
+  // Récupérer le pourcentage de progression
+  async getProgressPercentage(): Promise<number> {
+    const response = await apiClient.get<number>(`${BASE_URL}/progress-percentage`);
+    return response.data;
+  },
 }

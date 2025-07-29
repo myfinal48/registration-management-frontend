@@ -46,7 +46,7 @@ export const applicationService = {
       params.append('secondaryMajorId', secondaryMajorId.toString());
     }
 
-    const url = `/applications/${id}/submit?${params.toString()}`;
+    const url = `/applications/submit/${id}?${params.toString()}`;
     console.log('Submitting with URL:', url);
     const response = await apiClient.post(url);
     return response.data;
