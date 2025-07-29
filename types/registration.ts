@@ -4,7 +4,9 @@ export type Step1Data = {
   firstNames: string[];
   gender: "M" | "F" | "Non-binary";
   birthDate: string; // format ISO string
-  nationality: string;
+  nationality:  "Cameroun" | "Tchad" | "Centre-Afrique" | "Guinée" | "Gabon" | "RDC" | 
+  "Libéria" | "Sao-tomé" | "Nigéria" | "Gunée-Equatoriale" | "Congo" | "Maroc" | 
+  "Algérie" | "Tunisie" | "Sénégal" | "Côte d'Ivoire" | "Comore" | "Autre";
   idType: "CNI" | "PASSPORT" | "BIRTH_CERTIFICATE";
 };
 
@@ -12,18 +14,23 @@ export type Step2Data = {
   phone: string;
   email: string;
   address: string;
-  country: string;
+  country:  "Cameroun" | "Tchad" | "Centre-Afrique" | "Guinée" | "Gabon" | "RDC" | 
+  "Libéria" | "Sao-tomé" | "Nigéria" | "Gunée-Equatoriale" | "Congo" | "Maroc" | 
+  "Algérie" | "Tunisie" | "Sénégal" | "Côte d'Ivoire" | "Comore" | "Autre";
   city: string;
   district: string;
 };
 
 export type Step3Data = {
   previousSchool: string;
-  educationLevel: string;
+  educationLevel: "Baccalauréat" | "BTS/DUT" | "Licence" | "Master" | "Doctorat" | "Autre";
   graduationYear: string;
-  honors: string;
-  diplomaCountry: string;
+  honors: "Très bien" | "Bien" | "Assez bien" | "Passable" | "Sans mention" | "Autre";
+  diplomaCountry: "Cameroun" | "Tchad" | "Centre-Afrique" | "Guinée" | "Gabon" | "RDC" | 
+    "Libéria" | "Sao-tomé" | "Nigéria" | "Gunée-Equatoriale" | "Congo" | "Maroc" | 
+    "Algérie" | "Tunisie" | "Sénégal" | "Côte d'Ivoire" | "Comore" | "Autre";
 };
+
 
 export interface Step4Data {
   selectedMajors: number[] // IDs des filières choisies
@@ -72,7 +79,7 @@ export interface StepRegistration {
   status: StepStatus
   lastModifiedDate: string // ISO string
   version: number
-  dataObject: Record<string, any>
+  dataObject: Record<string, unknown> // Peut contenir Step1Data, Step2Data, etc.
   applicationId: number
 }
 

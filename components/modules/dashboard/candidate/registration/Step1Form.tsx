@@ -10,10 +10,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Plus, Trash2 } from "lucide-react"
 import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
-import type { Step1Data } from "@/types";
+import type { Step1Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
+
+// Liste des nationalités autorisées alignée sur Step1Data (types/registration.ts)
+const step1Nationalities = [
+  "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
+  "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Maroc",
+  "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Comore", "Autre"
+] as const;
 
 const step1Schema = z.object({
   lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères").regex(/^[A-Za-zÀ-ÿ\s-]+$/, "Lettres uniquement"),
@@ -22,7 +29,7 @@ const step1Schema = z.object({
       value: z.string().min(2, "Le prénom doit contenir au moins 2 caractères").regex(/^[A-Za-zÀ-ÿ\s-]+$/, "Lettres uniquement")
     })
   ).min(1, "Au moins un prénom est requis"),
-  gender: z.enum(["M", "F", "Non-binary"], { required_error: "Genre requis" }),
+  gender: z.enum(["M", "F", "Non-binary"]),
   birthDate: z.string()
     .min(1, "Date de naissance requise")
     .refine((date) => {
@@ -32,19 +39,29 @@ const step1Schema = z.object({
       const maxAge = new Date(today.getFullYear() - 16, today.getMonth(), today.getDate());
       return birthDate >= minAge && birthDate <= maxAge;
     }, "Vous devez avoir entre 16 et 100 ans"),
-  nationality: z.enum([
-    "Française", "Allemande", "Espagnole", "Italienne", "Britannique", "Américaine", 
-    "Canadienne", "Belge", "Suisse", "Néerlandaise", "Portugaise", "Marocaine", 
-    "Algérienne", "Tunisienne", "Sénégalaise", "Ivoirienne", "Camerounaise", "Autre"
-  ], { required_error: "Nationalité requise" }),
-  idType: z.enum(["CNI", "PASSPORT", "BIRTH_CERTIFICATE"], { required_error: "Type de pièce requis" }),
+  nationality: z.enum(step1Nationalities),
+  idType: z.enum(["CNI", "PASSPORT", "BIRTH_CERTIFICATE"]),
 })
 
-type Step1FormValues = z.infer<typeof step1Schema>;
+type Step1FormValues = Omit<Step1Data, "firstNames"> & { firstNames: { value: string }[] };
 
 interface Step1FormProps {
   onNext: () => void,
   status?: string | null
+}
+
+// Helper pour extraire le message d'erreur de manière type-safe
+function extractErrorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response?: unknown }).response === "object" &&
+    (error as { response?: { data?: { message?: string } } }).response?.data?.message
+  ) {
+    return (error as { response: { data: { message: string } } }).response.data.message;
+  }
+  return "Une erreur est survenue lors de l'enregistrement.";
 }
 
 export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
@@ -59,11 +76,13 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
           firstNames: data.firstNames.map(name => ({ value: name })),
           gender: data.gender,
           birthDate: data.birthDate,
-          nationality: data.nationality,
+          nationality: (step1Nationalities as readonly string[]).includes(data.nationality)
+            ? (data.nationality as Step1FormValues["nationality"])
+            : "Autre",
           idType: data.idType
         };
       } catch (error) {
-        console.error('Erreur lors de la transformation des données initiales:', error);
+        console.error('Erreur lors de la transformation des données initiales:', error as Error);
         toast.error('Erreur lors du chargement des données sauvegardées');
       }
     }
@@ -72,12 +91,12 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
 
   const form = useForm<Step1FormValues>({
     resolver: zodResolver(step1Schema),
-    defaultValues: initialData || {
+    defaultValues: {
       lastName: "",
       firstNames: [{ value: "" }],
       gender: "M",
       birthDate: "",
-      nationality: "",
+      nationality: "Cameroun",
       idType: "CNI"
     },
   })
@@ -88,7 +107,7 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
     }
   }, [initialData, form]);
 
-  const { fields, append, remove } = useFieldArray<Step1FormValues>({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "firstNames",
   })
@@ -115,14 +134,11 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
     const mutation = isUpdate ? updateStep1 : saveStep1;
     mutation.mutate(payload, {
       onSuccess: () => {
-        if (isUpdate) {
-          toast.success("Informations mises à jour avec succès !");
-        } else {
-          onNext();
-        }
+        toast.success(isUpdate ? "Informations mises à jour avec succès !" : "Informations enregistrées !");
+        onNext();
       },
-      onError: (error: any) => {
-        const errorMessage = error?.response?.data?.message || "Une erreur est survenue lors de l'enregistrement.";
+      onError: (error: unknown) => {
+        const errorMessage = extractErrorMessage(error);
         toast.error(errorMessage);
       }
     });
@@ -223,24 +239,24 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
                           <SelectValue placeholder="Sélectionner votre nationalité" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Française">Française</SelectItem>
-                        <SelectItem value="Allemande">Allemande</SelectItem>
-                        <SelectItem value="Espagnole">Espagnole</SelectItem>
-                        <SelectItem value="Italienne">Italienne</SelectItem>
-                        <SelectItem value="Britannique">Britannique</SelectItem>
-                        <SelectItem value="Américaine">Américaine</SelectItem>
-                        <SelectItem value="Canadienne">Canadienne</SelectItem>
-                        <SelectItem value="Belge">Belge</SelectItem>
-                        <SelectItem value="Suisse">Suisse</SelectItem>
-                        <SelectItem value="Néerlandaise">Néerlandaise</SelectItem>
-                        <SelectItem value="Portugaise">Portugaise</SelectItem>
-                        <SelectItem value="Marocaine">Marocaine</SelectItem>
-                        <SelectItem value="Algérienne">Algérienne</SelectItem>
-                        <SelectItem value="Tunisienne">Tunisienne</SelectItem>
-                        <SelectItem value="Sénégalaise">Sénégalaise</SelectItem>
-                        <SelectItem value="Ivoirienne">Ivoirienne</SelectItem>
-                        <SelectItem value="Camerounaise">Camerounaise</SelectItem>
+                       <SelectContent>
+                         <SelectItem value="Cameroun">Cameroun</SelectItem>
+                        <SelectItem value="Tchad">Tchad</SelectItem>
+                        <SelectItem value="Centre-Afrique">Centre Afrique</SelectItem>
+                        <SelectItem value="Guinée">Guinée</SelectItem>
+                        <SelectItem value="Gabon">Gabon</SelectItem>
+                        <SelectItem value="RDC">RDC</SelectItem>
+                        <SelectItem value="Libéria">Liberia</SelectItem>
+                        <SelectItem value="Sao tomé">Sao tomé</SelectItem>
+                        <SelectItem value="Nigéria">Nigéria</SelectItem>
+                        <SelectItem value="Gunée-Equatoriale">Gunée Equatoriale</SelectItem>
+                        <SelectItem value="Congo">Congo</SelectItem>
+                        <SelectItem value="Comore">Comore</SelectItem>
+                        <SelectItem value="Maroc">Maroc</SelectItem>
+                        <SelectItem value="Algérie">Algérie</SelectItem>
+                        <SelectItem value="Tunisie">Tunisie</SelectItem>
+                        <SelectItem value="Sénégal">Sénégal</SelectItem>
+                        <SelectItem value="Côte d'Ivoire">Côte d&apos;Ivoire</SelectItem>
                         <SelectItem value="Autre">Autre</SelectItem>
                       </SelectContent>
                     </Select>

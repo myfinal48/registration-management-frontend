@@ -10,10 +10,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { StepStatus } from "@/types/registration"
 import { useSaveStep2, useUpdateStep2, useRegistrationStep } from "@/hooks/useRegistration";
-import type { Step2Data } from "@/types";
+import type { Step2Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
+
+const step2Countries = [
+  "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
+  "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Comore",
+  "Maroc", "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Autre"
+] as const;
 
 const step2Schema = z.object({
   phone: z.string()
@@ -21,21 +27,31 @@ const step2Schema = z.object({
     .regex(/^[+]?[0-9\s\-\(\)]{8,15}$/, "Format de téléphone invalide"),
   email: z.string().email("Email invalide"),
   address: z.string().min(1, "Adresse requise").max(200, "Adresse trop longue"),
-  country: z.enum([
-    "France", "Allemagne", "Espagne", "Italie", "Royaume-Uni", "Etats-Unis", 
-    "Canada", "Belgique", "Suisse", "Pays-Bas", "Portugal", "Maroc", 
-    "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Cameroun", "Autre"
-  ], { required_error: "Pays requis" }),
+  country: z.enum(step2Countries),
   city: z.string().min(1, "Ville requise").max(100, "Nom de ville trop long"),
   district: z.string().min(1, "Quartier requis").max(100, "Nom de quartier trop long"),
 })
 
-type Step2FormValues = z.infer<typeof step2Schema>
+type Step2FormValues = Step2Data;
 
 export interface Step2FormProps {
   onNext: () => void
   onPrevious: () => void
   status: StepStatus | null
+}
+
+// Helper pour extraire le message d'erreur de manière type-safe
+function extractErrorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response?: unknown }).response === "object" &&
+    (error as { response?: { data?: { message?: string } } }).response?.data?.message
+  ) {
+    return (error as { response: { data: { message: string } } }).response.data.message;
+  }
+  return "Une erreur est survenue lors de l'enregistrement.";
 }
 
 export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProps>) {
@@ -44,9 +60,15 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
   const initialData: Partial<Step2FormValues> | undefined = useMemo(() => {
     if (stepData && stepData.dataObject) {
       try {
-        return stepData.dataObject as Step2Data;
+        const data = stepData.dataObject as Step2Data;
+        return {
+          ...data,
+          country: (step2Countries as readonly string[]).includes(data.country)
+            ? (data.country as Step2FormValues["country"])
+            : "Autre",
+        };
       } catch (error) {
-        console.error('Erreur lors de la transformation des données initiales:', error);
+        console.error('Erreur lors de la transformation des données initiales:', error as Error);
         toast.error('Erreur lors du chargement des données sauvegardées');
       }
     }
@@ -54,11 +76,11 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
   }, [stepData]);
   const form = useForm<Step2FormValues>({
     resolver: zodResolver(step2Schema),
-    defaultValues: initialData || {
+    defaultValues: {
       phone: "",
       email: "",
       address: "",
-      country: "",
+      country: "Cameroun",
       city: "",
       district: "",
     },
@@ -82,14 +104,11 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
     
     mutation.mutate(payload, {
       onSuccess: () => {
-        if (isUpdate) {
-          toast.success("Coordonnées mises à jour avec succès !");
-        } else {
-          onNext();
-        }
+        toast.success(isUpdate ? "Coordonnées mises à jour avec succès !" : "Coordonnées enregistrées !");
+        onNext();
       },
-      onError: (error: any) => {
-        const errorMessage = error?.response?.data?.message || "Une erreur est survenue lors de l'enregistrement.";
+      onError: (error: unknown) => {
+        const errorMessage = extractErrorMessage(error);
         toast.error(errorMessage);
       }
     });
@@ -162,24 +181,24 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
                           <SelectValue placeholder="Sélectionner un pays" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="France">France</SelectItem>
-                        <SelectItem value="Allemagne">Allemagne</SelectItem>
-                        <SelectItem value="Espagne">Espagne</SelectItem>
-                        <SelectItem value="Italie">Italie</SelectItem>
-                        <SelectItem value="Royaume-Uni">Royaume-Uni</SelectItem>
-                        <SelectItem value="Etats-Unis">Etats-Unis</SelectItem>
-                        <SelectItem value="Canada">Canada</SelectItem>
-                        <SelectItem value="Belgique">Belgique</SelectItem>
-                        <SelectItem value="Suisse">Suisse</SelectItem>
-                        <SelectItem value="Pays-Bas">Pays-Bas</SelectItem>
-                        <SelectItem value="Portugal">Portugal</SelectItem>
+                     <SelectContent>
+                         <SelectItem value="Cameroun">Cameroun</SelectItem>
+                        <SelectItem value="Tchad">Tchad</SelectItem>
+                        <SelectItem value="Centre-Afrique">Centre Afrique</SelectItem>
+                        <SelectItem value="Guinée">Guinée</SelectItem>
+                        <SelectItem value="Gabon">Gabon</SelectItem>
+                        <SelectItem value="RDC">RDC</SelectItem>
+                        <SelectItem value="Libéria">Liberia</SelectItem>
+                        <SelectItem value="Sao-tomé">Sao tomé</SelectItem>
+                        <SelectItem value="Nigéria">Nigéria</SelectItem>
+                        <SelectItem value="Gunée-Equatoriale">Gunée Equatoriale</SelectItem>
+                        <SelectItem value="Congo">Congo</SelectItem>
+                        <SelectItem value="Comore">Comore</SelectItem>
                         <SelectItem value="Maroc">Maroc</SelectItem>
                         <SelectItem value="Algérie">Algérie</SelectItem>
                         <SelectItem value="Tunisie">Tunisie</SelectItem>
                         <SelectItem value="Sénégal">Sénégal</SelectItem>
-                        <SelectItem value="Côte d'Ivoire">Côte d'Ivoire</SelectItem>
-                        <SelectItem value="Cameroun">Cameroun</SelectItem>
+                        <SelectItem value="Côte d'Ivoire">Côte d&apos;Ivoire</SelectItem>
                         <SelectItem value="Autre">Autre</SelectItem>
                       </SelectContent>
                     </Select>

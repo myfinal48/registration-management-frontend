@@ -10,16 +10,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import type { StepStatus } from "@/types/registration"
 import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
-import type { Step3Data } from "@/types";
+import type { Step3Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
+
+const diplomaCountries = [
+  "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
+  "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Comore",
+  "Maroc", "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Autre"
+] as const;
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise").max(200, "Nom d'école trop long"),
   educationLevel: z.enum([
     "Baccalauréat", "BTS/DUT", "Licence", "Master", "Doctorat", "Autre"
-  ], { required_error: "Niveau d'éducation requis" }),
+  ]),
   graduationYear: z.string()
     .regex(/^\d{4}$/, "Année d'obtention invalide (AAAA)")
     .refine((year) => {
@@ -29,20 +35,30 @@ const step3Schema = z.object({
     }, "Année d'obtention invalide"),
   honors: z.enum([
     "Très bien", "Bien", "Assez bien", "Passable", "Sans mention", "Autre"
-  ], { required_error: "Mention requise" }),
-  diplomaCountry: z.enum([
-    "France", "Allemagne", "Espagne", "Italie", "Royaume-Uni", "États-Unis", 
-    "Canada", "Belgique", "Suisse", "Pays-Bas", "Portugal", "Maroc", 
-    "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Cameroun", "Autre"
-  ], { required_error: "Pays du diplôme requis" }),
+  ]),
+  diplomaCountry: z.enum(diplomaCountries),
 })
 
-type Step3FormValues = z.infer<typeof step3Schema>
+type Step3FormValues = Step3Data;
 
 export interface Step3FormProps {
   onComplete: () => void
   onPrevious: () => void
   status: StepStatus | null
+}
+
+// Helper pour extraire le message d'erreur de manière type-safe
+function extractErrorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response?: unknown }).response === "object" &&
+    (error as { response?: { data?: { message?: string } } }).response?.data?.message
+  ) {
+    return (error as { response: { data: { message: string } } }).response.data.message;
+  }
+  return "Une erreur est survenue lors de l'enregistrement.";
 }
 
 export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3FormProps>) {
@@ -51,9 +67,15 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
   const initialData: Partial<Step3FormValues> | undefined = useMemo(() => {
     if (stepData && stepData.dataObject) {
       try {
-        return stepData.dataObject as Step3Data;
+        const data = stepData.dataObject as Step3Data;
+        return {
+          ...data,
+          diplomaCountry: (diplomaCountries as readonly string[]).includes(data.diplomaCountry)
+            ? (data.diplomaCountry as Step3FormValues["diplomaCountry"])
+            : "Autre",
+        };
       } catch (error) {
-        console.error('Erreur lors de la transformation des données initiales:', error);
+        console.error('Erreur lors de la transformation des données initiales:', error as Error);
         toast.error('Erreur lors du chargement des données sauvegardées');
       }
     }
@@ -61,12 +83,12 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
   }, [stepData]);
   const form = useForm<Step3FormValues>({
     resolver: zodResolver(step3Schema),
-    defaultValues: initialData || {
+    defaultValues: {
       previousSchool: "",
-      educationLevel: "",
+      educationLevel: "Baccalauréat",
       graduationYear: "",
-      honors: "",
-      diplomaCountry: "",
+      honors: "Sans mention",
+      diplomaCountry: "Cameroun",
     },
     mode: "onTouched"
   })
@@ -88,14 +110,11 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
     
     mutation.mutate(payload, {
       onSuccess: () => {
-        if (isUpdate) {
-          toast.success("Parcours scolaire mis à jour avec succès !");
-        } else {
-          onComplete();
-        }
+        toast.success(isUpdate ? "Parcours scolaire mis à jour avec succès !" : "Parcours scolaire enregistré !");
+        onComplete();
       },
-      onError: (error: any) => {
-        const errorMessage = error?.response?.data?.message || "Une erreur est survenue lors de l'enregistrement.";
+      onError: (error: unknown) => {
+        const errorMessage = extractErrorMessage(error);
         toast.error(errorMessage);
       }
     });
@@ -205,24 +224,24 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
                           <SelectValue placeholder="Sélectionner un pays" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="France">France</SelectItem>
-                        <SelectItem value="Allemagne">Allemagne</SelectItem>
-                        <SelectItem value="Espagne">Espagne</SelectItem>
-                        <SelectItem value="Italie">Italie</SelectItem>
-                        <SelectItem value="Royaume-Uni">Royaume-Uni</SelectItem>
-                        <SelectItem value="États-Unis">États-Unis</SelectItem>
-                        <SelectItem value="Canada">Canada</SelectItem>
-                        <SelectItem value="Belgique">Belgique</SelectItem>
-                        <SelectItem value="Suisse">Suisse</SelectItem>
-                        <SelectItem value="Pays-Bas">Pays-Bas</SelectItem>
-                        <SelectItem value="Portugal">Portugal</SelectItem>
+                     <SelectContent>
+                         <SelectItem value="Cameroun">Cameroun</SelectItem>
+                        <SelectItem value="Tchad">Tchad</SelectItem>
+                        <SelectItem value="Centre-Afrique">Centre Afrique</SelectItem>
+                        <SelectItem value="Guinée">Guinée</SelectItem>
+                        <SelectItem value="Gabon">Gabon</SelectItem>
+                        <SelectItem value="RDC">RDC</SelectItem>
+                        <SelectItem value="Libéria">Liberia</SelectItem>
+                        <SelectItem value="Sao-tomé">Sao tomé</SelectItem>
+                        <SelectItem value="Nigéria">Nigéria</SelectItem>
+                        <SelectItem value="Gunée-Equatoriale">Gunée Equatoriale</SelectItem>
+                        <SelectItem value="Congo">Congo</SelectItem>
+                        <SelectItem value="Comore">Comore</SelectItem>
                         <SelectItem value="Maroc">Maroc</SelectItem>
                         <SelectItem value="Algérie">Algérie</SelectItem>
                         <SelectItem value="Tunisie">Tunisie</SelectItem>
                         <SelectItem value="Sénégal">Sénégal</SelectItem>
-                        <SelectItem value="Côte d'Ivoire">Côte d'Ivoire</SelectItem>
-                        <SelectItem value="Cameroun">Cameroun</SelectItem>
+                        <SelectItem value="Côte d'Ivoire">Côte d&apos;Ivoire</SelectItem>
                         <SelectItem value="Autre">Autre</SelectItem>
                       </SelectContent>
                     </Select>

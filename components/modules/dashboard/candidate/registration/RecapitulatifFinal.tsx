@@ -4,12 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type {ApplicationSubmissionResponseDTO } from "@/types";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { useRegistrationStep, useSubmissionStatus } from "@/hooks/useRegistration";
-import { useState, useEffect, useMemo } from "react";
+import { useRegistrationStep } from "@/hooks/useRegistration";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
 import { useMajors } from "@/hooks/useMajors";
 import { useSubmitApplication, useMyApplicationBySession } from "@/hooks/useApplication";
+import type { Step1Data, Step2Data, Step3Data } from "@/types/registration";
 
 interface RecapitulatifFinalProps {
   sessionId?: number;
@@ -18,7 +19,7 @@ interface RecapitulatifFinalProps {
 }
 
 export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Readonly<RecapitulatifFinalProps>) {
-  const { data: submissionStatus } = useSubmissionStatus();
+  // const { data: submissionStatus } = useSubmissionStatus(); // plus utilisé
   const submitMutation = useSubmitApplication();
   const { data: step1Data } = useRegistrationStep(1);
   const { data: step2Data } = useRegistrationStep(2);
@@ -34,10 +35,15 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   // Initialiser les filières depuis applicationData
   useEffect(() => {
     if (applicationData) {
-      setPrimaryMajorId(applicationData.primaryMajorId || undefined);
-      setSecondaryMajorId(applicationData.secondaryMajorId || undefined);
+      // Typage explicite pour extraire les IDs
+      const { primaryMajorId, secondaryMajorId } = applicationData as { primaryMajorId?: number; secondaryMajorId?: number };
+      setPrimaryMajorId(primaryMajorId || undefined);
+      setSecondaryMajorId(secondaryMajorId || undefined);
     }
   }, [applicationData]);
+
+  // Vérifier si la candidature est soumise via le statut
+  const isAlreadySubmitted = applicationData?.applicationStatus === "SOUMIS" || applicationData?.applicationStatus === "EN_ATTENTE_VALIDATION";
 
   // Logique de soumission centralisée
   const isApplicationStatusReadyForSubmission = applicationData?.applicationStatus === "EN_COURS";
@@ -45,16 +51,13 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   const isSubmissionDisabled = !isApplicationStatusReadyForSubmission || !primaryMajorId || isSubmitting || isAlreadySubmitted;
 
   // Formatage des prénoms cohérent
-  const formatFirstNames = (firstNames: any): string => {
+  const formatFirstNames = (firstNames: unknown): string => {
     if (!Array.isArray(firstNames)) return "";
-    return firstNames.map(name => typeof name === 'string' ? name : name.value).join(", ");
+    return firstNames.map((name: unknown) => typeof name === 'string' ? name : (name as { value: string }).value).join(", ");
   };
 
   const onPrimaryMajorChange = (id: number) => setPrimaryMajorId(id);
   const onSecondaryMajorChange = (id: number | undefined) => setSecondaryMajorId(id);
-
-  // Vérifier si la candidature est soumise via le statut
-  const isAlreadySubmitted = applicationData?.applicationStatus === "SOUMIS" || applicationData?.applicationStatus === "EN_ATTENTE_VALIDATION";
 
   const handleSubmit = async () => {
     if (!applicationId) {
@@ -81,12 +84,39 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
       } else {
         toast.error(res.message || "Impossible de soumettre la candidature.");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erreur lors de la soumission:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || "Erreur lors de la soumission.";
+      const errorMessage = extractErrorMessage(error);
       toast.error(errorMessage);
     }
   };
+
+  // Helper pour extraire le message d'erreur de manière type-safe
+  function extractErrorMessage(error: unknown): string {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "response" in error &&
+      typeof (error as { response?: unknown }).response === "object" &&
+      (error as { response?: { data?: { message?: string } } }).response?.data?.message
+    ) {
+      return (error as { response: { data: { message: string } } }).response.data.message;
+    }
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "message" in error &&
+      typeof (error as { message?: unknown }).message === "string"
+    ) {
+      return (error as { message: string }).message;
+    }
+    return "Erreur lors de la soumission.";
+  }
+
+  // Cast typé pour éviter l'erreur ReactNode
+  const step1 = step1Data?.dataObject as Step1Data | undefined;
+  const step2 = step2Data?.dataObject as Step2Data | undefined;
+  const step3 = step3Data?.dataObject as Step3Data | undefined;
 
   return (
     <div className="space-y-6">
@@ -97,39 +127,39 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
         <CardContent>
           <div className="mb-4">
             <div className="font-semibold mb-1">Informations personnelles</div>
-            {step1Data ? (
+            {step1 ? (
               <ul className="text-sm text-gray-700">
-                <li><b>Nom :</b> {step1Data.dataObject.lastName}</li>
-                <li><b>Prénoms :</b> {formatFirstNames(step1Data.dataObject.firstNames)}</li>
-                <li><b>Genre :</b> {step1Data.dataObject.gender}</li>
-                <li><b>Date de naissance :</b> {step1Data.dataObject.birthDate}</li>
-                <li><b>Nationalité :</b> {step1Data.dataObject.nationality}</li>
-                <li><b>Type de pièce :</b> {step1Data.dataObject.idType}</li>
+                <li><b>Nom :</b> {step1.lastName}</li>
+                <li><b>Prénoms :</b> {formatFirstNames(step1.firstNames)}</li>
+                <li><b>Genre :</b> {step1.gender}</li>
+                <li><b>Date de naissance :</b> {step1.birthDate}</li>
+                <li><b>Nationalité :</b> {step1.nationality}</li>
+                <li><b>Type de pièce :</b> {step1.idType}</li>
               </ul>
             ) : <span className="text-gray-400">Non renseigné</span>}
           </div>
           <div className="mb-4">
             <div className="font-semibold mb-1">Coordonnées</div>
-            {step2Data ? (
+            {step2 ? (
               <ul className="text-sm text-gray-700">
-                <li><b>Téléphone :</b> {step2Data.dataObject.phone}</li>
-                <li><b>Email :</b> {step2Data.dataObject.email}</li>
-                <li><b>Adresse :</b> {step2Data.dataObject.address}</li>
-                <li><b>Pays :</b> {step2Data.dataObject.country}</li>
-                <li><b>Ville :</b> {step2Data.dataObject.city}</li>
-                <li><b>Quartier :</b> {step2Data.dataObject.district}</li>
+                <li><b>Téléphone :</b> {step2.phone}</li>
+                <li><b>Email :</b> {step2.email}</li>
+                <li><b>Adresse :</b> {step2.address}</li>
+                <li><b>Pays :</b> {step2.country}</li>
+                <li><b>Ville :</b> {step2.city}</li>
+                <li><b>Quartier :</b> {step2.district}</li>
               </ul>
             ) : <span className="text-gray-400">Non renseigné</span>}
           </div>
           <div className="mb-4">
             <div className="font-semibold mb-1">Parcours scolaire</div>
-            {step3Data ? (
+            {step3 ? (
               <ul className="text-sm text-gray-700">
-                <li><b>École précédente :</b> {step3Data.dataObject.previousSchool}</li>
-                <li><b>Niveau d&apos;éducation :</b> {step3Data.dataObject.educationLevel}</li>
-                <li><b>Année d&apos;obtention :</b> {step3Data.dataObject.graduationYear}</li>
-                <li><b>Mention :</b> {step3Data.dataObject.honors}</li>
-                <li><b>Pays du diplôme :</b> {step3Data.dataObject.diplomaCountry}</li>
+                <li><b>École précédente :</b> {step3.previousSchool}</li>
+                <li><b>Niveau d&apos;éducation :</b> {step3.educationLevel}</li>
+                <li><b>Année d&apos;obtention :</b> {step3.graduationYear}</li>
+                <li><b>Mention :</b> {step3.honors}</li>
+                <li><b>Pays du diplôme :</b> {step3.diplomaCountry}</li>
               </ul>
             ) : <span className="text-gray-400">Non renseigné</span>}
           </div>

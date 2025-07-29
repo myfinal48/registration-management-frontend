@@ -49,7 +49,6 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
     handleNext,
     handlePrevious,
     percent,
-    canSubmit,
     saveStep4,
     progressArray,
     isStepAccessible
@@ -81,7 +80,7 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
       {/* Barre de progression */}
       <div className="mb-4">
         <div className="mb-2">
-          <span className="sr-only">Progrès de l'inscription</span>
+          <span className="sr-only">Progrès de l&apos;inscription</span>
           <Progress value={percent} aria-label={`Progrès: ${percent}% complété`} />
         </div>
         <div className="text-right text-xs text-gray-500">

@@ -9,6 +9,19 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { toast } from "sonner";
 
+function extractErrorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response?: unknown }).response === "object" &&
+    (error as { response?: { data?: { message?: string } } }).response?.data?.message
+  ) {
+    return (error as { response: { data: { message: string } } }).response.data.message;
+  }
+  return "Erreur lors de la création de la candidature";
+}
+
 export function Registration() {
   const { getActiveSessions } = useSessions();
   const sessionData = useSession();
@@ -60,10 +73,10 @@ export function Registration() {
   if (!sessionId) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
-        <h2 className="text-2xl font-bold mb-4 text-gray-800">Aucune session d'inscription active</h2>
+        <h2 className="text-2xl font-bold mb-4 text-gray-800">Aucune session d&apos;inscription active</h2>
         <p className="text-gray-600 mb-6 max-w-md">
-          Aucune session d'inscription n'est actuellement disponible. 
-          Veuillez revenir plus tard ou contacter l'administration.
+          Aucune session d&apos;inscription n&apos;est actuellement disponible. 
+          Veuillez revenir plus tard ou contacter l&apos;administration.
         </p>
       </div>
     );
@@ -79,8 +92,8 @@ export function Registration() {
               createApplication(
                 { sessionId, userId },
                 {
-                  onError: (error: any) => {
-                    const errorMessage = error?.response?.data?.message || "Erreur lors de la création de la candidature";
+                  onError: (error: unknown) => {
+                    const errorMessage = extractErrorMessage(error);
                     toast.error(errorMessage);
                   }
                 }
