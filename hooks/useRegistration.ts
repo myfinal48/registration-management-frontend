@@ -54,6 +54,7 @@ export function useSaveStep1() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Étape 1 enregistrée avec succès");
     },
     onError: (error: AxiosError) => {
@@ -69,6 +70,7 @@ export function useSaveStep2() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Étape 2 enregistrée avec succès");
     },
     onError: (error: AxiosError) => {
@@ -84,6 +86,7 @@ export function useSaveStep3() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Étape 3 enregistrée avec succès");
     },
     onError: (error: AxiosError) => {
@@ -99,6 +102,7 @@ export function useSaveStep4() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Étape 4 enregistrée avec succès");
     },
     onError: (error: AxiosError) => {
@@ -115,6 +119,7 @@ export function useUpdateStep1() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Étape 1 mise à jour avec succès");
     },
     onError: (error: AxiosError) => {
@@ -138,6 +143,7 @@ export function useUpdateStep2() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Étape 2 mise à jour avec succès");
     },
     onError: (error: AxiosError) => {
@@ -160,6 +166,7 @@ export function useUpdateStep3() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Étape 3 mise à jour avec succès");
     },
     onError: (error: AxiosError) => {
@@ -191,6 +198,7 @@ export function useSubmitSteps() {
       // Invalider les queries pour rafraîchir le progrès
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success(response.message || "Etapes soumises avec succès !");
     },
     onError: (error: AxiosError) => {
@@ -198,4 +206,13 @@ export function useSubmitSteps() {
       toast.error(message);
     },
   });
+}
+
+// Hook pour récupérer le pourcentage de progression
+export function useProgressPercentage() {
+  return useQuery({
+    queryKey: RegistrationCacheKeys.ProgressPercentage,
+    queryFn: registrationService.getProgressPercentage,
+    staleTime: 1000 * 60 * 2, // 2 minutes
+  })
 }

@@ -39,6 +39,7 @@ export const DocumentCacheKeys = Object.freeze({
 export const RegistrationCacheKeys = Object.freeze({
     Base: ["registration"],
     Progress: ["registration", "progress"],
+    ProgressPercentage: ["registration", "progress-percentage"],
     Step: (stepNumber: number) => ["registration", "step", stepNumber],
     CanModify: (stepNumber: number) => ["registration", "can-modify", stepNumber],
     AllValidated: ["registration", "all-validated"],

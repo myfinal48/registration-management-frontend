@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import type { ApplicationSubmissionResponseDTO, CandidateApplication, CreateApplicationRequestDTO } from "@/types";
 import { applicationService } from "@/services/applicationService";
-import { ApplicationCacheKeys } from "@/lib/const";
+import { ApplicationCacheKeys, RegistrationCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
 import { toast } from "sonner";
 import type { AxiosError } from "axios";
@@ -109,6 +109,7 @@ export const useSubmitApplication = () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: ["my-applications"] });
       queryClient.invalidateQueries({ queryKey: ["submission-status"] });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
     },
     onError: (error: Error) => {
       if (isAxiosError(error)) {

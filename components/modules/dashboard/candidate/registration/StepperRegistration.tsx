@@ -152,7 +152,6 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
                 Retour
               </Button>
               <Button 
-                variant="outline"
                 onClick={handleNext} 
                 disabled={saveStep4.isPending}
               >

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { CheckCircle, Clock, XCircle, Circle } from "lucide-react"
 import { StepStatus, RegistrationProgress } from "@/types/registration"
 import { REGISTRATION_PROGRESS_STEPS } from "@/lib/const"
+import { useProgressPercentage } from "@/hooks/useRegistration"
 
 interface RegistrationProgressProps {
   progress: RegistrationProgress
@@ -13,6 +14,7 @@ interface RegistrationProgressProps {
 
 export function RegistrationProgressComponent({ progress, currentStep }: Readonly<RegistrationProgressProps>) {
   const steps = REGISTRATION_PROGRESS_STEPS
+  const { data: progressPercentage = 0 } = useProgressPercentage()
 
   const getStepStatus = (stepIndex: number): StepStatus | null => {
     if (stepIndex < 0 || stepIndex >= progress.length) {
@@ -79,7 +81,6 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
   // Calculer le progrès global
   const completedSteps = progress.filter((status: StepStatus) => status === StepStatus.VALIDATED).length
   const totalSteps = steps.length
-  const progressPercentage = (completedSteps / totalSteps) * 100
   
   // États globaux
   const hasRejectedSteps = progress.some((status: StepStatus) => status === StepStatus.REJECTED)
@@ -94,7 +95,7 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-semibold">Progrès de l&apos;inscription</h3>
               <span className="text-sm text-gray-600">
-                {completedSteps}/{totalSteps} étapes validées
+                {Math.round(progressPercentage)}% complété
               </span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">

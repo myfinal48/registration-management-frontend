@@ -42,6 +42,20 @@ interface DocumentCardProps {
   onUploadSuccess?: () => void;
 }
 
+// Helper pour extraire le message d'erreur de manière type-safe
+function extractErrorMessage(error: unknown, fallback = "Une erreur est survenue") {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response?: unknown }).response === "object" &&
+    (error as { response?: { data?: { message?: string } } }).response?.data?.message
+  ) {
+    return (error as { response: { data: { message: string } } }).response.data.message;
+  }
+  return fallback;
+}
+
 export function DocumentCard({
   type,
   label,
@@ -80,8 +94,8 @@ export function DocumentCard({
           toast.success("Document téléversé avec succès !");
           if (onUploadSuccess) onUploadSuccess();
         },
-        onError: (error: any) => {
-          toast.error(error?.response?.data?.message || "Erreur lors du téléversement");
+        onError: (error: unknown) => {
+          toast.error(extractErrorMessage(error, "Erreur lors du téléversement"));
         },
       }
     );
@@ -160,8 +174,8 @@ export function DocumentCard({
                   toast.success("Document supprimé avec succès !");
                   if (onUploadSuccess) onUploadSuccess();
                 },
-                onError: (error: any) => {
-                  toast.error(error?.response?.data?.message || "Erreur lors de la suppression");
+                onError: (error: unknown) => {
+                  toast.error(extractErrorMessage(error, "Erreur lors de la suppression"));
                 }
               })}
               disabled={isProcessing}
@@ -181,8 +195,8 @@ export function DocumentCard({
                 a.download = userDoc.fileName;
                 a.click();
                 window.URL.revokeObjectURL(url);
-              } catch (error: any) {
-                toast.error(error?.response?.data?.message || "Erreur lors du téléchargement");
+              } catch (error: unknown) {
+                toast.error(extractErrorMessage(error, "Erreur lors du téléchargement"));
               }
             }}
             disabled={downloadMutation.isPending}

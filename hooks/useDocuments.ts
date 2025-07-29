@@ -2,7 +2,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { documentService } from "@/services/documentService";
 import type { UploadedDocumentDTO, DocumentType } from "@/types";
 import { queryClient } from "@/providers";
-import { DocumentCacheKeys } from "@/lib/const";
+import { DocumentCacheKeys, RegistrationCacheKeys } from "@/lib/const";
 import { toast } from "sonner";
 
 export function useApplicationDocuments(applicationId?: number | null) {
@@ -32,6 +32,7 @@ export function useUploadDocument(applicationId?: number) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
       }
       queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.User });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Document téléversé avec succès.");
     },
     onError: () => {
@@ -48,6 +49,7 @@ export function useDeleteDocument(applicationId?: number) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
       }
       queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.User });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Document supprimé avec succès.");
     },
     onError: () => {
@@ -65,6 +67,7 @@ export function useValidateDocument(applicationId?: number) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
       }
       queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.User });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
       toast.success("Statut du document mis à jour.");
     },
     onError: () => {
