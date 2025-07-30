@@ -45,13 +45,27 @@ const stepStatusConfig = {
   VALIDATED: { label: "Validée", icon: CheckCircle, color: "text-green-600" }
 };
 
-export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
+export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailProps>) {
   const router = useRouter();
   const { data: application, isLoading, error } = useApplicationById(applicationId);
-  const { data: agents } = useUsers();
+  const { getUsers } = useUsers();
+  const agents = getUsers.data;
   
   const [selectedAction, setSelectedAction] = React.useState<string>("");
   const [showActionsDialog, setShowActionsDialog] = React.useState(false);
+
+  // Calculer la progression des étapes
+  const stepsProgress = React.useMemo(() => {
+    if (!application || !application.steps || application.steps.length === 0) {
+      return { completed: 0, total: 0, percentage: 0 };
+    }
+    
+    const completed = application.steps.filter(step => step.status === "VALIDATED").length;
+    const total = application.steps.length;
+    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+    
+    return { completed, total, percentage };
+  }, [application]);
 
   if (isLoading) {
     return (
@@ -64,6 +78,7 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
   if (error || !application) {
     return (
       <EmptyState
+        icon={FileText}
         title="Candidature introuvable"
         description="La candidature demandée n'existe pas ou n'est pas accessible"
       />
@@ -72,19 +87,6 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
 
   const statusInfo = statusConfig[application.applicationStatus as keyof typeof statusConfig];
   const StatusIcon = statusInfo?.icon || FileText;
-
-  // Calculer la progression des étapes
-  const stepsProgress = React.useMemo(() => {
-    if (!application.steps || application.steps.length === 0) {
-      return { completed: 0, total: 0, percentage: 0 };
-    }
-    
-    const completed = application.steps.filter(step => step.status === "VALIDATED").length;
-    const total = application.steps.length;
-    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
-    
-    return { completed, total, percentage };
-  }, [application.steps]);
 
   const handleAction = (action: string) => {
     setSelectedAction(action);
@@ -106,7 +108,7 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
         </Button>
         <div>
           <h1 className="text-3xl font-bold">
-            Candidature #{application.id}
+            Candidature {application.id}
           </h1>
           <p className="text-muted-foreground">
             {application.user.firstName} {application.user.lastName}
@@ -128,18 +130,18 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Candidat</label>
-                  <p className="text-lg font-medium">
+                  <label htmlFor="candidate-name" className="text-sm font-medium text-muted-foreground">Candidat</label>
+                  <p id="candidate-name" className="text-lg font-medium">
                     {application.user.firstName} {application.user.lastName}
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Email</label>
-                  <p>{application.user.email}</p>
+                  <label htmlFor="user-email" className="text-sm font-medium text-muted-foreground">Email</label>
+                  <p id="user-email">{application.user.email}</p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Statut</label>
-                  <div className="flex items-center gap-2">
+                  <label htmlFor="application-status" className="text-sm font-medium text-muted-foreground">Statut</label>
+                  <div className="flex items-center gap-2" id="application-status">
                     <StatusIcon className="h-4 w-4" />
                     <Badge className={statusInfo?.color}>
                       {statusInfo?.label || application.applicationStatus}
@@ -147,8 +149,8 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
                   </div>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Date de soumission</label>
-                  <p>
+                  <label htmlFor="submission-date" className="text-sm font-medium text-muted-foreground">Date de soumission</label>
+                  <p id="submission-date">
                     {application.submissionDate ? (
                       format(new Date(application.submissionDate), "dd MMMM yyyy à HH:mm", { locale: fr })
                     ) : (
@@ -160,18 +162,18 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
 
               {application.session && (
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Session</label>
+                  <label htmlFor="session-badge" className="text-sm font-medium text-muted-foreground">Session</label>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    <Badge variant="outline">{application.session.name}</Badge>
+                    <Badge id="session-badge" variant="outline">{application.session.name}</Badge>
                   </div>
                 </div>
               )}
 
               {application.assignedAgent && (
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Agent assigné</label>
-                  <div className="flex items-center gap-2">
+                  <label htmlFor="assigned-agent" className="text-sm font-medium text-muted-foreground">Agent assigné</label>
+                  <div id="assigned-agent" className="flex items-center gap-2">
                     <UserCheck className="h-4 w-4 text-green-600" />
                     <span>
                       {application.assignedAgent.firstName} {application.assignedAgent.lastName}
@@ -233,7 +235,7 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
               </div>
 
               <div className="space-y-3">
-                {application.steps?.map((step, index) => {
+                {application.steps?.map((step) => {
                   const stepConfig = stepStatusConfig[step.status as keyof typeof stepStatusConfig];
                   const StepIcon = stepConfig?.icon || AlertCircle;
                   
@@ -286,7 +288,7 @@ export function ApplicationDetail({ applicationId }: ApplicationDetailProps) {
                   onClick={() => handleAction("reassign")}
                 >
                   <UserCheck className="mr-2 h-4 w-4" />
-                  Réassigner l'agent
+                  Réassigner l&apos;agent
                 </Button>
               )}
 

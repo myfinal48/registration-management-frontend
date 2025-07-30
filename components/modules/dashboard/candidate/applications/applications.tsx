@@ -136,7 +136,7 @@ export function Applications() {
                   <div>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <FileText className="h-5 w-5 text-blue-600" />
-                      Candidature #{application.id}
+                      Candidature {application.id}
                     </CardTitle>
                     {application.session && (
                       <p className="text-sm text-gray-600 mt-1">

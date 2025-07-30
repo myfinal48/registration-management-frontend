@@ -20,9 +20,6 @@ import {
   useReassignAgent, 
   useRevertApplication, 
   useResetSteps,
-  useApproveApplication,
-  useRejectApplication,
-  useMarkApplicationAsPaid
 } from "@/hooks/useApplication";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { toast } from "sonner";
@@ -35,13 +32,7 @@ interface ApplicationActionsDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function ApplicationActionsDialog({
-  application,
-  actionType,
-  agents,
-  open,
-  onOpenChange
-}: ApplicationActionsDialogProps) {
+export function ApplicationActionsDialog({application, actionType, agents, open, onOpenChange}: Readonly<ApplicationActionsDialogProps>) {
   const [selectedAgentId, setSelectedAgentId] = React.useState<string>("");
   const [reason, setReason] = React.useState<string>("");
 
@@ -98,17 +89,14 @@ export function ApplicationActionsDialog({
           break;
 
         case "approve":
-          // TODO: Implémenter l'approbation
           toast.info("Fonctionnalité d'approbation à implémenter");
           break;
 
         case "reject":
-          // TODO: Implémenter le rejet
           toast.info("Fonctionnalité de rejet à implémenter");
           break;
 
         case "markPaid":
-          // TODO: Implémenter le marquage comme payé
           toast.info("Fonctionnalité de marquage comme payé à implémenter");
           break;
 
@@ -208,7 +196,7 @@ export function ApplicationActionsDialog({
           <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
             <div>
               <Label className="text-sm font-medium">Candidature</Label>
-              <p className="text-sm">#{application.id}</p>
+              <p className="text-sm">{application.id}</p>
             </div>
             <div>
               <Label className="text-sm font-medium">Statut actuel</Label>
@@ -271,7 +259,7 @@ export function ApplicationActionsDialog({
             Annuler
           </Button>
           <Button onClick={handleSubmit} disabled={isLoading}>
-            {isLoading && <LoadingSpinner className="mr-2 h-4 w-4" />}
+            {isLoading && <LoadingSpinner/>}
             Confirmer
           </Button>
         </DialogFooter>

@@ -36,8 +36,8 @@ export function useMyApplicationBySession(sessionId?: number) {
 // Hook pour récupérer toutes les candidatures (optionnellement par status)
 export function useAllApplications(status?: string) {
   return useQuery<CandidateApplication[]>({
-    queryKey: status ? ApplicationCacheKeys.All.concat([status]) : ApplicationCacheKeys.All,
-    queryFn: () => applicationService.getAllApplications(status),
+    queryKey: status && status !== "all" ? ApplicationCacheKeys.All.concat([status]) : ApplicationCacheKeys.All,
+    queryFn: () => applicationService.getAllApplications(status && status !== "all" ? status : undefined),
   });
 }
 

@@ -3,21 +3,22 @@
 import * as React from "react";
 import { useAllApplications, useApplicationStatuses } from "@/hooks/useApplication";
 import { useUsers } from "@/hooks/useUsers";
-import { CandidateApplication } from "@/types/application";
 import { ApplicationsTable } from "./ApplicationsTable";
 import { ApplicationsStats } from "./ApplicationsStats";
 import { ApplicationsFilters } from "./ApplicationsFilters";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { EmptyState } from "@/components/global/empty-state";
+import { FileText } from "lucide-react";
 
 export function Applications() {
-  const [statusFilter, setStatusFilter] = React.useState<string>("");
+  const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [searchFilter, setSearchFilter] = React.useState<string>("");
   
-  const { data: applications, isLoading, error } = useAllApplications(statusFilter || undefined);
+  const { data: applications, isLoading, error } = useAllApplications(statusFilter);
   const { data: statuses, isLoading: isLoadingStatuses } = useApplicationStatuses();
-  const { data: agents } = useUsers();
+  const { getUsers } = useUsers();
+  const agents = getUsers.data;
 
   // Filtrer les applications par recherche
   const filteredApplications = React.useMemo(() => {
@@ -28,9 +29,9 @@ export function Applications() {
     return applications.filter((app) => {
       const searchLower = searchFilter.toLowerCase();
       return (
-        app.user.firstName?.toLowerCase().includes(searchLower) ||
-        app.user.lastName?.toLowerCase().includes(searchLower) ||
-        app.user.email?.toLowerCase().includes(searchLower) ||
+        app.user?.firstName?.toLowerCase().includes(searchLower) ||
+        app.user?.lastName?.toLowerCase().includes(searchLower) ||
+        app.user?.email?.toLowerCase().includes(searchLower) ||
         app.id.toString().includes(searchLower)
       );
     });
@@ -51,6 +52,7 @@ export function Applications() {
       <Card>
         <CardContent className="p-6">
           <EmptyState
+            icon={FileText}
             title="Erreur de chargement"
             description="Impossible de charger les candidatures"
           />
@@ -98,6 +100,7 @@ export function Applications() {
             </div>
           ) : filteredApplications.length === 0 ? (
             <EmptyState
+              icon={FileText}
               title="Aucune candidature trouvée"
               description="Aucune candidature ne correspond aux critères de recherche"
             />

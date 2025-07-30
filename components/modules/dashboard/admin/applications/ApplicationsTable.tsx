@@ -49,7 +49,7 @@ const statusConfig = {
   PAID: { label: "Payée", variant: "default" as const, color: "bg-emerald-100 text-emerald-800" }
 };
 
-export function ApplicationsTable({ applications, agents }: ApplicationsTableProps) {
+export function ApplicationsTable({ applications, agents }: Readonly<ApplicationsTableProps>) {
   const router = useRouter();
   const [selectedApplication, setSelectedApplication] = React.useState<CandidateApplication | null>(null);
   const [actionType, setActionType] = React.useState<string>("");
@@ -63,7 +63,12 @@ export function ApplicationsTable({ applications, agents }: ApplicationsTablePro
     setActionType(action);
   };
 
-  const getStepProgress = (steps: any[]) => {
+  interface Step {
+    status: string;
+    // add other properties if needed
+  }
+
+  const getStepProgress = (steps: Step[]) => {
     if (!steps || steps.length === 0) return { completed: 0, total: 0, percentage: 0 };
     
     const completed = steps.filter(step => step.status === "VALIDATED").length;
@@ -98,16 +103,18 @@ export function ApplicationsTable({ applications, agents }: ApplicationsTablePro
               return (
                 <TableRow key={application.id}>
                   <TableCell className="font-medium">
-                    #{application.id}
+                    {application.id}
                   </TableCell>
                   
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="font-medium">
-                        {application.user?.firstName || 'N/A'} {application.user?.lastName || ''}
+                        {application.user
+                          ? `${application.user.firstName ?? ''} ${application.user.lastName ?? ''}`.trim() || 'N/A'
+                          : 'N/A'}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        {application.user?.email || 'N/A'}
+                        {application.user?.email ?? 'N/A'}
                       </span>
                     </div>
                   </TableCell>
@@ -143,7 +150,7 @@ export function ApplicationsTable({ applications, agents }: ApplicationsTablePro
                       <div className="flex items-center gap-2">
                         <UserCheck className="h-4 w-4 text-green-600" />
                         <span className="text-sm">
-                          {application.assignedAgent.firstName} {application.assignedAgent.lastName}
+                          {`${application.assignedAgent.firstName ?? ''} ${application.assignedAgent.lastName ?? ''}`.trim() || 'N/A'}
                         </span>
                       </div>
                     ) : (
@@ -154,7 +161,7 @@ export function ApplicationsTable({ applications, agents }: ApplicationsTablePro
                   <TableCell>
                     {application.session ? (
                       <Badge variant="outline">
-                        {application.session.name}
+                        {application.session.name ?? 'N/A'}
                       </Badge>
                     ) : (
                       <span className="text-sm text-muted-foreground">-</span>
@@ -173,19 +180,19 @@ export function ApplicationsTable({ applications, agents }: ApplicationsTablePro
                   
                   <TableCell>
                     <div className="flex flex-col gap-1">
-                      {application.primaryMajor && (
+                      {application.primaryMajor &&
                         <Badge variant="default" className="text-xs">
-                          1. {application.primaryMajor.name}
+                          1. {application.primaryMajor.name ?? 'N/A'}
                         </Badge>
-                      )}
-                      {application.secondaryMajor && (
+                      }
+                      {application.secondaryMajor &&
                         <Badge variant="secondary" className="text-xs">
-                          2. {application.secondaryMajor.name}
+                          2. {application.secondaryMajor.name ?? 'N/A'}
                         </Badge>
-                      )}
-                      {!application.primaryMajor && !application.secondaryMajor && (
+                      }
+                      {!application.primaryMajor && !application.secondaryMajor &&
                         <span className="text-sm text-muted-foreground">Non sélectionnées</span>
-                      )}
+                      }
                     </div>
                   </TableCell>
                   

@@ -28,9 +28,7 @@ export function ApplicationsFilters({
   onStatusFilterChange,
   searchFilter,
   onSearchFilterChange,
-  statuses,
-  isLoadingStatuses
-}: ApplicationsFiltersProps) {
+}: Readonly<ApplicationsFiltersProps>) {
   const hasActiveFilters = (statusFilter && statusFilter !== "all") || searchFilter;
 
   const clearFilters = () => {
@@ -59,12 +57,12 @@ export function ApplicationsFilters({
             <SelectValue placeholder="Filtrer par statut" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tous les statuts</SelectItem>
-            {!isLoadingStatuses && statuses.map((status) => (
-              <SelectItem key={status} value={status}>
-                {statusLabels[status] || status}
-              </SelectItem>
-            ))}
+            <SelectItem value="all">Tous les candidats</SelectItem>
+            <SelectItem value="IN_PROGRESS">En cours</SelectItem>
+            <SelectItem value="SUBMITTED">Soumises</SelectItem>
+            <SelectItem value="APPROVED">Approuvées</SelectItem>
+            <SelectItem value="REJECTED">Rejetées</SelectItem>
+            <SelectItem value="PAID">Payées</SelectItem>
           </SelectContent>
         </Select>
       </div>

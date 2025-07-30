@@ -8,7 +8,7 @@ import { useRegistrationStep } from "@/hooks/useRegistration";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
-import { useActiveMajors } from "@/hooks/useMajors";
+import { useMajors } from "@/hooks/useMajors";
 import { useSubmitApplication, useMyApplicationBySession } from "@/hooks/useApplication";
 import type { Step1Data, Step2Data, Step3Data } from "@/types/registration";
 
@@ -25,7 +25,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   const { data: step2Data } = useRegistrationStep(2);
   const { data: step3Data } = useRegistrationStep(3);
   const { data: documents = [] } = useApplicationDocuments(applicationId);
-  const { data: majors = [] } = useActiveMajors();
+  const { data: majors = [] } = useMajors();
   const { data: applicationData, isLoading: isApplicationLoading } = useMyApplicationBySession(sessionId);
 
   const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>(undefined);
