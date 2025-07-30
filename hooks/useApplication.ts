@@ -195,3 +195,45 @@ export function useDeleteApplication() {
     },
   });
 }
+
+// Hook pour approuver une candidature
+export function useApproveApplication() {
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason?: string }) => applicationService.approveApplication(id, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      toast.success("Candidature approuvée avec succès");
+    },
+    onError: (err: AxiosError<{ message?: string }>) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de l'approbation de la candidature");
+    },
+  });
+}
+
+// Hook pour rejeter une candidature
+export function useRejectApplication() {
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) => applicationService.rejectApplication(id, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      toast.success("Candidature rejetée");
+    },
+    onError: (err: AxiosError<{ message?: string }>) => {
+      toast.error(err?.response?.data?.message || "Erreur lors du rejet de la candidature");
+    },
+  });
+}
+
+// Hook pour marquer une candidature comme payée
+export function useMarkApplicationAsPaid() {
+  return useMutation({
+    mutationFn: (id: number) => applicationService.markApplicationAsPaid(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      toast.success("Candidature marquée comme payée");
+    },
+    onError: (err: AxiosError<{ message?: string }>) => {
+      toast.error(err?.response?.data?.message || "Erreur lors du marquage comme payée");
+    },
+  });
+}

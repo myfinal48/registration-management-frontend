@@ -86,5 +86,17 @@ export const applicationService = {
   async isReadyForSubmission(userId: number): Promise<{ isReady: boolean }> {
     const { data } = await apiClient.get<{ isReady: boolean }>(`${BASE_URL}/is-ready-for-submission/${userId}`);
     return data;
+  },
+  async approveApplication(id: number, reason?: string): Promise<string> {
+    const { data } = await apiClient.patch<string>(`${BASE_URL}/${id}/approve`, { reason });
+    return data;
+  },
+  async rejectApplication(id: number, reason: string): Promise<string> {
+    const { data } = await apiClient.patch<string>(`${BASE_URL}/${id}/reject`, { reason });
+    return data;
+  },
+  async markApplicationAsPaid(id: number): Promise<string> {
+    const { data } = await apiClient.patch<string>(`${BASE_URL}/${id}/mark-paid`);
+    return data;
   }
 }
