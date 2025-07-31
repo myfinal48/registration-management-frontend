@@ -107,10 +107,12 @@ export function Applications() {
     // add other properties if needed
   }
 
-  const calculateProgress = (steps: ApplicationStep[]) => {
-    if (!steps || steps.length === 0) return 0;
-    const validatedSteps = steps.filter(step => step.status === 'VALIDATED').length;
-    return Math.round((validatedSteps / steps.length) * 100);
+  const calculateProgress = (steps: ApplicationStep[] = []): number => {
+    if (!steps || steps.length === 0) {
+      return 0;
+    }
+    const completedSteps = steps.filter((step) => step.status === 'COMPLETED').length;
+    return (completedSteps / steps.length) * 100;
   };
 
   return (
@@ -127,7 +129,7 @@ export function Applications() {
 
       <div className="grid gap-6">
         {applications.map((application) => {
-          const progress = calculateProgress(application.steps);
+          const progress = calculateProgress(application.steps || []);
           
           return (
             <Card key={application.id} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500">

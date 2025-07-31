@@ -1,5 +1,4 @@
-import type { User, Session } from "./index";
-import type { Appeal } from "./appeal";
+import type { User , Session } from "./index";
 
 export type Step1DTO = {
   lastName: string;
@@ -27,13 +26,15 @@ export type Step3DTO = {
   diplomaCountry: string;
 };
 
+export type StepData = Step1DTO | Step2DTO | Step3DTO;
+
 export type StepRegistrationDTO = {
   id: number;
   stepNumber: number;
   status: string;
   lastModifiedDate: string;
   version: number;
-  dataObject: Record<string, any>;
+    dataObject: Partial<StepData>;
   applicationId: number;
 };
 
@@ -62,19 +63,8 @@ export type ApplicationSubmissionResponseDTO = {
   message: string;
 };
 
-export type StepStatusDTO = {
-  stepNumber: number;
-  status: string;
-  lastModifiedDate: string;
-};
 
-export type Major = {
-  id: number;
-  name: string;
-  code: string;
-  description: string;
-  active: boolean;
-};
+
 
 export type MajorDTO = {
   id: number;
@@ -94,18 +84,7 @@ export type SubmissionStatusDTO = {
   message: string;
 };
 
-export type CandidateApplication = {
-  id: number;
-  user: User;
-  applicationStatus: string;
-  submissionDate: string;
-  steps: StepStatusDTO[];
-  primaryMajor?: Major;
-  secondaryMajor?: Major;
-  appeals?: Appeal[];
-  session?: Session;
-  assignedAgent?: User;
-};
+
 
 export type CreateApplicationRequestDTO = {
   sessionId: number;
@@ -115,3 +94,63 @@ export type CreateApplicationRequestDTO = {
 export type MajorStatusUpdateDTO = {
   isActive: boolean;
 };
+
+export interface User {
+  id: number
+  firstName: string
+  lastName: string
+  email: string
+  role: string
+}
+
+export interface Session {
+  id: number
+  name: string
+  startDate: string
+  endDate: string
+  active: boolean
+}
+
+export interface Major {
+  id: number
+  name: string
+  code: string
+  description: string
+  active: boolean
+}
+
+export interface StepStatusDTO {
+  stepNumber: number
+  status: "VALIDATED" | "IN_PROGRESS" | "NOT_STARTED"
+  lastModifiedDate: string
+}
+
+export interface Application {
+  id: number
+  userId: number
+  assignedAgentId?: number | null
+  sessionId: number
+  applicationStatus: "IN_PROGRESS" | "SUBMITTED" | "APPROVED" | "REJECTED" | "PAID"
+  submissionDate?: string | null
+  primaryMajorId?: number | null
+  secondaryMajorId?: number | null
+  stepIds: number[]
+  appealIds: number[]
+  // Optional nested objects for populated relations
+  user?: User
+  assignedAgent?: User
+  session?: Session
+  primaryMajor?: Major
+  secondaryMajor?: Major
+  steps?: StepStatusDTO[]
+}
+
+export interface ApiError {
+  timestamp: string
+  status: number
+  error: string
+  message: string
+  path: string
+  errorCode: string
+  validationErrors?: Record<string, string> | null
+}

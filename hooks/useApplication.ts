@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, CandidateApplication, CreateApplicationRequestDTO } from "@/types";
+import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO } from "@/types";
 import { applicationService } from "@/services/applicationService";
 import { ApplicationCacheKeys, RegistrationCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
@@ -9,7 +9,7 @@ import type { AxiosError } from "axios";
 
 // Toujours retourner la liste la plus fraîche des candidatures
 export function useMyApplications() {
-  return useQuery<CandidateApplication[]>({
+  return useQuery<Application[]>({
     queryKey: ["my-applications"],
     queryFn: applicationService.getMyApplications,
     staleTime: 0, // Jamais de cache, toujours frais
@@ -18,7 +18,7 @@ export function useMyApplications() {
 }
 
 export function useMyApplicationById(id: number) {
-  return useQuery<CandidateApplication>({
+  return useQuery<Application>({
     queryKey: ["my-application", id],
     queryFn: () => applicationService.getMyApplicationById(id),
     enabled: !!id,
@@ -26,7 +26,7 @@ export function useMyApplicationById(id: number) {
 }
 
 export function useMyApplicationBySession(sessionId?: number) {
-  return useQuery<CandidateApplication | null>({
+  return useQuery<Application | null>({
     queryKey: ["my-application-session", sessionId],
     queryFn: () => applicationService.getMyApplicationBySession(sessionId!),
     enabled: !!sessionId,
@@ -35,15 +35,20 @@ export function useMyApplicationBySession(sessionId?: number) {
 
 // Hook pour récupérer toutes les candidatures (optionnellement par status)
 export function useAllApplications(status?: string) {
-  return useQuery<CandidateApplication[]>({
+  console.log('useAllApplications called with status:', status);
+  return useQuery<Application[]>({
     queryKey: status && status !== "all" ? ApplicationCacheKeys.All.concat([status]) : ApplicationCacheKeys.All,
-    queryFn: () => applicationService.getAllApplications(status && status !== "all" ? status : undefined),
+    queryFn: () => {
+      const statusParam = status && status !== "all" ? status : undefined;
+      console.log('Calling applicationService.getAllApplications with:', statusParam);
+      return applicationService.getAllApplications(statusParam);
+    },
   });
 }
 
 // Hook pour récupérer une candidature par ID
 export function useApplicationById(id: number) {
-  return useQuery<CandidateApplication>({
+  return useQuery<Application>({
     queryKey: ApplicationCacheKeys.ById(id),
     queryFn: () => applicationService.getApplicationById(id),
     enabled: !!id,
@@ -60,7 +65,7 @@ export function useApplicationStatuses() {
 
 // Hook pour récupérer les candidatures assignées
 export function useAssignedApplications() {
-  return useQuery<CandidateApplication[]>({
+  return useQuery<Application[]>({
     queryKey: ApplicationCacheKeys.Assigned,
     queryFn: applicationService.getAssignedApplications,
   });

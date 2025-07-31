@@ -47,18 +47,6 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.ADMIN],
   },
   {
-    title: "Détail Candidature",
-    href: "/dashboard/application-detail",
-    icon: Calendar,
-    roles: [UserRoles.ADMIN],
-  },
-   {
-    title: "Gestion des Agents",
-    href: "/dashboard/agents",
-    icon: Calendar,
-    roles: [UserRoles.ADMIN],
-  },
-  {
     title: "Paiements",
     href: "/dashboard/payments",
     icon: Receipt,

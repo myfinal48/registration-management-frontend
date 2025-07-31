@@ -50,7 +50,7 @@ const statusConfig = {
   }
 };
 
-export function ApplicationsStats({ stats, isLoading }: ApplicationsStatsProps) {
+export function ApplicationsStats({ stats, isLoading }: Readonly<ApplicationsStatsProps>) {
   const totalApplications = Object.values(stats).reduce((sum, count) => sum + count, 0);
 
   if (isLoading) {
