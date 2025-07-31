@@ -3,6 +3,8 @@
 import * as React from "react"
 import {
   type ColumnDef,
+  type Column,
+  type Row,
   type ColumnFiltersState,
   type SortingState,
   type VisibilityState,
@@ -13,7 +15,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table"
-import { ArrowUpDown, ChevronDown, MoreHorizontal, Eye } from "lucide-react"
+import { ArrowUpDown, ChevronDown, MoreHorizontal, Eye, FileText, Clock, CheckCircle, XCircle } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -34,11 +36,24 @@ import { Progress } from "@/components/ui/progress"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { Application } from "@/types/application"
-import type { User } from "@/types"
-import { calculateProgressPercentage, formatDate, getStatusColor } from "@/lib/utils"
+import type { User, Major, Session } from "@/types"
+import { calculateProgressPercentage, formatDate } from "@/lib/utils"
+
+
+const applicationStatusConfig: { [key: string]: { label: string; icon: React.ElementType; color: string } } = {
+  SUBMITTED: { label: "Soumise", icon: FileText, color: "bg-blue-100 text-blue-800" },
+  IN_PROGRESS: { label: "En cours", icon: Clock, color: "bg-yellow-100 text-yellow-800" },
+  APPROVED: { label: "Approuvée", icon: CheckCircle, color: "bg-green-100 text-green-800" },
+  REJECTED: { label: "Rejetée", icon: XCircle, color: "bg-red-100 text-red-800" },
+  PAID: { label: "Payée", icon: CheckCircle, color: "bg-emerald-100 text-emerald-800" },
+}
+
 
 interface GetColumnsProps {
   agents: User[]
+  users: User[]
+  majors: Major[]
+  sessions: Session[]
   onViewApplication: (application: Application) => void
   onStatusChange: (applicationId: number, newStatus: string) => void
   onAgentAssignment: (applicationId: number, agentId: number) => void
@@ -47,8 +62,57 @@ interface GetColumnsProps {
   onDeleteApplication: (applicationId: number) => void
 }
 
+const UserCell = ({ userId, users }: { userId: number | null | undefined; users: User[] }) => {
+  if (!userId) {
+    return <div>Non assigné</div>
+  }
+  const user = users.find((u) => u.id === userId)
+
+  return (
+    <div>
+      <div className="font-medium">
+        {user ? `${user.firstName} ${user.lastName}` : `User ID: ${userId}`}
+      </div>
+      <div className="text-sm text-muted-foreground">{user?.email}</div>
+    </div>
+  )
+}
+
+const MajorCell = ({ majorId, majors }: { majorId: number | null | undefined; majors: Major[] }) => {
+  if (!majorId) {
+    return <div>Non assigné</div>
+  }
+  const major = majors.find((m) => m.id === majorId)
+
+  return (
+    <div>
+      <div className="font-medium">
+        {major ? `${major.name}` : `Major ID: ${majorId}`}
+      </div>
+    </div>
+  )
+}
+
+const SessionCell = ({ sessionId, sessions }: { sessionId: number | null | undefined; sessions: Session[] }) => {
+  if (!sessionId) {
+    return <div>Non assigné</div>
+  }
+  const session = sessions.find((s) => s.id === sessionId)
+
+  return (
+    <div>
+      <div className="font-medium">
+        {session ? `${session.name}` : `Session ID: ${sessionId}`}
+      </div>
+    </div>
+  )
+}
+
 const getColumns = ({
   agents,
+  users,
+  majors,
+  sessions,
   onViewApplication,
   onStatusChange,
   onAgentAssignment,
@@ -58,14 +122,14 @@ const getColumns = ({
 }: GetColumnsProps): ColumnDef<Application>[] => [
   {
     id: "select",
-    header: ({ table }) => (
+    header: ({ table }: { table: ReturnType<typeof useReactTable<Application>> }) => (
       <Checkbox
         checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
         aria-label="Select all"
       />
     ),
-    cell: ({ row }) => (
+    cell: ({ row }: { row: Row<Application> }) => (
       <Checkbox
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
@@ -77,36 +141,26 @@ const getColumns = ({
   },
   {
     accessorKey: "id",
-    header: ({ column }) => (
+    header: ({ column }: { column: Column<Application> }) => (
       <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
         ID
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => <div className="font-medium">{row.getValue("id")}</div>,
+    cell: ({ row }: { row: Row<Application> }) => <div className="font-medium">{row.getValue("id")}</div>,
   },
   {
     accessorKey: "user",
-    header: ({ column }) => (
+    header: ({ column }: { column: Column<Application> }) => (
       <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
         Candidat
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => {
-      const user = row.original.user
-      return (
-        <div>
-          <div className="font-medium">
-            {user ? `${user.firstName} ${user.lastName}` : `User ID: ${row.original.userId}`}
-          </div>
-          <div className="text-sm text-muted-foreground">{user?.email}</div>
-        </div>
-      )
-    },
-    sortingFn: (rowA, rowB) => {
-      const userA = rowA.original.user
-      const userB = rowB.original.user
+    cell: ({ row }: { row: Row<Application> }) => <UserCell userId={row.original.userId} users={users} />,
+    sortingFn: (rowA: Row<Application>, rowB: Row<Application>) => {
+      const userA = users.find((u) => u.id === rowA.original.userId)
+      const userB = users.find((u) => u.id === rowB.original.userId)
       const nameA = userA ? `${userA.firstName} ${userA.lastName}` : ""
       const nameB = userB ? `${userB.firstName} ${userB.lastName}` : ""
       return nameA.localeCompare(nameB)
@@ -114,70 +168,80 @@ const getColumns = ({
   },
   {
     accessorKey: "applicationStatus",
-    header: ({ column }) => (
+    header: ({ column }: { column: Column<Application> }) => (
       <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
         Statut
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => {
+    cell: ({ row }: { row: Row<Application> }) => {
       const status: string = row.getValue("applicationStatus")
-      return <Badge className={getStatusColor(status)}>{status}</Badge>
+      const statusConfig = applicationStatusConfig[status]
+
+      if (!statusConfig) {
+        return <Badge>{status}</Badge>
+      }
+
+      return <Badge className={statusConfig.color}>{statusConfig.label}</Badge>
     },
   },
   {
     accessorKey: "assignedAgent",
-    header: ({ column }) => (
+    header: ({ column }: { column: Column<Application> }) => (
       <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
         Agent
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => {
-      const agent = row.original.assignedAgent
-      return <div>{agent ? `${agent.firstName} ${agent.lastName}` : "Non assigné"}</div>
-    },
-    sortingFn: (rowA, rowB) => {
-      const agentA = rowA.original.assignedAgent
-      const agentB = rowB.original.assignedAgent
-      const nameA = agentA ? `${agentA.firstName} ${agentA.lastName}` : ""
-      const nameB = agentB ? `${agentB.firstName} ${agentB.lastName}` : ""
+    cell: ({ row }: { row: Row<Application> }) => <UserCell userId={row.original.assignedAgentId} users={users} />,
+    sortingFn: (rowA: Row<Application>, rowB: Row<Application>) => {
+      const userA = users.find((u) => u.id === rowA.original.assignedAgentId)
+      const userB = users.find((u) => u.id === rowB.original.assignedAgentId)
+      const nameA = userA ? `${userA.firstName} ${userA.lastName}` : ""
+      const nameB = userB ? `${userB.firstName} ${userB.lastName}` : ""
       return nameA.localeCompare(nameB)
     },
   },
   {
     accessorKey: "session",
     header: "Session",
-    cell: ({ row }) => {
-      const session = row.original.session
-      return <div>{session?.name || `Session ID: ${row.original.sessionId}`}</div>
-    },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
+    cell: ({ row }: { row: Row<Application> }) => <SessionCell sessionId={row.original.sessionId} sessions={sessions} />,
+    filterFn: (row: Row<Application>, id: string, value: number[]) => {
+      const sessionId = row.original.sessionId;
+      return sessionId ? value.includes(sessionId) : false;
     },
   },
   {
-    accessorKey: "primaryMajor",
-    header: "Filière principale",
-    cell: ({ row }) => {
-      const major = row.original.primaryMajor
-      return <div>{major?.name || "Non sélectionnée"}</div>
+    accessorKey: "primaryMajorId",
+    header: ({ column }: { column: Column<Application> }) => (
+      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
+        Filière principale
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    ),
+    cell: ({ row }: { row: Row<Application> }) => <MajorCell majorId={row.original.primaryMajorId} majors={majors} />,
+    sortingFn: (rowA: Row<Application>, rowB: Row<Application>) => {
+      const majorA = majors.find((m) => m.id === rowA.original.primaryMajorId)
+      const majorB = majors.find((m) => m.id === rowB.original.primaryMajorId)
+      const nameA = majorA ? majorA.name : ""
+      const nameB = majorB ? majorB.name : ""
+      return nameA.localeCompare(nameB)
     },
   },
   {
     accessorKey: "submissionDate",
-    header: ({ column }) => (
+    header: ({ column }: { column: Column<Application> }) => (
       <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
         Date soumission
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => <div>{formatDate(row.getValue("submissionDate"))}</div>,
+    cell: ({ row }: { row: Row<Application> }) => <div>{formatDate(row.getValue("submissionDate"))}</div>,
   },
   {
     id: "progress",
     header: "Progression",
-    cell: ({ row }) => {
+    cell: ({ row }: { row: Row<Application> }) => {
       const progress = calculateProgressPercentage(row.original.steps)
       return (
         <div className="flex items-center gap-2">
@@ -190,7 +254,7 @@ const getColumns = ({
   {
     id: "actions",
     enableHiding: false,
-    cell: ({ row }) => {
+    cell: ({ row }: { row: Row<Application> }) => {
       const application = row.original
 
       return (
@@ -264,45 +328,56 @@ const getColumns = ({
   },
 ]
 
-interface ApplicationsDataTableProps {
-  data: Application[]
-  agents: User[]
-  onViewApplication: (application: Application) => void
-  onStatusChange: (applicationId: number, newStatus: string) => void
-  onAgentAssignment: (applicationId: number, agentId: number) => void
-  onResetSteps: (userId: number) => void
-  onRevertApplication: (userId: number) => void
-  onDeleteApplication: (applicationId: number) => void
+interface ApplicationsDataTableProps<TData, TValue> {
+  data: TData[];
+  columns: ColumnDef<TData, TValue>[];
+  agents: User[];
+  users: User[];
+  majors: Major[];
+  isLoading: boolean;
+  onViewApplication: (application: Application) => void;
+  onStatusChange: (applicationId: number, newStatus: string) => void;
+  onAgentAssignment: (applicationId: number, agentId: number) => void;
+  onResetSteps: (userId: number) => void;
+  onRevertApplication: (userId: number) => void;
+  onDeleteApplication: (applicationId: number) => void;
 }
 
-export function ApplicationsDataTable({
+export function ApplicationsDataTable<TData extends Application, TValue>({
   data,
   agents,
+  users,
+  majors,
+  isLoading,
   onViewApplication,
   onStatusChange,
   onAgentAssignment,
   onResetSteps,
   onRevertApplication,
   onDeleteApplication,
-}: Readonly<ApplicationsDataTableProps>) {
-  const [sorting, setSorting] = React.useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
-  const [rowSelection, setRowSelection] = React.useState({})
+  sessions,
+}: Omit<ApplicationsDataTableProps<TData, TValue>, "columns"> & { sessions: Session[] }) {
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = React.useState({});
 
   const columns = React.useMemo(
     () =>
       getColumns({
         agents,
+        users,
+        majors,
         onViewApplication,
         onStatusChange,
         onAgentAssignment,
         onResetSteps,
         onRevertApplication,
         onDeleteApplication,
+        sessions,
       }),
-    [agents, onViewApplication, onStatusChange, onAgentAssignment, onResetSteps, onRevertApplication, onDeleteApplication]
-  )
+    [agents, users, majors, sessions, onViewApplication, onStatusChange, onAgentAssignment, onResetSteps, onRevertApplication, onDeleteApplication]
+  );
 
   const table = useReactTable({
     data,
@@ -321,13 +396,30 @@ export function ApplicationsDataTable({
       columnVisibility,
       rowSelection,
     },
-  })
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>📋 Liste des candidatures</CardTitle>
+          <CardDescription>Chargement des données...</CardDescription>
+        </CardHeader>
+        <CardContent className="flex items-center justify-center p-8">
+          <div className="flex items-center gap-2">
+            <Clock className="h-5 w-5 animate-spin" />
+            <span>Chargement...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>📋 Liste des candidatures</CardTitle>
-        <CardDescription>{data.length} candidature(s) trouvée(s)</CardDescription>
+        <CardDescription>{table.getRowModel().rows?.length} candidature(s) trouvée(s)</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="w-full">

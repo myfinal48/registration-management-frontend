@@ -22,6 +22,7 @@ export const applicationService = {
     if (status && status !== 'all') params.status = status;
     if (search) params.search = search;
     if (sort) params.sort = sort;
+    params.full = "true"; // Toujours demander les détails complets
     
     console.log('Calling API with params:', params);
     const { data } = await apiClient.get<Application[]>(BASE_URL, { params });

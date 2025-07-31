@@ -35,8 +35,11 @@ import {
   useDeleteApplication,
   useReassignAgent,
 } from "@/hooks/useApplication"
+import { useUsers } from "@/hooks/useUsers"
 import { calculateProgressPercentage, formatDate, getStatusColor, getStepStatusColor, getStepStatus } from "@/lib/utils"
 import { useAgents } from "@/hooks/useStaff"
+import { useMajors } from "@/hooks/useMajors"
+import { useSessions } from "@/hooks/useSessions"
 
 export function AdminDashboard() {
   const [selectedStatus, setSelectedStatus] = useState("all")
@@ -45,8 +48,16 @@ export function AdminDashboard() {
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null)
 
   // React Query hooks
-  const { data: applications = [], isLoading, refetch, error } = useAllApplications(selectedStatus)
-  const { data: agents = [] } = useAgents()
+    const { data: applications = [], isLoading: applicationsIsLoading, refetch, error } = useAllApplications(selectedStatus);
+  const { data: agents = [], isLoading: agentsIsLoading } = useAgents();
+  const { data: majors = [], isLoading: majorsIsLoading } = useMajors();
+  const { getUsers } = useUsers();
+  const { data: usersData, isLoading: usersIsLoading } = getUsers;
+  const users = usersData ?? [];
+  const { getSessions } = useSessions();
+  const { data: sessions = [], isLoading: sessionsIsLoading } = getSessions;
+
+  const isLoading = applicationsIsLoading || usersIsLoading || agentsIsLoading || majorsIsLoading || sessionsIsLoading;
 
   // Debug: Log the applications data
   console.log('Applications data:', applications)
@@ -297,8 +308,12 @@ export function AdminDashboard() {
 
         {/* Applications Data Table */}
         <ApplicationsDataTable
+          users={users}
+          isLoading={isLoading}
           data={filteredApplications}
           agents={agents}
+          majors={majors}
+          sessions={sessions}
           onViewApplication={setSelectedApplication}
           onStatusChange={handleStatusChange}
           onAgentAssignment={handleAgentAssignment}
