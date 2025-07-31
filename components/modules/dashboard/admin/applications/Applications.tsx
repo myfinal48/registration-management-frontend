@@ -341,7 +341,7 @@ export function AdminDashboard() {
                       onValueChange={(value) => handleAgentAssignment(selectedApplication.id, Number.parseInt(value))}
                     >
                       <SelectTrigger className="mt-1" aria-labelledby="agent-label">
-                        <SelectValue placeholder="Sélectionner un agent" />
+                        <SelectValue placeholder="Non assigné" />
                       </SelectTrigger>
                       <SelectContent>
                         {agents.map((agent) => (
@@ -354,7 +354,11 @@ export function AdminDashboard() {
                   </div>
                   <div>
                     <p className="text-sm font-medium">Session</p>
-                    <div className="mt-1">{selectedApplication.session?.name}</div>
+                    <div className="mt-1">{selectedApplication.session?.name || "Non spécifiée"}</div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">User ID</p>
+                    <div className="mt-1">{selectedApplication.userId}</div>
                   </div>
                 </div>
 

@@ -100,7 +100,7 @@ const getColumns = ({
           <div className="font-medium">
             {user ? `${user.firstName} ${user.lastName}` : `User ID: ${row.original.userId}`}
           </div>
-          <div className="text-sm text-muted-foreground">{user?.email || "N/A"}</div>
+          <div className="text-sm text-muted-foreground">{user?.email}</div>
         </div>
       )
     },
@@ -151,6 +151,9 @@ const getColumns = ({
     cell: ({ row }) => {
       const session = row.original.session
       return <div>{session?.name || `Session ID: ${row.original.sessionId}`}</div>
+    },
+    filterFn: (row, id, value) => {
+      return value.includes(row.getValue(id))
     },
   },
   {
