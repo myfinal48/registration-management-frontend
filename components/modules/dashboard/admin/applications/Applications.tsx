@@ -4,7 +4,6 @@ import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Progress } from "@/components/ui/progress"
@@ -16,8 +15,6 @@ import {
   XCircle,
   Clock,
   DollarSign,
-  Search,
-  Filter,
   RotateCcw,
   RefreshCw,
   Trash2,
@@ -30,10 +27,10 @@ import {
   useRejectApplication,
   useMarkApplicationAsPaid,
   useAssignAgent,
+  useReassignAgent,
   useRevertApplication,
   useResetSteps,
   useDeleteApplication,
-  useReassignAgent,
 } from "@/hooks/useApplication"
 import { useUsers } from "@/hooks/useUsers"
 import { calculateProgressPercentage, formatDate, getStatusColor, getStepStatusColor, getStepStatus } from "@/lib/utils"
@@ -42,13 +39,10 @@ import { useMajors } from "@/hooks/useMajors"
 import { useSessions } from "@/hooks/useSessions"
 
 export function AdminDashboard() {
-  const [selectedStatus, setSelectedStatus] = useState("all")
-  const [selectedAgent, setSelectedAgent] = useState("ALL")
-  const [searchTerm, setSearchTerm] = useState("")
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null)
 
   // React Query hooks
-    const { data: applications = [], isLoading: applicationsIsLoading, refetch, error } = useAllApplications(selectedStatus);
+  const { data: applications = [], isLoading: applicationsIsLoading, refetch } = useAllApplications("all");
   const { data: agents = [], isLoading: agentsIsLoading } = useAgents();
   const { data: majors = [], isLoading: majorsIsLoading } = useMajors();
   const { getUsers } = useUsers();
@@ -58,12 +52,6 @@ export function AdminDashboard() {
   const { data: sessions = [], isLoading: sessionsIsLoading } = getSessions;
 
   const isLoading = applicationsIsLoading || usersIsLoading || agentsIsLoading || majorsIsLoading || sessionsIsLoading;
-
-  // Debug: Log the applications data
-  console.log('Applications data:', applications)
-  console.log('Applications length:', applications.length)
-  console.log('Is loading:', isLoading)
-  console.log('Error:', error)
   const approveApplicationMutation = useApproveApplication()
   const rejectApplicationMutation = useRejectApplication()
   const markAsPaidMutation = useMarkApplicationAsPaid()
@@ -84,15 +72,8 @@ export function AdminDashboard() {
   }
 
   // Filter applications
-  const filteredApplications = applications.filter((app) => {
-    const matchesAgent = selectedAgent === "ALL" || app.assignedAgentId?.toString() === selectedAgent
-    const matchesSearch = searchTerm === "" || (
-      app.user?.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.user?.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.user?.email?.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    console.log(`Filtering app ${app.id}: matchesAgent=${matchesAgent}, matchesSearch=${matchesSearch}`);
-    return matchesAgent && matchesSearch
+  const filteredApplications = applications.filter(() => {
+    return true
   })
   
   console.log('Filtered applications:', filteredApplications)
@@ -195,8 +176,7 @@ export function AdminDashboard() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">📊 Dashboard Admin</h1>
-            <p className="text-gray-600">Gestion des candidatures</p>
+            <h1 className="text-3xl font-bold text-gray-900">📊 Gestion des candidatures</h1>
           </div>
           <Button onClick={() => refetch()} disabled={isLoading}>
             {isLoading ? "Chargement..." : "Actualiser"}
@@ -255,56 +235,6 @@ export function AdminDashboard() {
             </CardContent>
           </Card>
         </div>
-
-        {/* Filters */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Filter className="h-5 w-5" />🔍 Filtres
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-4">
-              <div className="flex items-center gap-2">
-                <Search className="h-4 w-4" />
-                <Input
-                  placeholder="Rechercher candidat..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-64"
-                />
-              </div>
-
-              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Filtrer par statut" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tous les statuts</SelectItem>
-                  <SelectItem value="SUBMITTED">SUBMITTED</SelectItem>
-                  <SelectItem value="IN_PROGRESS">IN_PROGRESS</SelectItem>
-                  <SelectItem value="APPROVED">APPROVED</SelectItem>
-                  <SelectItem value="REJECTED">REJECTED</SelectItem>
-                  <SelectItem value="PAID">PAID</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={selectedAgent} onValueChange={setSelectedAgent}>
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Filtrer par agent" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Tous les agents</SelectItem>
-                  {agents.map((agent) => (
-                    <SelectItem key={agent.id} value={agent.id.toString()}>
-                      {agent.firstName} {agent.lastName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Applications Data Table */}
         <ApplicationsDataTable

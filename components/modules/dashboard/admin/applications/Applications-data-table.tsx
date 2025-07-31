@@ -1,6 +1,5 @@
 "use client"
 
-import * as React from "react"
 import {
   type ColumnDef,
   type Column,
@@ -38,6 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { Application } from "@/types/application"
 import type { User, Major, Session } from "@/types"
 import { calculateProgressPercentage, formatDate } from "@/lib/utils"
+import React from "react"
 
 
 const applicationStatusConfig: { [key: string]: { label: string; icon: React.ElementType; color: string } } = {
@@ -361,6 +361,8 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
+  const [selectedStatus, setSelectedStatus] = React.useState("all")
+  const [selectedAgent, setSelectedAgent] = React.useState("ALL")
 
   const columns = React.useMemo(
     () =>
@@ -398,6 +400,17 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
     },
   });
 
+  React.useEffect(() => {
+    const column = table.getColumn("applicationStatus");
+    if (column) {
+      if (selectedStatus === "all") {
+        column.setFilterValue(undefined);
+      } else {
+        column.setFilterValue(selectedStatus);
+      }
+    }
+  }, [selectedStatus, table]);
+
   if (isLoading) {
     return (
       <Card>
@@ -430,6 +443,32 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
               onChange={(event) => table.getColumn("user")?.setFilterValue(event.target.value)}
               className="max-w-sm"
             />
+             <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Filtrer par statut" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les statuts</SelectItem>
+                  <SelectItem value="SUBMITTED">SUBMITTED</SelectItem>
+                  <SelectItem value="IN_PROGRESS">IN_PROGRESS</SelectItem>
+                  <SelectItem value="APPROVED">APPROVED</SelectItem>
+                  <SelectItem value="REJECTED">REJECTED</SelectItem>
+                  <SelectItem value="PAID">PAID</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={selectedAgent} onValueChange={setSelectedAgent}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Filtrer par agent" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Tous les agents</SelectItem>
+                  {agents.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id.toString()}>
+                      {agent.firstName} {agent.lastName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="ml-auto bg-transparent">
