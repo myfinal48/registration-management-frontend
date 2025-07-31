@@ -1,4 +1,3 @@
-import type { User , Session } from "./index";
 
 export type Step1DTO = {
   lastName: string;

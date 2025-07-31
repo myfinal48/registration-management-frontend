@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CandidateApplication } from "@/types/application";
+import { Application } from "@/types/application";
 import { User } from "@/types/user";
 import {
   Dialog,
@@ -25,7 +25,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { toast } from "sonner";
 
 interface ApplicationActionsDialogProps {
-  application: CandidateApplication;
+  application: Application;
   actionType: string;
   agents: User[];
   open: boolean;
@@ -81,11 +81,11 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
           break;
 
         case "revert":
-          await revertApplicationMutation.mutateAsync(application.user.id);
+          await revertApplicationMutation.mutateAsync(application.userId);
           break;
 
         case "resetSteps":
-          await resetStepsMutation.mutateAsync(application.user.id);
+          await resetStepsMutation.mutateAsync(application.userId);
           break;
 
         case "approve":
@@ -118,7 +118,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
       case "assign":
         return {
           title: "Assigner un agent",
-          description: `Assigner un agent à la candidature de ${application.user.firstName} ${application.user.lastName}`,
+          description: `Assigner un agent à la candidature de ${application.user?.firstName} ${application.user?.lastName}`,
           showAgentSelect: true,
           showReason: false
         };
@@ -126,7 +126,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
       case "reassign":
         return {
           title: "Réassigner l'agent",
-          description: `Réassigner la candidature de ${application.user.firstName} ${application.user.lastName} à un autre agent`,
+          description: `Réassigner la candidature de ${application.user?.firstName} ${application.user?.lastName} à un autre agent`,
           showAgentSelect: true,
           showReason: true
         };
@@ -134,7 +134,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
       case "revert":
         return {
           title: "Remettre en cours",
-          description: `Remettre la candidature de ${application.user.firstName} ${application.user.lastName} en cours de traitement`,
+          description: `Remettre la candidature de ${application.user?.firstName} ${application.user?.lastName} en cours de traitement`,
           showAgentSelect: false,
           showReason: true
         };
@@ -142,7 +142,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
       case "resetSteps":
         return {
           title: "Réinitialiser les étapes",
-          description: `Réinitialiser toutes les étapes de la candidature de ${application.user.firstName} ${application.user.lastName}`,
+          description: `Réinitialiser toutes les étapes de la candidature de ${application.user?.firstName} ${application.user?.lastName}`,
           showAgentSelect: false,
           showReason: true
         };
@@ -150,7 +150,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
       case "approve":
         return {
           title: "Approuver la candidature",
-          description: `Approuver la candidature de ${application.user.firstName} ${application.user.lastName}`,
+          description: `Approuver la candidature de ${application.user?.firstName} ${application.user?.lastName}`,
           showAgentSelect: false,
           showReason: true
         };
@@ -158,7 +158,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
       case "reject":
         return {
           title: "Rejeter la candidature",
-          description: `Rejeter la candidature de ${application.user.firstName} ${application.user.lastName}`,
+          description: `Rejeter la candidature de ${application.user?.firstName} ${application.user?.lastName}`,
           showAgentSelect: false,
           showReason: true
         };
@@ -166,7 +166,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
       case "markPaid":
         return {
           title: "Marquer comme payée",
-          description: `Marquer la candidature de ${application.user.firstName} ${application.user.lastName} comme payée`,
+          description: `Marquer la candidature de ${application.user?.firstName} ${application.user?.lastName} comme payée`,
           showAgentSelect: false,
           showReason: false
         };
@@ -206,7 +206,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
               <div className="col-span-2">
                 <Label className="text-sm font-medium">Agent actuel</Label>
                 <p className="text-sm">
-                  {application.assignedAgent.firstName} {application.assignedAgent.lastName}
+                  {application.assignedAgent?.firstName} {application.assignedAgent?.lastName}
                 </p>
               </div>
             )}

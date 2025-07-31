@@ -90,7 +90,7 @@ export function AdminDashboard() {
   const handleApproveApplication = async (applicationId: number) => {
     try {
       await approveApplicationMutation.mutateAsync({ id: applicationId })
-    } catch (error) {
+    } catch {
     }
   }
 
@@ -100,7 +100,7 @@ export function AdminDashboard() {
       // User didn't cancel
       try {
         await rejectApplicationMutation.mutateAsync({ id: applicationId, reason: reason || "Aucune raison spécifiée" })
-      } catch (error) {
+      } catch {
         // Error handling is done in the hook
       }
     }
@@ -109,8 +109,8 @@ export function AdminDashboard() {
   const handleMarkAsPaid = async (applicationId: number) => {
     try {
       await markAsPaidMutation.mutateAsync(applicationId)
-    } catch (error) {
-      // Error handling is done in the hook
+    } catch {
+      // Error handling is done in the hooks
     }
   }
 
@@ -134,30 +134,25 @@ export function AdminDashboard() {
     try {
       const application = applications.find((app) => app.id === applicationId)
       if (application?.assignedAgentId) {
-        // If already assigned, use reassign
         await reassignAgentMutation.mutateAsync({ id: applicationId, newAgentId: agentId })
       } else {
-        // If not assigned, use assign
         await assignAgentMutation.mutateAsync({ id: applicationId, agentId })
       }
-    } catch (error) {
-      // Error handling is done in the hooks
+    } catch {
     }
   }
 
   const handleResetSteps = async (userId: number) => {
     try {
       await resetStepsMutation.mutateAsync(userId)
-    } catch (error) {
-      // Error handling is done in the hook
+    } catch {
     }
   }
 
   const handleRevertApplication = async (userId: number) => {
     try {
       await revertApplicationMutation.mutateAsync(userId)
-    } catch (error) {
-      // Error handling is done in the hook
+    } catch {
     }
   }
 
@@ -168,8 +163,18 @@ export function AdminDashboard() {
 
     try {
       await deleteApplicationMutation.mutateAsync(applicationId)
-    } catch (error) {
-      // Error handling is done in the hook
+    } catch {
+    }
+  }
+
+  const getStepStatusIcon = (status: string) => {
+    switch (status) {
+      case "VALIDATED":
+        return "✅"
+      case "IN_PROGRESS":
+        return "🔄"
+      default:
+        return "⏸️"
     }
   }
 
@@ -318,7 +323,7 @@ export function AdminDashboard() {
                 {/* Application Info */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium">Statut</label>
+                    <p className="text-sm font-medium">Statut</p>
                     <div className="mt-1">
                       <Badge className={getStatusColor(selectedApplication.applicationStatus)}>
                         {selectedApplication.applicationStatus}
@@ -326,16 +331,16 @@ export function AdminDashboard() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm font-medium">Date de soumission</label>
+                    <p className="text-sm font-medium">Date de soumission</p>
                     <div className="mt-1">📅 {formatDate(selectedApplication.submissionDate)}</div>
                   </div>
                   <div>
-                    <label className="text-sm font-medium">Agent assigné</label>
+                    <p className="text-sm font-medium" id="agent-label">Agent assigné</p>
                     <Select
                       value={selectedApplication.assignedAgentId?.toString() || ""}
                       onValueChange={(value) => handleAgentAssignment(selectedApplication.id, Number.parseInt(value))}
                     >
-                      <SelectTrigger className="mt-1">
+                      <SelectTrigger className="mt-1" aria-labelledby="agent-label">
                         <SelectValue placeholder="Sélectionner un agent" />
                       </SelectTrigger>
                       <SelectContent>
@@ -348,7 +353,7 @@ export function AdminDashboard() {
                     </Select>
                   </div>
                   <div>
-                    <label className="text-sm font-medium">Session</label>
+                    <p className="text-sm font-medium">Session</p>
                     <div className="mt-1">{selectedApplication.session?.name}</div>
                   </div>
                 </div>
@@ -357,7 +362,7 @@ export function AdminDashboard() {
 
                 {/* Fields */}
                 <div>
-                  <label className="text-sm font-medium">Filières</label>
+                  <p className="text-sm font-medium">Filières</p>
                   <div className="mt-1">
                     {selectedApplication.primaryMajor?.name || "Non sélectionnée"} (1ère) |{" "}
                     {selectedApplication.secondaryMajor?.name || "Non sélectionnée"} (2e)
@@ -390,7 +395,7 @@ export function AdminDashboard() {
                         <div key={stepNumber} className="flex items-center justify-between p-3 border rounded-lg">
                           <div className="flex items-center gap-3">
                             <div className="text-lg">
-                              {stepStatus === "VALIDATED" ? "✅" : stepStatus === "IN_PROGRESS" ? "🔄" : "⏸️"}
+                              {getStepStatusIcon(stepStatus)}
                             </div>
                             <div>
                               <div className="font-medium">

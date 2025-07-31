@@ -56,14 +56,10 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
 
   // Calculer la progression des étapes
   const stepsProgress = React.useMemo(() => {
-    if (!application || !application.steps || application.steps.length === 0) {
-      return { completed: 0, total: 0, percentage: 0 };
-    }
-    
-    const completed = application.steps.filter(step => step.status === "VALIDATED").length;
-    const total = application.steps.length;
+    const completed = application?.steps?.filter(step => step.status === "VALIDATED").length ?? 0;
+    const total = application?.steps?.length ?? 0;
     const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
-    
+
     return { completed, total, percentage };
   }, [application]);
 
@@ -85,7 +81,7 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
     );
   }
 
-  const statusInfo = statusConfig[application.applicationStatus as keyof typeof statusConfig];
+  const statusInfo = statusConfig[application.applicationStatus];
   const StatusIcon = statusInfo?.icon || FileText;
 
   const handleAction = (action: string) => {
@@ -111,10 +107,10 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
             Candidature {application.id}
           </h1>
           <p className="text-muted-foreground">
-            {application.user.firstName} {application.user.lastName}
+            {application.user?.firstName} {application.user?.lastName}
           </p>
-        </div>
-      </div>
+        </div>  
+      </div>    
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Colonne principale */}
@@ -132,12 +128,12 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
                 <div>
                   <label htmlFor="candidate-name" className="text-sm font-medium text-muted-foreground">Candidat</label>
                   <p id="candidate-name" className="text-lg font-medium">
-                    {application.user.firstName} {application.user.lastName}
+                    {application.user?.firstName} {application.user?.lastName}
                   </p>
                 </div>
                 <div>
                   <label htmlFor="user-email" className="text-sm font-medium text-muted-foreground">Email</label>
-                  <p id="user-email">{application.user.email}</p>
+                  <p id="user-email">{application.user?.email}</p>
                 </div>
                 <div>
                   <label htmlFor="application-status" className="text-sm font-medium text-muted-foreground">Statut</label>
@@ -236,7 +232,7 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
 
               <div className="space-y-3">
                 {application.steps?.map((step) => {
-                  const stepConfig = stepStatusConfig[step.status as keyof typeof stepStatusConfig];
+                  const stepConfig = stepStatusConfig[step.status];
                   const StepIcon = stepConfig?.icon || AlertCircle;
                   
                   return (
@@ -354,11 +350,11 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
                 <span className="font-medium">ID candidature:</span> {application.id}
               </div>
               <div>
-                <span className="font-medium">ID utilisateur:</span> {application.user.id}
+                <span className="font-medium">ID utilisateur:</span> {application?.user?.id}
               </div>
-              {application.appeals && application.appeals.length > 0 && (
+              {application.appealIds && application.appealIds.length > 0 && (
                 <div>
-                  <span className="font-medium">Recours:</span> {application.appeals.length}
+                  <span className="font-medium">Recours:</span> {application.appealIds.length}
                 </div>
               )}
             </CardContent>
