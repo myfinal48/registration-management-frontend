@@ -112,8 +112,7 @@ export function ApplicationDetailModal({
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            👤 Candidature #{application.id} - {application.user?.firstName || users.find(u => u.id === application.userId)?.firstName}{" "}
-            {application.user?.lastName || users.find(u => u.id === application.userId)?.lastName}
+            👤 Candidature: {application.id}
           </DialogTitle>
           <DialogDescription>Détails complets de la candidature</DialogDescription>
         </DialogHeader>

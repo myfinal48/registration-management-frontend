@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -71,6 +71,13 @@ export function AgentReassignmentModal({
     )
   }, [agents, searchTerm])
 
+  // Reset selectedAgentId when search changes and current selection is not in filtered results
+  useEffect(() => {
+    if (selectedAgentId && !filteredAgents.find(agent => agent.id.toString() === selectedAgentId)) {
+      setSelectedAgentId("")
+    }
+  }, [filteredAgents, selectedAgentId])
+
   // Reset form when modal opens/closes
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -87,7 +94,7 @@ export function AgentReassignmentModal({
     handleOpenChange(false)
   }
 
-  const currentAgent = application?.assignedAgent
+  const currentAgent = application?.assignedAgentId ? agents.find(agent => agent.id === application.assignedAgentId) : null
   const selectedAgent = agents.find((agent) => agent.id.toString() === selectedAgentId)
 
   return (
@@ -96,10 +103,10 @@ export function AgentReassignmentModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-5 w-5" />
-            {application?.assignedAgent ? "Réassigner un agent" : "Assigner un agent"}
+            {currentAgent ? "Réassigner un agent" : "Assigner un agent"}
           </DialogTitle>
           <DialogDescription>
-            {application?.assignedAgent 
+            {currentAgent 
               ? `Réassigner un nouvel agent pour la candidature #${application?.id}` 
               : `Assigner un agent pour la candidature #${application?.id}`
             }
@@ -272,12 +279,12 @@ export function AgentReassignmentModal({
                   {isLoading ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      {application?.assignedAgent ? "Réassignation..." : "Assignation..."}
+                      {currentAgent ? "Réassignation..." : "Assignation..."}
                     </>
                   ) : (
                     <>
                       <UserCheck className="h-4 w-4 mr-2" />
-                      {application?.assignedAgent ? "Réassigner l&apos;agent" : "Assigner l&apos;agent"}
+                      {currentAgent ? "Réassigner l&apos;agent" : "Assigner l&apos;agent"}
                     </>
                   )}
                 </Button>
