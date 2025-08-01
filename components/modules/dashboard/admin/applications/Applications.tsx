@@ -513,6 +513,8 @@ export function AdminDashboard() {
         <AgentReassignmentModal
           application={reassignmentApplication}
           agents={agents}
+          users={users}
+          sessions={sessions}
           isOpen={!!reassignmentApplication}
           onClose={() => setReassignmentApplication(null)}
           onReassign={handleAgentAssignment}

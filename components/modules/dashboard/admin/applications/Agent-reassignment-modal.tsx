@@ -22,6 +22,8 @@ interface Agent {
 interface AgentReassignmentModalProps {
   application: Application | null
   agents: Agent[]
+  users?: Agent[]
+  sessions?: { id: number; name: string }[]
   isOpen: boolean
   onClose: () => void
   onReassign: (applicationId: number, agentId: number) => void
@@ -31,6 +33,8 @@ interface AgentReassignmentModalProps {
 export function AgentReassignmentModal({
   application,
   agents,
+  users = [],
+  sessions = [],
   isOpen,
   onClose,
   onReassign,
@@ -111,11 +115,13 @@ export function AgentReassignmentModal({
                 <div>
                   <Label className="text-sm font-medium text-gray-600">Candidat</Label>
                   <div className="mt-1 font-medium">
-                    {application.user
+                    {application.user?.firstName && application.user?.lastName
                       ? `${application.user.firstName} ${application.user.lastName}`
+                      : users.find(u => u.id === application.userId)
+                      ? `${users.find(u => u.id === application.userId)?.firstName} ${users.find(u => u.id === application.userId)?.lastName}`
                       : `User ID: ${application.userId}`}
                   </div>
-                  <div className="text-sm text-gray-500">{application.user?.email}</div>
+                  <div className="text-sm text-gray-500">{application.user?.email || users.find(u => u.id === application.userId)?.email || "Email non disponible"}</div>
                 </div>
                 <div>
                   <Label className="text-sm font-medium text-gray-600">Statut</Label>
@@ -127,7 +133,7 @@ export function AgentReassignmentModal({
                 </div>
                 <div>
                   <Label className="text-sm font-medium text-gray-600">Session</Label>
-                  <div className="mt-1 font-medium">{application.session?.name || "Non spécifiée"}</div>
+                  <div className="mt-1 font-medium">{application.session?.name || sessions.find(s => s.id === application.sessionId)?.name || "Non spécifiée"}</div>
                 </div>
               </div>
             </div>
