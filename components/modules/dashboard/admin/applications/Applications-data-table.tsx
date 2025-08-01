@@ -165,6 +165,14 @@ const getColumns = ({
       const nameB = userB ? `${userB.firstName} ${userB.lastName}` : ""
       return nameA.localeCompare(nameB)
     },
+    filterFn: (row: Row<Application>, id: string, value: string) => {
+      const user = users.find((u) => u.id === row.original.userId)
+      if (!user) return false
+      const fullName = `${user.firstName} ${user.lastName}`.toLowerCase()
+      const email = user.email.toLowerCase()
+      const searchValue = value.toLowerCase()
+      return fullName.includes(searchValue) || email.includes(searchValue)
+    },
   },
   {
     accessorKey: "applicationStatus",
@@ -242,7 +250,7 @@ const getColumns = ({
     id: "progress",
     header: "Progression",
     cell: ({ row }: { row: Row<Application> }) => {
-      const progress = calculateProgressPercentage(row.original.steps)
+      const progress = calculateProgressPercentage(row.original.steps || [])
       return (
         <div className="flex items-center gap-2">
           <Progress value={progress} className="w-16" />
@@ -420,7 +428,7 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
       </CardHeader>
       <CardContent>
         <div className="w-full">
-          <div className="flex items-center py-4 gqp-4">
+          <div className="flex items-center py-4 gap-4">
             <Input
               placeholder="Filtrer par nom de candidat..."
               value={(table.getColumn("user")?.getFilterValue() as string) ?? ""}

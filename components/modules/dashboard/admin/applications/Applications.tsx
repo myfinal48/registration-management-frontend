@@ -264,11 +264,20 @@ export function AdminDashboard() {
             <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
-                  👤 Candidature #{selectedApplication.id} - {selectedApplication.user?.firstName}{" "}
-                  {selectedApplication.user?.lastName}
+                  👤 Candidature #{selectedApplication.id} - {selectedApplication.user?.firstName || users.find(u => u.id === selectedApplication.userId)?.firstName}{" "}
+                  {selectedApplication.user?.lastName || users.find(u => u.id === selectedApplication.userId)?.lastName}
                 </DialogTitle>
                 <DialogDescription>Détails complets de la candidature</DialogDescription>
               </DialogHeader>
+              {/* Debug info - remove in production */}
+              {process.env.NODE_ENV === 'development' && (
+                <div className="bg-gray-100 p-2 text-xs">
+                  <details>
+                    <summary>Debug Info</summary>
+                    <pre>{JSON.stringify(selectedApplication, null, 2)}</pre>
+                  </details>
+                </div>
+              )}
 
               <div className="space-y-6">
                 {/* Application Info */}
@@ -294,12 +303,12 @@ export function AdminDashboard() {
                     <p className="text-sm font-medium">Agent assigné</p>
                     <div className="mt-1 flex items-center gap-2">
                       <div className="flex-1">
-                        {selectedApplication.assignedAgent ? (
+                        {selectedApplication.assignedAgent || (selectedApplication.assignedAgentId && agents.find(a => a.id === selectedApplication.assignedAgentId)) ? (
                           <div>
                             <div className="font-medium">
-                              {selectedApplication.assignedAgent.firstName} {selectedApplication.assignedAgent.lastName}
+                              {selectedApplication.assignedAgent?.firstName || agents.find(a => a.id === selectedApplication.assignedAgentId)?.firstName} {selectedApplication.assignedAgent?.lastName || agents.find(a => a.id === selectedApplication.assignedAgentId)?.lastName}
                             </div>
-                            <div className="text-sm text-gray-500">{selectedApplication.assignedAgent.email}</div>
+                            <div className="text-sm text-gray-500">{selectedApplication.assignedAgent?.email || agents.find(a => a.id === selectedApplication.assignedAgentId)?.email}</div>
                           </div>
                         ) : (
                           <div className="text-gray-500">Non assigné</div>
@@ -310,23 +319,23 @@ export function AdminDashboard() {
                         size="sm"
                         onClick={() => handleOpenReassignmentModal(selectedApplication)}
                       >
-                        {selectedApplication.assignedAgent ? "Réassigner" : "Assigner"}
+                        {selectedApplication.assignedAgent || selectedApplication.assignedAgentId ? "Réassigner" : "Assigner"}
                       </Button>
                     </div>
                   </div>
                   <div>
                     <p className="text-sm font-medium">Session</p>
-                    <div className="mt-1">{selectedApplication.session?.name || "Non spécifiée"}</div>
+                    <div className="mt-1">{selectedApplication.session?.name || sessions.find(s => s.id === selectedApplication.sessionId)?.name || "Non spécifiée"}</div>
                   </div>
                   <div>
                     <p className="text-sm font-medium">Candidat</p>
                     <div className="mt-1">
-                      {selectedApplication.user ? (
+                      {selectedApplication.user || users.find(u => u.id === selectedApplication.userId) ? (
                         <div>
                           <div className="font-medium">
-                            {selectedApplication.user.firstName} {selectedApplication.user.lastName}
+                            {selectedApplication.user?.firstName || users.find(u => u.id === selectedApplication.userId)?.firstName} {selectedApplication.user?.lastName || users.find(u => u.id === selectedApplication.userId)?.lastName}
                           </div>
-                          <div className="text-sm text-gray-500">{selectedApplication.user.email}</div>
+                          <div className="text-sm text-gray-500">{selectedApplication.user?.email || users.find(u => u.id === selectedApplication.userId)?.email}</div>
                         </div>
                       ) : (
                         <div className="text-gray-500">User ID: {selectedApplication.userId}</div>
@@ -348,19 +357,19 @@ export function AdminDashboard() {
                     <div className="p-3 border rounded-lg">
                       <div className="text-sm text-gray-600">Filière principale</div>
                       <div className="font-medium">
-                        {selectedApplication.primaryMajor?.name || "Non sélectionnée"}
+                        {selectedApplication.primaryMajor?.name || majors.find(m => m.id === selectedApplication.primaryMajorId)?.name || "Non sélectionnée"}
                       </div>
-                      {selectedApplication.primaryMajor?.code && (
-                        <div className="text-sm text-gray-500">Code: {selectedApplication.primaryMajor.code}</div>
+                      {(selectedApplication.primaryMajor?.code || majors.find(m => m.id === selectedApplication.primaryMajorId)?.code) && (
+                        <div className="text-sm text-gray-500">Code: {selectedApplication.primaryMajor?.code || majors.find(m => m.id === selectedApplication.primaryMajorId)?.code}</div>
                       )}
                     </div>
                     <div className="p-3 border rounded-lg">
                       <div className="text-sm text-gray-600">Filière secondaire</div>
                       <div className="font-medium">
-                        {selectedApplication.secondaryMajor?.name || "Non sélectionnée"}
+                        {selectedApplication.secondaryMajor?.name || majors.find(m => m.id === selectedApplication.secondaryMajorId)?.name || "Non sélectionnée"}
                       </div>
-                      {selectedApplication.secondaryMajor?.code && (
-                        <div className="text-sm text-gray-500">Code: {selectedApplication.secondaryMajor.code}</div>
+                      {(selectedApplication.secondaryMajor?.code || majors.find(m => m.id === selectedApplication.secondaryMajorId)?.code) && (
+                        <div className="text-sm text-gray-500">Code: {selectedApplication.secondaryMajor?.code || majors.find(m => m.id === selectedApplication.secondaryMajorId)?.code}</div>
                       )}
                     </div>
                   </div>
@@ -396,7 +405,7 @@ export function AdminDashboard() {
                     </div>
                     <div className="p-3 border rounded-lg">
                       <div className="text-sm text-gray-600">Nombre d&apos;étapes</div>
-                      <div className="font-medium">{selectedApplication.stepIds?.length || 0} étapes</div>
+                      <div className="font-medium">{selectedApplication.stepIds?.length || selectedApplication.steps?.length || 0} étapes</div>
                     </div>
                     <div className="p-3 border rounded-lg">
                       <div className="text-sm text-gray-600">Appels</div>
