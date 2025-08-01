@@ -242,3 +242,11 @@ export function useMarkApplicationAsPaid() {
     },
   });
 }
+
+export function useUserStepsProgress(userId: number) {
+  return useQuery({
+    queryKey: ["user-steps-progress", userId],
+    queryFn: () => applicationService.getUserStepsProgress(userId),
+    enabled: false, // Désactiver temporairement
+  });
+}

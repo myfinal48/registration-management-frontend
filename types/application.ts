@@ -153,3 +153,9 @@ export interface ApiError {
   errorCode: string
   validationErrors?: Record<string, string> | null
 }
+
+export interface StepProgress {
+  step: string;
+  completed: boolean;
+  isCurrent: boolean;
+}

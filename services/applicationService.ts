@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/axios";
 import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO } from "@/types";
+import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress } from "@/types";
 
 const BASE_URL = "/applications";
 
@@ -104,6 +104,12 @@ export const applicationService = {
   async approveApplication(id: number, reason?: string): Promise<unknown> {
     const payload = reason ? { reason } : {};
     const { data } = await apiClient.patch<unknown>(`${BASE_URL}/${id}/approve`, payload);
+    return data;
+  },
+
+  async getUserStepsProgress(userId: number): Promise<any> {
+    // Utiliser l'endpoint existant pour la progression
+    const { data } = await apiClient.get(`/steps/progress`);
     return data;
   }
 }
