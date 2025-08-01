@@ -173,12 +173,12 @@ export function AdminDashboard() {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-scree">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">📊 Gestion des candidatures</h1>
+            <h1 className="text-3xl font-bold">📊 Gestion des candidatures</h1>
           </div>
           <Button onClick={() => refetch()} disabled={isLoading}>
             {isLoading ? "Chargement..." : "Actualiser"}
