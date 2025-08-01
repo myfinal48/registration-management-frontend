@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import {
   FileText,
@@ -10,6 +12,8 @@ import {
   XCircle,
   Clock,
   DollarSign,
+  Search,
+  Users,
 } from "lucide-react"
 import { ApplicationsDataTable } from "./Applications-data-table"
 import { AgentReassignmentModal } from "./Agent-reassignment-modal"
@@ -34,6 +38,9 @@ import { useSessions } from "@/hooks/useSessions"
 export function AdminDashboard() {
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null)
   const [reassignmentApplication, setReassignmentApplication] = useState<Application | null>(null)
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ isOpen: boolean; applicationId: number | null }>({ isOpen: false, applicationId: null })
+  const [agentsModal, setAgentsModal] = useState(false)
+  const [agentSearch, setAgentSearch] = useState("")
 
   // React Query hooks
   const { data: applications = [], isLoading: applicationsIsLoading, refetch } = useAllApplications("all");
@@ -147,15 +154,22 @@ export function AdminDashboard() {
   }
 
   const handleDeleteApplication = async (applicationId: number) => {
-    if (!confirm("Êtes-vous sûr de vouloir supprimer cette candidature ?")) {
-      return
-    }
+    setDeleteConfirmation({ isOpen: true, applicationId })
+  }
 
-    try {
-      await deleteApplicationMutation.mutateAsync(applicationId)
-    } catch {
+  const confirmDelete = async () => {
+    if (deleteConfirmation.applicationId) {
+      try {
+        await deleteApplicationMutation.mutateAsync(deleteConfirmation.applicationId)
+        setDeleteConfirmation({ isOpen: false, applicationId: null })
+      } catch {
+      }
     }
   }
+
+  const filteredAgents = agents.filter(agent => 
+    `${agent.firstName} ${agent.lastName}`.toLowerCase().includes(agentSearch.toLowerCase())
+  )
 
 
   return (
@@ -239,6 +253,7 @@ export function AdminDashboard() {
           onResetSteps={handleResetSteps}
           onRevertApplication={handleRevertApplication}
           onDeleteApplication={handleDeleteApplication}
+          onOpenAgentsModal={() => setAgentsModal(true)}
         />
 
         {/* Application Detail Modal */}
@@ -269,6 +284,77 @@ export function AdminDashboard() {
           onReassign={handleAgentAssignment}
           isLoading={assignAgentMutation.isPending || reassignAgentMutation.isPending}
         />
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog open={deleteConfirmation.isOpen} onOpenChange={(open) => !open && setDeleteConfirmation({ isOpen: false, applicationId: null })}>
+          <DialogContent className="max-w-md mx-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-red-500" />
+                Confirmer la suppression
+              </DialogTitle>
+              <DialogDescription>
+                Êtes-vous sûr de vouloir supprimer cette candidature ? Cette action est irréversible.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setDeleteConfirmation({ isOpen: false, applicationId: null })}
+              >
+                Annuler
+              </Button>
+              <Button 
+                variant="destructive" 
+                onClick={confirmDelete}
+                disabled={deleteApplicationMutation.isPending}
+              >
+                {deleteApplicationMutation.isPending ? "Suppression..." : "Supprimer"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Agents Modal */}
+        <Dialog open={agentsModal} onOpenChange={setAgentsModal}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Liste des agents
+              </DialogTitle>
+              <DialogDescription>
+                {agents.length} agent(s) disponible(s)
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Rechercher un agent par nom..."
+                  value={agentSearch}
+                  onChange={(e) => setAgentSearch(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <div className="max-h-96 overflow-y-auto space-y-2">
+                {filteredAgents.map((agent) => (
+                  <div key={agent.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50">
+                    <div>
+                      <div className="font-medium">{agent.firstName} {agent.lastName}</div>
+                      <div className="text-sm text-gray-500">{agent.email}</div>
+                    </div>
+                  </div>
+                ))}
+                {filteredAgents.length === 0 && (
+                  <div className="text-center py-8 text-gray-500">
+                    Aucun agent trouvé
+                  </div>
+                )}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   )

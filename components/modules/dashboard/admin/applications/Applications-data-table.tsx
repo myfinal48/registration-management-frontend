@@ -346,6 +346,7 @@ interface ApplicationsDataTableProps<TData, TValue> {
   onResetSteps: (userId: number) => void;
   onRevertApplication: (userId: number) => void;
   onDeleteApplication: (applicationId: number) => void;
+  onOpenAgentsModal: () => void;
 }
 
 export function ApplicationsDataTable<TData extends Application, TValue>({
@@ -361,14 +362,14 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
   onResetSteps,
   onRevertApplication,
   onDeleteApplication,
+  onOpenAgentsModal,
   sessions,
-}: Omit<ApplicationsDataTableProps<TData, TValue>, "columns"> & { sessions: Session[] }) {
+}: Omit<ApplicationsDataTableProps<TData, TValue>, "columns"> & { sessions: Session[]; onOpenAgentsModal: () => void }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
   const [selectedStatus, setSelectedStatus] = React.useState("all")
-  const [selectedAgent, setSelectedAgent] = React.useState("ALL")
 
   const columns = React.useMemo(
     () =>
@@ -463,19 +464,14 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
                   <SelectItem value="PAID">PAID</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={selectedAgent} onValueChange={setSelectedAgent}>
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Filtrer par agent" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Tous les agents</SelectItem>
-                  {agents.map((agent) => (
-                    <SelectItem key={agent.id} value={agent.id.toString()}>
-                      {agent.firstName} {agent.lastName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Button 
+                variant="outline" 
+                onClick={onOpenAgentsModal}
+                className="w-48 justify-start"
+              >
+                <Users className="h-4 w-4 mr-2" />
+                Voir tous les agents
+              </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="ml-auto bg-transparent">
