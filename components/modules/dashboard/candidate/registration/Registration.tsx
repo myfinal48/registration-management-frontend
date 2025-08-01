@@ -92,6 +92,9 @@ export function Registration() {
               createApplication(
                 { sessionId, userId },
                 {
+                  onSuccess: () => {
+                    refetchApplication();
+                  },
                   onError: (error: unknown) => {
                     const errorMessage = extractErrorMessage(error);
                     toast.error(errorMessage);
