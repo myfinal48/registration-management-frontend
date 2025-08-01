@@ -14,7 +14,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table"
-import { ArrowUpDown, ChevronDown, MoreHorizontal, Eye, FileText, Clock, CheckCircle, XCircle } from "lucide-react"
+import { ArrowUpDown, ChevronDown, MoreHorizontal, FileText, Clock, CheckCircle, XCircle, Users } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -57,6 +57,7 @@ interface GetColumnsProps {
   onViewApplication: (application: Application) => void
   onStatusChange: (applicationId: number, newStatus: string) => void
   onAgentAssignment: (applicationId: number, agentId: number) => void
+  onOpenReassignmentModal: (application: Application) => void
   onResetSteps: (userId: number) => void
   onRevertApplication: (userId: number) => void
   onDeleteApplication: (applicationId: number) => void
@@ -109,13 +110,12 @@ const SessionCell = ({ sessionId, sessions }: { sessionId: number | null | undef
 }
 
 const getColumns = ({
-  agents,
   users,
   majors,
   sessions,
   onViewApplication,
   onStatusChange,
-  onAgentAssignment,
+  onOpenReassignmentModal,
   onResetSteps,
   onRevertApplication,
   onDeleteApplication,
@@ -259,9 +259,6 @@ const getColumns = ({
 
       return (
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => onViewApplication(application)}>
-            <Eye className="h-4 w-4" />
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-8 w-8 p-0">
@@ -289,25 +286,9 @@ const getColumns = ({
                 Marquer payée
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <div className="flex items-center justify-between w-full">
-                  <span>Réassigner agent:</span>
-                  <Select
-                    value={application.assignedAgentId?.toString() || ""}
-                    onValueChange={(value) => onAgentAssignment(application.id, Number(value))}
-                  >
-                    <SelectTrigger className="w-32 h-6">
-                      <SelectValue placeholder="Agent" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {agents.map((agent) => (
-                        <SelectItem key={agent.id} value={agent.id.toString()}>
-                          {agent.firstName} {agent.lastName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <DropdownMenuItem onClick={() => onOpenReassignmentModal(application)}>
+                <Users className="h-4 w-4 mr-2" />
+                {application.assignedAgentId ? "Réassigner agent" : "Assigner agent"}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => onRevertApplication(application.userId)}>
@@ -338,6 +319,7 @@ interface ApplicationsDataTableProps<TData, TValue> {
   onViewApplication: (application: Application) => void;
   onStatusChange: (applicationId: number, newStatus: string) => void;
   onAgentAssignment: (applicationId: number, agentId: number) => void;
+  onOpenReassignmentModal: (application: Application) => void;
   onResetSteps: (userId: number) => void;
   onRevertApplication: (userId: number) => void;
   onDeleteApplication: (applicationId: number) => void;
@@ -352,6 +334,7 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
   onViewApplication,
   onStatusChange,
   onAgentAssignment,
+  onOpenReassignmentModal,
   onResetSteps,
   onRevertApplication,
   onDeleteApplication,
@@ -370,15 +353,16 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
         agents,
         users,
         majors,
+        sessions,
         onViewApplication,
         onStatusChange,
         onAgentAssignment,
+        onOpenReassignmentModal,
         onResetSteps,
         onRevertApplication,
         onDeleteApplication,
-        sessions,
       }),
-    [agents, users, majors, sessions, onViewApplication, onStatusChange, onAgentAssignment, onResetSteps, onRevertApplication, onDeleteApplication]
+    [agents, users, majors, sessions, onViewApplication, onStatusChange, onAgentAssignment, onOpenReassignmentModal, onResetSteps, onRevertApplication, onDeleteApplication]
   );
 
   const table = useReactTable({
@@ -436,7 +420,7 @@ export function ApplicationsDataTable<TData extends Application, TValue>({
       </CardHeader>
       <CardContent>
         <div className="w-full">
-          <div className="flex items-center py-4">
+          <div className="flex items-center py-4 gqp-4">
             <Input
               placeholder="Filtrer par nom de candidat..."
               value={(table.getColumn("user")?.getFilterValue() as string) ?? ""}

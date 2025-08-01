@@ -4,7 +4,6 @@ import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
@@ -20,6 +19,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { ApplicationsDataTable } from "./Applications-data-table"
+import { AgentReassignmentModal } from "./Agent-reassignment-modal"
 import type { Application } from "@/types/application"
 import {
   useAllApplications,
@@ -40,6 +40,7 @@ import { useSessions } from "@/hooks/useSessions"
 
 export function AdminDashboard() {
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null)
+  const [reassignmentApplication, setReassignmentApplication] = useState<Application | null>(null)
 
   // React Query hooks
   const { data: applications = [], isLoading: applicationsIsLoading, refetch } = useAllApplications("all");
@@ -132,6 +133,10 @@ export function AdminDashboard() {
       }
     } catch {
     }
+  }
+
+  const handleOpenReassignmentModal = (application: Application) => {
+    setReassignmentApplication(application)
   }
 
   const handleResetSteps = async (userId: number) => {
@@ -247,6 +252,7 @@ export function AdminDashboard() {
           onViewApplication={setSelectedApplication}
           onStatusChange={handleStatusChange}
           onAgentAssignment={handleAgentAssignment}
+          onOpenReassignmentModal={handleOpenReassignmentModal}
           onResetSteps={handleResetSteps}
           onRevertApplication={handleRevertApplication}
           onDeleteApplication={handleDeleteApplication}
@@ -268,42 +274,68 @@ export function AdminDashboard() {
                 {/* Application Info */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm font-medium">Statut</p>
+                    <p className="text-sm font-medium">Statut de candidature</p>
                     <div className="mt-1">
                       <Badge className={getStatusColor(selectedApplication.applicationStatus)}>
-                        {selectedApplication.applicationStatus}
+                        {selectedApplication.applicationStatus === "IN_PROGRESS" ? "En cours" :
+                         selectedApplication.applicationStatus === "SUBMITTED" ? "Soumise" :
+                         selectedApplication.applicationStatus === "APPROVED" ? "Approuvée" :
+                         selectedApplication.applicationStatus === "REJECTED" ? "Rejetée" :
+                         selectedApplication.applicationStatus === "PAID" ? "Payée" :
+                         selectedApplication.applicationStatus}
                       </Badge>
                     </div>
                   </div>
                   <div>
                     <p className="text-sm font-medium">Date de soumission</p>
-                    <div className="mt-1">📅 {formatDate(selectedApplication.submissionDate)}</div>
+                    <div className="mt-1">📅 {selectedApplication.submissionDate ? formatDate(selectedApplication.submissionDate) : "Non soumise"}</div>
                   </div>
                   <div>
-                    <p className="text-sm font-medium" id="agent-label">Agent assigné</p>
-                    <Select
-                      value={selectedApplication.assignedAgentId?.toString() || ""}
-                      onValueChange={(value) => handleAgentAssignment(selectedApplication.id, Number.parseInt(value))}
-                    >
-                      <SelectTrigger className="mt-1" aria-labelledby="agent-label">
-                        <SelectValue placeholder="Non assigné" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {agents.map((agent) => (
-                          <SelectItem key={agent.id} value={agent.id.toString()}>
-                            {agent.firstName} {agent.lastName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <p className="text-sm font-medium">Agent assigné</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <div className="flex-1">
+                        {selectedApplication.assignedAgent ? (
+                          <div>
+                            <div className="font-medium">
+                              {selectedApplication.assignedAgent.firstName} {selectedApplication.assignedAgent.lastName}
+                            </div>
+                            <div className="text-sm text-gray-500">{selectedApplication.assignedAgent.email}</div>
+                          </div>
+                        ) : (
+                          <div className="text-gray-500">Non assigné</div>
+                        )}
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenReassignmentModal(selectedApplication)}
+                      >
+                        {selectedApplication.assignedAgent ? "Réassigner" : "Assigner"}
+                      </Button>
+                    </div>
                   </div>
                   <div>
                     <p className="text-sm font-medium">Session</p>
                     <div className="mt-1">{selectedApplication.session?.name || "Non spécifiée"}</div>
                   </div>
                   <div>
-                    <p className="text-sm font-medium">User ID</p>
-                    <div className="mt-1">{selectedApplication.userId}</div>
+                    <p className="text-sm font-medium">Candidat</p>
+                    <div className="mt-1">
+                      {selectedApplication.user ? (
+                        <div>
+                          <div className="font-medium">
+                            {selectedApplication.user.firstName} {selectedApplication.user.lastName}
+                          </div>
+                          <div className="text-sm text-gray-500">{selectedApplication.user.email}</div>
+                        </div>
+                      ) : (
+                        <div className="text-gray-500">User ID: {selectedApplication.userId}</div>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">ID Candidature</p>
+                    <div className="mt-1 font-mono">#{selectedApplication.id}</div>
                   </div>
                 </div>
 
@@ -312,9 +344,64 @@ export function AdminDashboard() {
                 {/* Fields */}
                 <div>
                   <p className="text-sm font-medium">Filières</p>
-                  <div className="mt-1">
-                    {selectedApplication.primaryMajor?.name || "Non sélectionnée"} (1ère) |{" "}
-                    {selectedApplication.secondaryMajor?.name || "Non sélectionnée"} (2e)
+                  <div className="mt-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-3 border rounded-lg">
+                      <div className="text-sm text-gray-600">Filière principale</div>
+                      <div className="font-medium">
+                        {selectedApplication.primaryMajor?.name || "Non sélectionnée"}
+                      </div>
+                      {selectedApplication.primaryMajor?.code && (
+                        <div className="text-sm text-gray-500">Code: {selectedApplication.primaryMajor.code}</div>
+                      )}
+                    </div>
+                    <div className="p-3 border rounded-lg">
+                      <div className="text-sm text-gray-600">Filière secondaire</div>
+                      <div className="font-medium">
+                        {selectedApplication.secondaryMajor?.name || "Non sélectionnée"}
+                      </div>
+                      {selectedApplication.secondaryMajor?.code && (
+                        <div className="text-sm text-gray-500">Code: {selectedApplication.secondaryMajor.code}</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Additional Information */}
+                <div>
+                  <h3 className="text-lg font-medium mb-4">📄 Informations détaillées</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-3 border rounded-lg">
+                      <div className="text-sm text-gray-600">Statut de candidature</div>
+                      <div className="mt-1">
+                        <Badge className={getStatusColor(selectedApplication.applicationStatus)}>
+                          {selectedApplication.applicationStatus === "IN_PROGRESS" ? "En cours" :
+                           selectedApplication.applicationStatus === "SUBMITTED" ? "Soumise" :
+                           selectedApplication.applicationStatus === "APPROVED" ? "Approuvée" :
+                           selectedApplication.applicationStatus === "REJECTED" ? "Rejetée" :
+                           selectedApplication.applicationStatus === "PAID" ? "Payée" :
+                           selectedApplication.applicationStatus}
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="p-3 border rounded-lg">
+                      <div className="text-sm text-gray-600">Progression globale</div>
+                      <div className="mt-1 flex items-center gap-2">
+                        <Progress value={calculateProgressPercentage(selectedApplication.steps || [])} className="flex-1" />
+                        <span className="text-sm font-medium">
+                          {calculateProgressPercentage(selectedApplication.steps || [])}%
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-3 border rounded-lg">
+                      <div className="text-sm text-gray-600">Nombre d&apos;étapes</div>
+                      <div className="font-medium">{selectedApplication.stepIds?.length || 0} étapes</div>
+                    </div>
+                    <div className="p-3 border rounded-lg">
+                      <div className="text-sm text-gray-600">Appels</div>
+                      <div className="font-medium">{selectedApplication.appealIds?.length || 0} appels</div>
+                    </div>
                   </div>
                 </div>
 
@@ -324,21 +411,25 @@ export function AdminDashboard() {
                 <div>
                   <div className="flex items-center gap-2 mb-4">
                     <h3 className="text-lg font-medium">📋 Progression des étapes</h3>
-                    <Progress value={calculateProgressPercentage(selectedApplication.steps)} className="flex-1" />
+                    <Progress value={calculateProgressPercentage(selectedApplication.steps || [])} className="flex-1" />
                     <span className="text-sm font-medium">
-                      {calculateProgressPercentage(selectedApplication.steps)}%
+                      {calculateProgressPercentage(selectedApplication.steps || [])}%
                     </span>
                   </div>
 
                   <div className="space-y-3">
                     {[1, 2, 3, 4].map((stepNumber) => {
-                      const stepStatus = getStepStatus(selectedApplication.steps, stepNumber)
+                      const stepStatus = getStepStatus(selectedApplication.steps || [], stepNumber)
                       const stepNames = [
                         "Informations personnelles",
                         "Informations de contact",
                         "Informations académiques",
                         "Documents",
                       ]
+
+                      const statusText = stepStatus === "VALIDATED" ? "Validé" :
+                                       stepStatus === "IN_PROGRESS" ? "En cours" :
+                                       "Non commencé"
 
                       return (
                         <div key={stepNumber} className="flex items-center justify-between p-3 border rounded-lg">
@@ -352,7 +443,7 @@ export function AdminDashboard() {
                               </div>
                             </div>
                           </div>
-                          <Badge className={getStepStatusColor(stepStatus)}>{stepStatus}</Badge>
+                          <Badge className={getStepStatusColor(stepStatus)}>{statusText}</Badge>
                         </div>
                       )
                     })}
@@ -408,6 +499,16 @@ export function AdminDashboard() {
             </DialogContent>
           </Dialog>
         )}
+
+        {/* Agent Reassignment Modal */}
+        <AgentReassignmentModal
+          application={reassignmentApplication}
+          agents={agents}
+          isOpen={!!reassignmentApplication}
+          onClose={() => setReassignmentApplication(null)}
+          onReassign={handleAgentAssignment}
+          isLoading={assignAgentMutation.isPending || reassignAgentMutation.isPending}
+        />
       </div>
     </div>
   )
