@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import {
   FileText,
@@ -39,6 +41,8 @@ export function AdminDashboard() {
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null)
   const [reassignmentApplication, setReassignmentApplication] = useState<Application | null>(null)
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ isOpen: boolean; applicationId: number | null }>({ isOpen: false, applicationId: null })
+  const [rejectModal, setRejectModal] = useState<{ isOpen: boolean; applicationId: number | null }>({ isOpen: false, applicationId: null })
+  const [rejectReason, setRejectReason] = useState("")
   const [agentsModal, setAgentsModal] = useState(false)
   const [agentSearch, setAgentSearch] = useState("")
 
@@ -88,13 +92,20 @@ export function AdminDashboard() {
   }
 
   const handleRejectApplication = async (applicationId: number) => {
-    const reason = prompt("Raison du rejet (optionnel):")
-    if (reason !== null) {
-      // User didn't cancel
+    setRejectModal({ isOpen: true, applicationId })
+    setRejectReason("")
+  }
+
+  const confirmReject = async () => {
+    if (rejectModal.applicationId) {
       try {
-        await rejectApplicationMutation.mutateAsync({ id: applicationId, reason: reason || "Aucune raison spécifiée" })
+        await rejectApplicationMutation.mutateAsync({ 
+          id: rejectModal.applicationId, 
+          reason: rejectReason || "Aucune raison spécifiée" 
+        })
+        setRejectModal({ isOpen: false, applicationId: null })
+        setRejectReason("")
       } catch {
-        // Error handling is done in the hook
       }
     }
   }
@@ -310,6 +321,48 @@ export function AdminDashboard() {
                 disabled={deleteApplicationMutation.isPending}
               >
                 {deleteApplicationMutation.isPending ? "Suppression..." : "Supprimer"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Rejection Modal */}
+        <Dialog open={rejectModal.isOpen} onOpenChange={(open) => !open && setRejectModal({ isOpen: false, applicationId: null })}>
+          <DialogContent className="max-w-md mx-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-red-500" />
+                Rejeter la candidature
+              </DialogTitle>
+              <DialogDescription>
+                Veuillez indiquer la raison du rejet de cette candidature.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="reject-reason">Raison du rejet</Label>
+                <Textarea
+                  id="reject-reason"
+                  placeholder="Expliquez pourquoi cette candidature est rejetée..."
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  className="mt-2 min-h-[100px]"
+                />
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setRejectModal({ isOpen: false, applicationId: null })}
+              >
+                Annuler
+              </Button>
+              <Button 
+                variant="destructive" 
+                onClick={confirmReject}
+                disabled={rejectApplicationMutation.isPending}
+              >
+                {rejectApplicationMutation.isPending ? "Rejet..." : "Rejeter"}
               </Button>
             </DialogFooter>
           </DialogContent>

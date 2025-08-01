@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
@@ -41,7 +40,7 @@ export function AgentReassignmentModal({
   isLoading = false,
 }: Readonly<AgentReassignmentModalProps>) {
   const [searchTerm, setSearchTerm] = useState("")
-  const [selectedAgentId, setSelectedAgentId] = useState<string>("")
+  const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null)
 
   const getStatusDisplay = (status: string) => {
     switch (status) {
@@ -72,30 +71,33 @@ export function AgentReassignmentModal({
   }, [agents, searchTerm])
 
   // Reset selectedAgentId when search changes and current selection is not in filtered results
-  useEffect(() => {
-    if (selectedAgentId && !filteredAgents.find(agent => agent.id.toString() === selectedAgentId)) {
-      setSelectedAgentId("")
+    useEffect(() => {
+    if (selectedAgent && !filteredAgents.find(agent => agent.id === selectedAgent.id)) {
+      setSelectedAgent(null)
     }
-  }, [filteredAgents, selectedAgentId])
+  }, [filteredAgents, selectedAgent])
 
   // Reset form when modal opens/closes
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       setSearchTerm("")
-      setSelectedAgentId("")
+      setSelectedAgent(null)
       onClose()
     }
   }
 
   const handleReassign = () => {
-    if (!application || !selectedAgentId) return
+        if (!application || !selectedAgent) return
 
-    onReassign(application.id, Number.parseInt(selectedAgentId))
+    onReassign(application.id, selectedAgent.id)
     handleOpenChange(false)
   }
 
-  const currentAgent = application?.assignedAgentId ? agents.find(agent => agent.id === application.assignedAgentId) : null
-  const selectedAgent = agents.find((agent) => agent.id.toString() === selectedAgentId)
+  const currentAgent = useMemo(() => {
+    if (!application?.assignedAgentId) return null
+    return agents.find(agent => agent.id === application.assignedAgentId) || null
+  }, [application, agents])
+  
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -195,37 +197,25 @@ export function AgentReassignmentModal({
                 )}
               </div>
 
-              <div>
-                <Label htmlFor="agent-select" className="text-sm font-medium">
-                  Choisir l&apos;agent à assigner
-                </Label>
-                <Select value={selectedAgentId} onValueChange={setSelectedAgentId}>
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder="Sélectionnez un agent dans la liste..." />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    {filteredAgents.length > 0 ? (
-                      filteredAgents.map((agent) => (
-                        <SelectItem key={agent.id} value={agent.id.toString()}>
-                          <div className="flex items-center gap-3 py-1">
-                            <User className="h-4 w-4 text-blue-600" />
-                            <div>
-                              <div className="font-medium">
-                                {agent.firstName} {agent.lastName}
-                              </div>
-                              <div className="text-xs text-gray-500">{agent.email}</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                      ))
-                    ) : (
-                      <SelectItem value="no-results" disabled>
-                        {searchTerm ? "Aucun agent ne correspond à votre recherche" : "Aucun agent disponible"}
-                      </SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* Liste des résultats de recherche */}
+              {searchTerm && filteredAgents.length > 0 && (
+                <div className="mt-4 border rounded-lg max-h-60 overflow-y-auto">
+                  {filteredAgents.map((agent) => (
+                    <button
+                      key={agent.id}
+                      type="button"
+                      onClick={() => setSelectedAgent(agent)}
+                      className="flex items-center gap-3 p-3 w-full text-left cursor-pointer hover:bg-gray-100 border-b last:border-b-0"
+                    >
+                      <User className="h-5 w-5 text-blue-600" />
+                      <div>
+                        <div className="font-medium">{agent.firstName} {agent.lastName}</div>
+                        <div className="text-sm text-gray-500">{agent.email}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* Selected Agent Preview */}
               {selectedAgent && (
@@ -248,7 +238,7 @@ export function AgentReassignmentModal({
             <Separator />
 
             {/* Warning if same agent */}
-            {selectedAgentId === currentAgent?.id.toString() && (
+                        {selectedAgent && selectedAgent.id === currentAgent?.id && (
               <div className="text-sm text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-200">
                 <div className="flex items-center gap-2">
                   <span className="text-lg">⚠️</span>
@@ -263,7 +253,7 @@ export function AgentReassignmentModal({
             {/* Actions */}
             <div className="flex justify-between items-center pt-4">
               <div className="text-sm text-gray-500">
-                {selectedAgent && selectedAgentId !== currentAgent?.id.toString() && (
+                                {selectedAgent && selectedAgent.id !== currentAgent?.id && (
                   <span>ℹ️ L&apos;agent sera notifié de cette assignation</span>
                 )}
               </div>
@@ -273,7 +263,7 @@ export function AgentReassignmentModal({
                 </Button>
                 <Button
                   onClick={handleReassign}
-                  disabled={!selectedAgentId || isLoading || selectedAgentId === currentAgent?.id.toString()}
+                                    disabled={!selectedAgent || isLoading || selectedAgent.id === currentAgent?.id}
                   className="bg-blue-600 hover:bg-blue-700"
                 >
                   {isLoading ? (
