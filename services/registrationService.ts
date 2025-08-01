@@ -91,4 +91,10 @@ export const registrationService = {
     const response = await apiClient.get<number>(`${BASE_URL}/progress-percentage`);
     return response.data;
   },
+
+  // Récupérer la progression d'un utilisateur spécifique (pour admin)
+  async getUserProgress(userId: number): Promise<RegistrationProgress> {
+    const response = await apiClient.get(`${BASE_URL}/user/${userId}/progress`);
+    return response.data;
+  },
 }

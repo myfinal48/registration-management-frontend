@@ -23,6 +23,7 @@ export const applicationService = {
     if (search) params.search = search;
     if (sort) params.sort = sort;
     params.full = "true"; // Toujours demander les détails complets
+    params.includeSteps = "true"; // Inclure les données des étapes
     
     console.log('Calling API with params:', params);
     const { data } = await apiClient.get<Application[]>(BASE_URL, { params });
@@ -108,8 +109,8 @@ export const applicationService = {
   },
 
   async getUserStepsProgress(userId: number): Promise<any> {
-    // Utiliser l'endpoint existant pour la progression
-    const { data } = await apiClient.get(`/steps/progress`);
+    // Utiliser l'endpoint spécifique pour un utilisateur
+    const { data } = await apiClient.get(`/steps/user/${userId}/progress`);
     return data;
   }
 }

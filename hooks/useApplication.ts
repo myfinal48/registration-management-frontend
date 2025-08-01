@@ -247,6 +247,6 @@ export function useUserStepsProgress(userId: number) {
   return useQuery({
     queryKey: ["user-steps-progress", userId],
     queryFn: () => applicationService.getUserStepsProgress(userId),
-    enabled: false, // Désactiver temporairement
+    enabled: !!userId, // Réactiver pour utiliser l'endpoint /steps/progress
   });
 }

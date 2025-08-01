@@ -41,7 +41,7 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.ADMIN],
   },
   {
-    title: "Gestion des Candidatures",
+    title: "Candidatures",
     href: "/dashboard/applications",
     icon: Calendar,
     roles: [UserRoles.ADMIN],

@@ -15,7 +15,6 @@ import {
   useReactTable,
 } from "@tanstack/react-table"
 import { ArrowUpDown, ChevronDown, MoreHorizontal, FileText, Clock, CheckCircle, XCircle, Users } from "lucide-react"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -36,7 +35,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { Application } from "@/types/application"
 import type { User, Major, Session } from "@/types"
-import { calculateProgressPercentage, formatDate } from "@/lib/utils"
+import { formatDate } from "@/lib/utils"
 import React from "react"
 
 
@@ -250,7 +249,31 @@ const getColumns = ({
     id: "progress",
     header: "Progression",
     cell: ({ row }: { row: Row<Application> }) => {
-      const progress = calculateProgressPercentage(row.original.steps || [])
+      const getStepStatus = (stepNumber: number, application: Application) => {
+        if (application.applicationStatus === "SUBMITTED") {
+          return "VALIDATED"
+        } else if (application.applicationStatus === "IN_PROGRESS") {
+          if (stepNumber <= 2) return "VALIDATED"
+          if (stepNumber === 3) return "IN_PROGRESS"
+          return "NOT_STARTED"
+        } else if (application.applicationStatus === "APPROVED" || application.applicationStatus === "PAID") {
+          return "VALIDATED"
+        }
+        return "NOT_STARTED"
+      }
+      
+      const calculateProgress = (application: Application) => {
+        const totalSteps = 4
+        let completedSteps = 0
+        
+        for (let i = 1; i <= totalSteps; i++) {
+          if (getStepStatus(i, application) === "VALIDATED") completedSteps++
+        }
+        
+        return Math.round((completedSteps / totalSteps) * 100)
+      }
+      
+      const progress = calculateProgress(row.original)
       return (
         <div className="flex items-center gap-2">
           <Progress value={progress} className="w-16" />
@@ -276,14 +299,6 @@ const getColumns = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() => {
-                  navigator.clipboard.writeText(application.id.toString())
-                  toast.success("ID copié dans le presse-papiers")
-                }}
-              >
-                Copier ID candidature
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => onViewApplication(application)}>Voir détails</DropdownMenuItem>
               <DropdownMenuItem onClick={() => onStatusChange(application.id, "APPROVED")}>

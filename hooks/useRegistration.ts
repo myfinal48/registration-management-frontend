@@ -17,6 +17,16 @@ export function useRegistrationProgress() {
   })
 }
 
+// Hook pour récupérer le progrès d'un utilisateur spécifique (pour admin)
+export function useUserRegistrationProgress(userId: number) {
+  return useQuery({
+    queryKey: ["user-registration-progress", userId],
+    queryFn: () => registrationService.getUserProgress(userId),
+    enabled: !!userId,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  })
+}
+
 // Hook pour récupérer une étape spécifique (etape 1-3)
 export function useRegistrationStep(stepNumber: number) {
   return useQuery({
