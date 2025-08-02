@@ -66,7 +66,7 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
   const users = getUsers.data ?? [];
 
   const handleAction = (action: string) => {
-    // Placeholder for action handling
+
     console.log(`Action: ${action} on application ${applicationId}`);
   };
 
@@ -96,33 +96,37 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
   const StatusIcon = statusInfo?.icon || FileText;
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-6 min-h-screen">
       <Button variant="ghost" onClick={() => router.back()} className="mb-4">
         <ArrowLeft className="mr-2 h-4 w-4" />
         Retour
       </Button>
 
-      <div className="flex justify-between items-start mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Candidature {application.id}
-          </h1>
-          <p className="text-muted-foreground">
-            {candidate ? `${candidate.firstName} ${candidate.lastName}` : `User ID: ${application?.userId}`}
-          </p>
-        </div>
-        {statusInfo && (
-          <Badge className={`${statusInfo.color} px-3 py-1 text-sm font-medium`}>
-            <StatusIcon className="mr-2 h-4 w-4" />
-            {statusInfo.label}
-          </Badge>
-        )}
-      </div>
+      <Card className="mb-6">
+        <CardHeader>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="text-3xl">
+                Candidature {application.id}
+              </CardTitle>
+              <p className="text-muted-foreground">
+                {candidate ? `${candidate.firstName} ${candidate.lastName}` : `User ID: ${application?.userId}`}
+              </p>
+            </div>
+            {statusInfo && (
+              <Badge className={`${statusInfo.color} px-3 py-1 text-sm font-medium`}>
+                <StatusIcon className="mr-2 h-4 w-4" />
+                {statusInfo.label}
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Colonne principale */}
+
         <div className="lg:col-span-2 space-y-6">
-          {/* Informations générales */}
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -171,7 +175,7 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
             </CardContent>
           </Card>
 
-          {/* Filières */}
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -202,7 +206,7 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
             </CardContent>
           </Card>
 
-          {/* Progression des étapes */}
+
           <Card>
             <CardHeader>
               <CardTitle>Progression des étapes</CardTitle>
@@ -210,19 +214,21 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
             <CardContent>
               <div className="space-y-4">
                 <Progress value={application.stepIds.length} className="w-full" />
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {application.stepIds?.map(step => {
                     const statusKey = stepIdToStatusMap[step];
                     const stepStatus = applicationStatusConfig[statusKey as keyof typeof applicationStatusConfig];
                     const StepIcon = stepStatus.icon;
                     return (
-                      <div key={step} className="flex items-center gap-2">
-                        <StepIcon className={`h-5 w-5 ${stepStatus.color}`} />
-                        <div>
-                          <p className="font-medium">{step}</p>
-                          <p className={`text-xs ${stepStatus.color}`}>{stepStatus.label}</p>
+                      <Card key={step} className="p-3">
+                        <div className="flex items-center gap-2">
+                          <StepIcon className={`h-5 w-5 ${stepStatus.color}`} />
+                          <div>
+                            <p className="font-medium text-sm">{step}</p>
+                            <p className={`text-xs ${stepStatus.color}`}>{stepStatus.label}</p>
+                          </div>
                         </div>
-                      </div>
+                      </Card>
                     );
                   })}
                 </div>
@@ -231,7 +237,7 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
           </Card>
         </div>
 
-        {/* Colonne latérale */}
+
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -254,28 +260,31 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
               <CardTitle>Historique</CardTitle>
             </CardHeader>
             <CardContent>
-              {/* Logique d'historique à implémenter */}
-              <p className="text-muted-foreground text-sm">Aucun historique disponible.</p>
+              <Card className="p-4 bg-muted/50">
+                <p className="text-muted-foreground text-sm">Aucun historique disponible.</p>
+              </Card>
             </CardContent>
           </Card>
 
-          {/* Informations supplémentaires */}
+
           <Card>
             <CardHeader>
               <CardTitle>Informations système</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <div>
-                <span className="font-medium">ID candidature:</span> {application.id}
-              </div>
-              <div>
-                <span className="font-medium">ID utilisateur:</span> {application?.user?.id}
-              </div>
-              {application.appealIds && application.appealIds.length > 0 && (
+            <CardContent>
+              <Card className="p-4 space-y-2 text-sm">
                 <div>
-                  <span className="font-medium">Recours:</span> {application.appealIds.length}
+                  <span className="font-medium">ID candidature:</span> {application.id}
                 </div>
-              )}
+                <div>
+                  <span className="font-medium">ID utilisateur:</span> {application?.user?.id}
+                </div>
+                {application.appealIds && application.appealIds.length > 0 && (
+                  <div>
+                    <span className="font-medium">Recours:</span> {application.appealIds.length}
+                  </div>
+                )}
+              </Card>
             </CardContent>
           </Card>
         </div>
