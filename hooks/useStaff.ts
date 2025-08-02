@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { CreateCandidateRequestData } from '../types/staff';
 import { staffServices } from "@/services/staffServices";
 import { queryClient } from "@/providers";
-import { StaffCacheKeys } from "@/lib/const";
+import { UserCacheKeys } from "@/lib/cache-keys";
 import type { User } from "@/types";
 
 export const useStaff = () => {
@@ -11,7 +11,7 @@ export const useStaff = () => {
       staffServices.createCandidate(data),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: [StaffCacheKeys.Staffs]
+        queryKey: UserCacheKeys.All
       })
     }
   })
@@ -23,14 +23,14 @@ export const useStaff = () => {
 
 export const useAgents = () => {
   return useQuery<User[]>({
-    queryKey: ['staff', 'AGENT'],
+    queryKey: UserCacheKeys.StaffByRole('AGENT'),
     queryFn: () => staffServices.getStaffByRole('AGENT'),
   })
 }
 
 export const useAllStaff = () => {
   return useQuery<User[]>({
-    queryKey: ['staff', 'all'],
+    queryKey: UserCacheKeys.AllStaff,
     queryFn: () => staffServices.getAllStaff(),
   })
 }

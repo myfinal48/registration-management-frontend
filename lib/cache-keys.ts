@@ -12,9 +12,14 @@ export const ApplicationCacheKeys = {
 } as const;
 
 export const RegistrationCacheKeys = {
+  Base: ["registration"],
   Progress: ["registration-progress"],
   ProgressPercentage: ["registration-progress-percentage"],
   Step: (stepNumber: number) => ["registration-step", stepNumber],
+  UserProgress: (userId: number) => ["user-registration-progress", userId],
+  CanModify: (stepNumber: number) => ["can-modify-step", stepNumber],
+  AllValidated: ["all-validated-steps"],
+  SubmissionStatus: ["submission-status"],
 } as const;
 
 export const SessionCacheKeys = {
@@ -31,6 +36,9 @@ export const MajorCacheKeys = {
 export const UserCacheKeys = {
   All: ["users"],
   Agents: ["agents"],
+  Staff: ["staff"],
+  StaffByRole: (role: string) => ["staff", role],
+  AllStaff: ["staff", "all"],
   ById: (id: number) => ["user", id],
 } as const;
 
