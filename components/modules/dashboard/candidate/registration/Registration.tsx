@@ -24,7 +24,7 @@ function extractErrorMessage(error: unknown): string {
   ) {
     return (error as { response: { data: { message: string } } }).response.data.message;
   }
-  return "Erreur lors de la création de la candidature";
+  return "Une erreur s'est produite. Veuillez réessayer ou contacter le support si le problème persiste.";
 }
 
 export function Registration() {
@@ -33,7 +33,6 @@ export function Registration() {
   const { data: majors = [] } = useMajors();
   const [showMajorsModal, setShowMajorsModal] = useState(false);
   
-  // Validation sécurisée de sessionId
   const activeSessions = getActiveSessions?.data;
   const sessionId = activeSessions && activeSessions.length > 0 ? Number(activeSessions[0].id) : undefined;
   const userId = sessionData?.data?.user?.id ? Number(sessionData.data.user.id) : undefined;
@@ -51,32 +50,28 @@ export function Registration() {
   } = useMyApplicationBySession(sessionId);
 
 
-  // Gestion des erreurs de sessions
   if (getActiveSessions?.error) {
     return (
       <ErrorMessage 
-        message="Impossible de charger les informations de session. Veuillez réessayer."
+        message="Les informations de session ne peuvent pas être chargées. Vérifiez votre connexion internet et réessayez."
         onRetry={() => getActiveSessions.refetch?.()}
       />
     );
   }
 
-  // Gestion des erreurs d'application
   if (applicationError) {
     return (
       <ErrorMessage 
-        message="Impossible de charger les informations de candidature. Veuillez réessayer."
+        message="Vos informations de candidature ne peuvent pas être chargées. Vérifiez votre connexion et réessayez."
         onRetry={refetchApplication}
       />
     );
   }
 
-  // Chargement
   if (isLoadingActiveApplication || getActiveSessions?.isLoading) {
     return <LoadingSpinner />;
   }
 
-  // Aucune session active disponible
   if (!sessionId) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
@@ -127,7 +122,6 @@ export function Registration() {
           </Button>
         </div>
         
-        {/* Modal des filières */}
         <Dialog open={showMajorsModal} onOpenChange={setShowMajorsModal}>
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
