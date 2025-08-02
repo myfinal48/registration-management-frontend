@@ -47,7 +47,6 @@ export function AdminDashboard() {
   const [agentsModal, setAgentsModal] = useState(false)
   const [agentSearch, setAgentSearch] = useState("")
 
-  // React Query hooks
   const { data: applications = [], isLoading: applicationsIsLoading, refetch } = useAllApplications("all");
   const { data: agents = [], isLoading: agentsIsLoading } = useAgents();
   const { data: majors = [], isLoading: majorsIsLoading } = useMajors();
@@ -69,7 +68,6 @@ export function AdminDashboard() {
   const forceSubmitApplicationMutation = useForceSubmitApplication()
 
 
-  // Calculate statistics
   const stats = {
     inProgress: applications.filter((app) => app.applicationStatus === "IN_PROGRESS").length,
     submitted: applications.filter((app) => app.applicationStatus === "SUBMITTED").length,
@@ -78,19 +76,14 @@ export function AdminDashboard() {
     paid: applications.filter((app) => app.applicationStatus === "PAID").length,
   }
 
-  // Filter applications
   const filteredApplications = applications.filter(() => {
     return true
   })
   
-  console.log('Filtered applications:', filteredApplications)
-  console.log('Filtered applications length:', filteredApplications.length)
+
 
   const handleApproveApplication = async (applicationId: number) => {
-    try {
-      await approveApplicationMutation.mutateAsync({ id: applicationId })
-    } catch {
-    }
+    await approveApplicationMutation.mutateAsync({ id: applicationId })
   }
 
   const handleRejectApplication = async (applicationId: number) => {
@@ -100,25 +93,18 @@ export function AdminDashboard() {
 
   const confirmReject = async () => {
     if (rejectModal.applicationId) {
-      try {
-        await validateApplicationMutation.mutateAsync({ 
-          id: rejectModal.applicationId, 
-          status: 'REJECTED',
-          comment: rejectReason || "Aucune raison spécifiée" 
-        })
-        setRejectModal({ isOpen: false, applicationId: null })
-        setRejectReason("")
-      } catch {
-      }
+      await validateApplicationMutation.mutateAsync({ 
+        id: rejectModal.applicationId, 
+        status: 'REJECTED',
+        comment: rejectReason || "Aucune raison spécifiée" 
+      })
+      setRejectModal({ isOpen: false, applicationId: null })
+      setRejectReason("")
     }
   }
 
   const handleMarkAsPaid = async (applicationId: number) => {
-    try {
-      await markAsPaidMutation.mutateAsync(applicationId)
-    } catch {
-      // Error handling is done in the hooks
-    }
+    await markAsPaidMutation.mutateAsync(applicationId)
   }
 
   const handleStatusChange = async (applicationId: number, newStatus: string) => {
@@ -138,14 +124,11 @@ export function AdminDashboard() {
   }
 
   const handleAgentAssignment = async (applicationId: number, agentId: number) => {
-    try {
-      const application = applications.find((app) => app.id === applicationId)
-      if (application?.assignedAgentId) {
-        await reassignAgentMutation.mutateAsync({ id: applicationId, newAgentId: agentId })
-      } else {
-        await assignAgentMutation.mutateAsync({ id: applicationId, agentId })
-      }
-    } catch {
+    const application = applications.find((app) => app.id === applicationId)
+    if (application?.assignedAgentId) {
+      await reassignAgentMutation.mutateAsync({ id: applicationId, newAgentId: agentId })
+    } else {
+      await assignAgentMutation.mutateAsync({ id: applicationId, agentId })
     }
   }
 
@@ -154,17 +137,11 @@ export function AdminDashboard() {
   }
 
   const handleResetSteps = async (userId: number) => {
-    try {
-      await resetStepsMutation.mutateAsync(userId)
-    } catch {
-    }
+    await resetStepsMutation.mutateAsync(userId)
   }
 
   const handleRevertApplication = async (userId: number) => {
-    try {
-      await revertApplicationMutation.mutateAsync(userId)
-    } catch {
-    }
+    await revertApplicationMutation.mutateAsync(userId)
   }
 
   const handleDeleteApplication = async (applicationId: number) => {
@@ -173,52 +150,39 @@ export function AdminDashboard() {
 
   const confirmDelete = async () => {
     if (deleteConfirmation.applicationId) {
-      try {
-        await deleteApplicationMutation.mutateAsync(deleteConfirmation.applicationId)
-        setDeleteConfirmation({ isOpen: false, applicationId: null })
-      } catch {
-      }
+      await deleteApplicationMutation.mutateAsync(deleteConfirmation.applicationId)
+      setDeleteConfirmation({ isOpen: false, applicationId: null })
     }
   }
 
   const handleForceSubmitApplication = async (applicationId: number) => {
-    try {
-      const application = applications.find((app) => app.id === applicationId)
-      if (!application) {
-        toast.error("Candidature non trouvée")
-        return
-      }
-
-      // Utiliser les filières déjà sélectionnées ou demander à l'utilisateur
-      const primaryMajorId = application.primaryMajorId
-      const secondaryMajorId = application.secondaryMajorId
-
-      if (!primaryMajorId) {
-        toast.error("Aucune filière principale sélectionnée")
-        return
-      }
-
-      await forceSubmitApplicationMutation.mutateAsync({ 
-        id: applicationId, 
-        primaryMajorId,
-        secondaryMajorId: secondaryMajorId || undefined
-      })
-    } catch {
-      // Error handling is done in the hook
+    const application = applications.find((app) => app.id === applicationId)
+    if (!application) {
+      toast.error("Candidature non trouvée")
+      return
     }
+
+    const primaryMajorId = application.primaryMajorId
+    const secondaryMajorId = application.secondaryMajorId
+
+    if (!primaryMajorId) {
+      toast.error("Aucune filière principale sélectionnée")
+      return
+    }
+
+    await forceSubmitApplicationMutation.mutateAsync({ 
+      id: applicationId, 
+      primaryMajorId,
+      secondaryMajorId: secondaryMajorId || undefined
+    })
   }
 
   const handleValidateApplication = async (applicationId: number, status: 'APPROVED' | 'REJECTED', comment?: string) => {
     if (status === 'REJECTED') {
-      // Pour le rejet, utiliser le modal existant
       setRejectModal({ isOpen: true, applicationId })
       setRejectReason(comment || "")
     } else {
-      // Pour l'approbation, valider directement
-      try {
-        await validateApplicationMutation.mutateAsync({ id: applicationId, status, comment })
-      } catch {
-      }
+      await validateApplicationMutation.mutateAsync({ id: applicationId, status, comment })
     }
   }
 
@@ -230,7 +194,6 @@ export function AdminDashboard() {
   return (
     <div className="min-h-scree">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold">📊 Gestion des candidatures</h1>
@@ -240,7 +203,6 @@ export function AdminDashboard() {
           </Button>
         </div>
 
-        {/* Statistics Cards */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -293,7 +255,6 @@ export function AdminDashboard() {
           </Card>
         </div>
 
-        {/* Applications Data Table */}
         <ApplicationsDataTable
           users={users}
           isLoading={isLoading}
@@ -311,7 +272,6 @@ export function AdminDashboard() {
           onOpenAgentsModal={() => setAgentsModal(true)}
         />
 
-        {/* Application Detail Modal */}
         {selectedApplication && (
           <ApplicationDetailModal 
             application={selectedApplication}
@@ -330,7 +290,6 @@ export function AdminDashboard() {
           />
         )}
 
-        {/* Agent Reassignment Modal */}
         <AgentReassignmentModal
           application={reassignmentApplication}
           agents={agents}
@@ -342,7 +301,6 @@ export function AdminDashboard() {
           isLoading={assignAgentMutation.isPending || reassignAgentMutation.isPending}
         />
 
-        {/* Delete Confirmation Dialog */}
         <Dialog open={deleteConfirmation.isOpen} onOpenChange={(open) => !open && setDeleteConfirmation({ isOpen: false, applicationId: null })}>
           <DialogContent className="max-w-md mx-auto">
             <DialogHeader>
@@ -372,7 +330,6 @@ export function AdminDashboard() {
           </DialogContent>
         </Dialog>
 
-        {/* Rejection Modal */}
         <Dialog open={rejectModal.isOpen} onOpenChange={(open) => !open && setRejectModal({ isOpen: false, applicationId: null })}>
           <DialogContent className="max-w-md mx-auto">
             <DialogHeader>
@@ -414,7 +371,6 @@ export function AdminDashboard() {
           </DialogContent>
         </Dialog>
 
-        {/* Agents Modal */}
         <Dialog open={agentsModal} onOpenChange={setAgentsModal}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
