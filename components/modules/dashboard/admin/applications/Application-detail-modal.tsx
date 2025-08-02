@@ -17,6 +17,7 @@ import { formatDate, getStatusColor, getStepStatusColor } from "@/lib/utils"
 import type { User } from "@/types/user"
 import type { Major } from "@/types/major"
 import type { Session } from "@/types/session"
+import { StepStatus } from "@/types/registration"
 
 
 
@@ -50,33 +51,29 @@ export function ApplicationDetailModal({
   onDeleteApplication,
 }: Readonly<ApplicationDetailModalProps>) {
 
-  const getStepStatusIcon = (status: string) => {
+  const getStepStatusIcon = (status: StepStatus) => {
     switch (status) {
-      case "VALIDATED":
+      case StepStatus.VALIDATED:
         return "✅"
-      case "IN_PROGRESS":
+      case StepStatus.IN_PROGRESS:
         return "🔄"
       default:
         return "⏸️"
     }
   }
 
-  const getStepStatus = (stepNumber: number) => {
-    // Fallback basé sur le statut de l'application
+  const getStepStatus = (stepNumber: number): StepStatus => {
     if (application.applicationStatus === "SUBMITTED") {
-      // Si soumise, toutes les étapes sont validées
-      return "VALIDATED"
+      return StepStatus.VALIDATED
     } else if (application.applicationStatus === "IN_PROGRESS") {
-      // Si en cours, progression réaliste
-      if (stepNumber <= 2) return "VALIDATED"
-      if (stepNumber === 3) return "IN_PROGRESS"
-      return "NOT_STARTED"
+      if (stepNumber <= 2) return StepStatus.VALIDATED
+      if (stepNumber === 3) return StepStatus.IN_PROGRESS
+      return StepStatus.NOT_STARTED
     } else if (application.applicationStatus === "APPROVED" || application.applicationStatus === "PAID") {
-      // Si approuvée/payée, toutes les étapes sont validées
-      return "VALIDATED"
+      return StepStatus.VALIDATED
     }
     
-    return "NOT_STARTED"
+    return StepStatus.NOT_STARTED
   }
 
   const calculateProgress = () => {
@@ -84,7 +81,7 @@ export function ApplicationDetailModal({
     let completedSteps = 0
     
     for (let i = 1; i <= totalSteps; i++) {
-      if (getStepStatus(i) === "VALIDATED") completedSteps++
+      if (getStepStatus(i) === StepStatus.VALIDATED) completedSteps++
     }
     
     return Math.round((completedSteps / totalSteps) * 100)
@@ -118,7 +115,7 @@ export function ApplicationDetailModal({
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Application Info */}
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-sm font-medium">Statut de candidature</p>
@@ -181,7 +178,7 @@ export function ApplicationDetailModal({
 
           <Separator />
 
-          {/* Fields */}
+
           <div>
             <p className="text-sm font-medium">Filières</p>
             <div className="mt-1 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -208,7 +205,7 @@ export function ApplicationDetailModal({
 
           <Separator />
 
-          {/* Additional Information */}
+
           <div>
             <h3 className="text-lg font-medium mb-4">📄 Informations détaillées</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -242,7 +239,7 @@ export function ApplicationDetailModal({
 
           <Separator />
 
-          {/* Steps Progress */}
+
           <div>
             <div className="flex items-center gap-2 mb-4">
               <h3 className="text-lg font-medium">📋 Progression des étapes</h3>
@@ -263,9 +260,9 @@ export function ApplicationDetailModal({
                 ]
 
                 let statusText
-                if (stepStatus === "VALIDATED") {
+                if (stepStatus === StepStatus.VALIDATED) {
                   statusText = "Validé"
-                } else if (stepStatus === "IN_PROGRESS") {
+                } else if (stepStatus === StepStatus.IN_PROGRESS) {
                   statusText = "En cours"
                 } else {
                   statusText = "Non commencé"
@@ -293,7 +290,7 @@ export function ApplicationDetailModal({
 
           <Separator />
 
-          {/* Actions */}
+
           <div>
             <h3 className="text-lg font-medium mb-4">🎬 Actions</h3>
             <div className="flex flex-wrap gap-2">

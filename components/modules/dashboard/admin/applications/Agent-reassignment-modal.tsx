@@ -59,7 +59,7 @@ export function AgentReassignmentModal({
     }
   }
 
-  // Filter agents based on search term
+
   const filteredAgents = useMemo(() => {
     if (!searchTerm) return agents
 
@@ -70,14 +70,14 @@ export function AgentReassignmentModal({
     )
   }, [agents, searchTerm])
 
-  // Reset selectedAgentId when search changes and current selection is not in filtered results
+
     useEffect(() => {
     if (selectedAgent && !filteredAgents.find(agent => agent.id === selectedAgent.id)) {
       setSelectedAgent(null)
     }
   }, [filteredAgents, selectedAgent])
 
-  // Reset form when modal opens/closes
+
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       setSearchTerm("")
@@ -117,7 +117,7 @@ export function AgentReassignmentModal({
 
         {application && (
           <div className="space-y-6">
-            {/* Application Info */}
+
             <div className="bg-gray-50 p-4 rounded-lg">
               <h3 className="text-lg font-medium mb-3">📄 Informations de la candidature</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -149,7 +149,7 @@ export function AgentReassignmentModal({
 
             <Separator />
 
-            {/* Current Agent */}
+
             <div>
               <h3 className="text-lg font-medium mb-3">👥 Agent actuellement assigné</h3>
               <div className="p-4 border rounded-lg bg-blue-50">
@@ -172,7 +172,7 @@ export function AgentReassignmentModal({
 
             <Separator />
 
-            {/* Agent Search and Selection */}
+
             <div className="space-y-4">
               <h3 className="text-lg font-medium">🔍 Sélectionner un nouvel agent</h3>
               
@@ -197,7 +197,7 @@ export function AgentReassignmentModal({
                 )}
               </div>
 
-              {/* Liste des résultats de recherche */}
+
               {searchTerm && filteredAgents.length > 0 && (
                 <div className="mt-4 border rounded-lg max-h-60 overflow-y-auto">
                   {filteredAgents.map((agent) => (
@@ -217,7 +217,7 @@ export function AgentReassignmentModal({
                 </div>
               )}
 
-              {/* Selected Agent Preview */}
+
               {selectedAgent && (
                 <div className="p-4 border rounded-lg bg-green-50">
                   <h4 className="text-sm font-medium text-gray-600 mb-2">✅ Nouvel agent sélectionné</h4>
@@ -237,7 +237,7 @@ export function AgentReassignmentModal({
 
             <Separator />
 
-            {/* Warning if same agent */}
+
                         {selectedAgent && selectedAgent.id === currentAgent?.id && (
               <div className="text-sm text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-200">
                 <div className="flex items-center gap-2">
@@ -250,7 +250,7 @@ export function AgentReassignmentModal({
               </div>
             )}
 
-            {/* Actions */}
+
             <div className="flex justify-between items-center pt-4">
               <div className="text-sm text-gray-500">
                                 {selectedAgent && selectedAgent.id !== currentAgent?.id && (
