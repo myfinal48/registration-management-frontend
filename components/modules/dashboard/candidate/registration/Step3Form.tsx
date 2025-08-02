@@ -12,6 +12,7 @@ import type { StepStatus, Step3Data } from "@/types/registration"
 import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
+import { HttpStatus, isHttpError } from "@/lib/http-status";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
@@ -102,10 +103,10 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
 
   const saveStep3 = useSaveStep3();
   const updateStep3 = useUpdateStep3();
-  // Utiliser PUT seulement si on a des données existantes dans stepData
-  const isUpdate = stepData && stepData.dataObject;
+
+  const isUpdate = Boolean(stepData && stepData.dataObject);
   
-  // Vérifier si les étapes peuvent être modifiées selon le statut de l'application
+
   const { getActiveSessions } = useSessions();
   const activeSession = getActiveSessions?.data?.[0];
   const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
@@ -124,57 +125,53 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
         toast.success(isUpdate ? "Parcours scolaire mis à jour avec succès !" : "Parcours scolaire enregistré !");
         onComplete();
       },
-      onError: (error: unknown) => {
-        // Si l'update échoue, essayer de créer à la place
-        if (isUpdate) {
-          saveStep3.mutate(payload, {
-            onSuccess: () => {
-              toast.success("Parcours scolaire enregistré !");
-              onComplete();
-            },
-            onError: (createError: unknown) => {
-              // Si erreur 409 (conflit), essayer l'update à la place
-              if (typeof createError === 'object' && createError !== null && 'response' in createError) {
-                const axiosError = createError as { response?: { status?: number } };
-                if (axiosError.response?.status === 409) {
-                  updateStep3.mutate(payload, {
-                    onSuccess: () => {
-                      toast.success("Parcours scolaire mis à jour avec succès !");
-                      onComplete();
-                    },
-                    onError: (updateError: unknown) => {
-                      const errorMessage = extractErrorMessage(updateError);
-                      toast.error(errorMessage);
-                    }
-                  });
-                  return;
-                }
-              }
-              const errorMessage = extractErrorMessage(createError);
-              toast.error(errorMessage);
-            }
-          });
+      onError: (error: unknown) => handleStepError(error, isUpdate, payload)
+    });
+  };
+
+  const handleStepError = (error: unknown, wasUpdate: boolean, payload: Step3Data) => {
+    if (wasUpdate) {
+      handleUpdateError(error, payload);
+    } else {
+      handleCreateError(error, payload);
+    }
+  };
+
+  const handleUpdateError = (error: unknown, payload: Step3Data) => {
+    saveStep3.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Parcours scolaire enregistré !");
+        onComplete();
+      },
+      onError: (createError: unknown) => {
+        if (isHttpError(createError, HttpStatus.CONFLICT)) {
+          retryWithUpdate(payload);
         } else {
-          // Si erreur 409 sur la création, essayer l'update
-          if (typeof error === 'object' && error !== null && 'response' in error) {
-            const axiosError = error as { response?: { status?: number } };
-            if (axiosError.response?.status === 409) {
-              updateStep3.mutate(payload, {
-                onSuccess: () => {
-                  toast.success("Parcours scolaire mis à jour avec succès !");
-                  onComplete();
-                },
-                onError: (updateError: unknown) => {
-                  const errorMessage = extractErrorMessage(updateError);
-                  toast.error(errorMessage);
-                }
-              });
-              return;
-            }
-          }
-          const errorMessage = extractErrorMessage(error);
+          const errorMessage = extractErrorMessage(createError);
           toast.error(errorMessage);
         }
+      }
+    });
+  };
+
+  const handleCreateError = (error: unknown, payload: Step3Data) => {
+    if (isHttpError(error, HttpStatus.CONFLICT)) {
+      retryWithUpdate(payload);
+    } else {
+      const errorMessage = extractErrorMessage(error);
+      toast.error(errorMessage);
+    }
+  };
+
+  const retryWithUpdate = (payload: Step3Data) => {
+    updateStep3.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Parcours scolaire mis à jour avec succès !");
+        onComplete();
+      },
+      onError: (updateError: unknown) => {
+        const errorMessage = extractErrorMessage(updateError);
+        toast.error(errorMessage);
       }
     });
   };

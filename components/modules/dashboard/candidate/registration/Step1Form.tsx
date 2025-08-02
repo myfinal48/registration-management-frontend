@@ -12,6 +12,7 @@ import { Plus, Trash2 } from "lucide-react"
 import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
+import { HttpStatus, isHttpError } from "@/lib/http-status";
 import type { Step1Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
@@ -116,9 +117,9 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
 
   const saveStep1 = useSaveStep1();
   const updateStep1 = useUpdateStep1();
-  // Utiliser PUT seulement si on a des données existantes dans stepData
-  const isUpdate = stepData && stepData.dataObject;
-  // Vérifier si les étapes peuvent être modifiées selon le statut de l'application
+
+  const isUpdate = Boolean(stepData && stepData.dataObject);
+
   const { getActiveSessions } = useSessions();
   const activeSession = getActiveSessions?.data?.[0];
   const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
@@ -148,57 +149,53 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
         toast.success(isUpdate ? "Informations mises à jour avec succès !" : "Informations enregistrées !");
         onNext();
       },
-      onError: (error: unknown) => {
-        // Si l'update échoue, essayer de créer à la place
-        if (isUpdate) {
-          saveStep1.mutate(payload, {
-            onSuccess: () => {
-              toast.success("Informations enregistrées !");
-              onNext();
-            },
-            onError: (createError: unknown) => {
-              // Si erreur 409 (conflit), essayer l'update à la place
-              if (typeof createError === 'object' && createError !== null && 'response' in createError) {
-                const axiosError = createError as { response?: { status?: number } };
-                if (axiosError.response?.status === 409) {
-                  updateStep1.mutate(payload, {
-                    onSuccess: () => {
-                      toast.success("Informations mises à jour avec succès !");
-                      onNext();
-                    },
-                    onError: (updateError: unknown) => {
-                      const errorMessage = extractErrorMessage(updateError);
-                      toast.error(errorMessage);
-                    }
-                  });
-                  return;
-                }
-              }
-              const errorMessage = extractErrorMessage(createError);
-              toast.error(errorMessage);
-            }
-          });
+      onError: (error: unknown) => handleStepError(error, isUpdate, payload)
+    });
+  };
+
+  const handleStepError = (error: unknown, wasUpdate: boolean, payload: Step1Data) => {
+    if (wasUpdate) {
+      handleUpdateError(error, payload);
+    } else {
+      handleCreateError(error, payload);
+    }
+  };
+
+  const handleUpdateError = (error: unknown, payload: Step1Data) => {
+    saveStep1.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Informations enregistrées !");
+        onNext();
+      },
+      onError: (createError: unknown) => {
+        if (isHttpError(createError, HttpStatus.CONFLICT)) {
+          retryWithUpdate(payload);
         } else {
-          // Si erreur 409 sur la création, essayer l'update
-          if (typeof error === 'object' && error !== null && 'response' in error) {
-            const axiosError = error as { response?: { status?: number } };
-            if (axiosError.response?.status === 409) {
-              updateStep1.mutate(payload, {
-                onSuccess: () => {
-                  toast.success("Informations mises à jour avec succès !");
-                  onNext();
-                },
-                onError: (updateError: unknown) => {
-                  const errorMessage = extractErrorMessage(updateError);
-                  toast.error(errorMessage);
-                }
-              });
-              return;
-            }
-          }
-          const errorMessage = extractErrorMessage(error);
+          const errorMessage = extractErrorMessage(createError);
           toast.error(errorMessage);
         }
+      }
+    });
+  };
+
+  const handleCreateError = (error: unknown, payload: Step1Data) => {
+    if (isHttpError(error, HttpStatus.CONFLICT)) {
+      retryWithUpdate(payload);
+    } else {
+      const errorMessage = extractErrorMessage(error);
+      toast.error(errorMessage);
+    }
+  };
+
+  const retryWithUpdate = (payload: Step1Data) => {
+    updateStep1.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Informations mises à jour avec succès !");
+        onNext();
+      },
+      onError: (updateError: unknown) => {
+        const errorMessage = extractErrorMessage(updateError);
+        toast.error(errorMessage);
       }
     });
   };
