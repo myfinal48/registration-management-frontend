@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge"
 import { CheckCircle, Clock, XCircle, Circle } from "lucide-react"
 import { StepStatus, RegistrationProgress } from "@/types/registration"
 import { REGISTRATION_PROGRESS_STEPS } from "@/lib/const"
-import { useProgressPercentage } from "@/hooks/useRegistration"
 
 interface RegistrationProgressProps {
   progress: RegistrationProgress
@@ -14,7 +13,32 @@ interface RegistrationProgressProps {
 
 export function RegistrationProgressComponent({ progress, currentStep }: Readonly<RegistrationProgressProps>) {
   const steps = REGISTRATION_PROGRESS_STEPS
-  const { data: progressPercentage = 0 } = useProgressPercentage()
+  // Calculer le pourcentage basé sur les données de progrès réelles
+  const calculateProgressPercentage = () => {
+    
+    // Vérifier si progress est défini et est un tableau
+    if (!progress || !Array.isArray(progress)) {
+      return 0;
+    }
+    
+    let percent = 0;
+    
+    // Étapes 1-3 : 20% chacune si IN_PROGRESS ou VALIDATED
+    for (let i = 0; i < 3; i++) {
+      if (progress[i] === StepStatus.IN_PROGRESS || progress[i] === StepStatus.VALIDATED) {
+        percent += 20;
+      }
+    }
+    
+    // Étape 4 : 20% si VALIDATED (documents uploadés)
+    if (progress[3] === StepStatus.VALIDATED) {
+      percent += 20;
+    }
+    
+    return Math.min(percent, 100);
+  };
+  
+  const progressPercentage = calculateProgressPercentage();
 
   const getStepStatus = (stepIndex: number): StepStatus | null => {
     if (stepIndex < 0 || stepIndex >= progress.length) {

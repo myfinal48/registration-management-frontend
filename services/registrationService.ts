@@ -99,37 +99,7 @@ export const registrationService = {
     return response.data;
   },
 
-  // Récupérer le pourcentage de progression - utiliser l'endpoint progress au lieu de progress-percentage
-  async getProgressPercentage(): Promise<number> {
-    try {
-      // Calculer le pourcentage à partir du progrès
-      const progress = await this.getProgress();
-      if (!Array.isArray(progress)) return 0;
-      
-      // Logique : 20% par étape (1-3 = 60%, 4 = 20%, 5 = 20%)
-      let percent = 0;
-      
-      // Étapes 1-3 : 20% chacune si IN_PROGRESS ou VALIDATED
-      for (let i = 0; i < 3; i++) {
-        const status = progress[i];
-        if (status === 'IN_PROGRESS' || status === 'VALIDATED') {
-          percent += 20;
-        }
-      }
-      
-      // Étape 4 : 20% si VALIDATED
-      if (progress[3] === 'VALIDATED') {
-        percent += 20;
-      }
-      
-      // Note: L'étape 5 (soumission) sera gérée par le backend via l'application status
-      
-      return Math.min(percent, 100);
-    } catch (error: unknown) {
-      console.warn('Erreur lors du calcul du pourcentage de progrès:', error);
-      return 0;
-    }
-  },
+
 
   // Récupérer une étape par son ID
   async getStepById(stepId: number): Promise<StepRegistration> {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSessions } from "@/hooks/useSessions";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
-import { useRegistrationProgress, useCompleteStep4, useProgressPercentage } from "@/hooks/useRegistration";
+import { useRegistrationProgress, useCompleteStep4 } from "@/hooks/useRegistration";
 import { StepStatus } from "@/types/registration";
 import { StepRegistration } from "@/types";
 import { queryClient } from "@/providers";
@@ -35,7 +35,6 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
   const [secondaryMajorId, setSecondaryMajorId] = useState<number | undefined>();
 
   const { data: progress } = useRegistrationProgress();
-  const { data: backendPercent } = useProgressPercentage();
   const { getActiveSessions } = useSessions();
   const { data: activeSessions } = getActiveSessions;
   const activeSession = activeSessions?.[0];
@@ -89,8 +88,25 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
 
   const progressArray = Array.isArray(progress) ? progress : [];
   
-  // Utiliser le pourcentage du backend qui implémente la logique correcte
-  const percent = backendPercent ?? 0;
+  // Calculer le pourcentage localement basé sur les données de progrès
+  const calculateProgressPercentage = () => {
+    if (!progress || !Array.isArray(progress)) return 0;
+    
+    let percent = 0;
+    // Étapes 1-3 : 20% chacune si IN_PROGRESS ou VALIDATED
+    for (let i = 0; i < 3; i++) {
+      if (progress[i] === StepStatus.IN_PROGRESS || progress[i] === StepStatus.VALIDATED) {
+        percent += 20;
+      }
+    }
+    // Étape 4 : 20% si VALIDATED
+    if (progress[3] === StepStatus.VALIDATED) {
+      percent += 20;
+    }
+    return Math.min(percent, 100);
+  };
+  
+  const percent = calculateProgressPercentage();
 
   const canSubmit = hasApplicationForActiveSession
     ? progressArray.length >= 3 && progressArray.slice(0, 3).every((s) => s === StepStatus.IN_PROGRESS || s === StepStatus.VALIDATED)

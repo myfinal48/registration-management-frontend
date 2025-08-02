@@ -238,21 +238,4 @@ export function useSubmitSteps() {
   });
 }
 
-// Hook pour récupérer le pourcentage de progression
-export function useProgressPercentage() {
-  return useQuery({
-    queryKey: RegistrationCacheKeys.ProgressPercentage,
-    queryFn: registrationService.getProgressPercentage,
-    staleTime: 1000 * 60 * 2, // 2 minutes
-    retry: (failureCount, error) => {
-      // Ne pas retry si c'est une erreur 404 (pas de progrès trouvé)
-      if (error && typeof error === 'object' && 'response' in error) {
-        const axiosError = error as { response?: { status?: number } };
-        if (axiosError.response?.status === 404) {
-          return false;
-        }
-      }
-      return failureCount < 3;
-    },
-  })
-}
+
