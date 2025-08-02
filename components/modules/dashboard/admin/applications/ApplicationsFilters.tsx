@@ -15,7 +15,7 @@ interface ApplicationsFiltersProps {
   isLoadingStatuses: boolean;
 }
 
-// Ce dictionnaire est la source unique pour les libellés des statuts
+
 const statusLabels: Record<string, string> = {
   SUBMITTED: "Soumises",
   IN_PROGRESS: "En cours",
@@ -29,7 +29,7 @@ export function ApplicationsFilters({
                                       onStatusFilterChange,
                                       searchFilter,
                                       onSearchFilterChange,
-                                      // Les props sont maintenant utilisées
+
                                       statuses,
                                       isLoadingStatuses,
                                     }: Readonly<ApplicationsFiltersProps>) {
@@ -42,7 +42,7 @@ export function ApplicationsFilters({
 
   return (
       <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-muted/50 rounded-lg">
-        {/* Recherche */}
+
         <div className="relative flex-1 w-full sm:w-auto">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
@@ -53,7 +53,7 @@ export function ApplicationsFilters({
           />
         </div>
 
-        {/* Filtre par statut (maintenant dynamique) */}
+
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-muted-foreground" />
           <Select value={statusFilter} onValueChange={onStatusFilterChange} disabled={isLoadingStatuses}>
@@ -75,7 +75,7 @@ export function ApplicationsFilters({
           </Select>
         </div>
 
-        {/* Bouton pour effacer les filtres */}
+
         {hasActiveFilters && (
             <Button
                 variant="outline"
@@ -88,7 +88,7 @@ export function ApplicationsFilters({
             </Button>
         )}
 
-        {/* Affichage des filtres actifs (pas de changement ici) */}
+
         {hasActiveFilters && (
             <div className="flex items-center gap-2 flex-wrap mt-4 sm:mt-0">
               {statusFilter && statusFilter !== "all" && (
