@@ -108,9 +108,30 @@ export const applicationService = {
     return data;
   },
 
-  async getUserStepsProgress(userId: number): Promise<any> {
+  async getUserStepsProgress(userId: number): Promise<StepProgress[]> {
     // Utiliser l'endpoint spécifique pour un utilisateur
     const { data } = await apiClient.get(`/steps/user/${userId}/progress`);
+    return data;
+  },
+
+  async validateApplication(id: number, status: 'APPROVED' | 'REJECTED', comment?: string): Promise<string> {
+    const payload = {
+      status,
+      comment: comment || ''
+    };
+    const { data } = await apiClient.patch<string>(`${BASE_URL}/${id}/validate`, payload);
+    return data;
+  },
+
+  async forceSubmitApplication(id: number, primaryMajorId: number, secondaryMajorId?: number): Promise<string> {
+    const params = new URLSearchParams();
+    params.append('primaryMajorId', primaryMajorId.toString());
+    
+    if (secondaryMajorId !== undefined && secondaryMajorId !== null) {
+      params.append('secondaryMajorId', secondaryMajorId.toString());
+    }
+
+    const { data } = await apiClient.post<string>(`${BASE_URL}/force-submit/${id}?${params.toString()}`);
     return data;
   }
 }

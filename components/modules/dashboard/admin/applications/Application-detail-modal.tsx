@@ -6,12 +6,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
 import {
-  CheckCircle,
-  XCircle,
-  DollarSign,
   RotateCcw,
   RefreshCw,
   Trash2,
+  Send,
 } from "lucide-react"
 import type { Application } from "@/types/application"
 import { formatDate, getStatusColor, getStepStatusColor } from "@/lib/utils"
@@ -31,6 +29,8 @@ interface ApplicationDetailModalProps {
   onClose: () => void
   onOpenReassignmentModal: (application: Application) => void
   onStatusChange: (applicationId: number, newStatus: string) => void
+  onValidateApplication: (applicationId: number, status: 'APPROVED' | 'REJECTED', comment?: string) => void
+  onForceSubmitApplication: (applicationId: number) => void
   onRevertApplication: (userId: number) => void
   onResetSteps: (userId: number) => void
   onDeleteApplication: (applicationId: number) => void
@@ -44,7 +44,7 @@ export function ApplicationDetailModal({
   agents,
   onClose,
   onOpenReassignmentModal,
-  onStatusChange,
+  onForceSubmitApplication,
   onRevertApplication,
   onResetSteps,
   onDeleteApplication,
@@ -298,25 +298,12 @@ export function ApplicationDetailModal({
             <h3 className="text-lg font-medium mb-4">🎬 Actions</h3>
             <div className="flex flex-wrap gap-2">
               <Button
-                onClick={() => onStatusChange(application.id, "APPROVED")}
-                className="bg-green-600 hover:bg-green-700"
+                onClick={() => onForceSubmitApplication(application.id)}
+                className="bg-orange-600 hover:bg-orange-700"
+                disabled={application.applicationStatus === "SUBMITTED" || application.applicationStatus === "APPROVED" || application.applicationStatus === "PAID"}
               >
-                <CheckCircle className="h-4 w-4 mr-2" />
-                Approuver
-              </Button>
-              <Button
-                onClick={() => onStatusChange(application.id, "REJECTED")}
-                variant="destructive"
-              >
-                <XCircle className="h-4 w-4 mr-2" />
-                Rejeter
-              </Button>
-              <Button
-                onClick={() => onStatusChange(application.id, "PAID")}
-                className="bg-purple-600 hover:bg-purple-700"
-              >
-                <DollarSign className="h-4 w-4 mr-2" />
-                Marquer payée
+                <Send className="h-4 w-4 mr-2" />
+                Forcer la soumission
               </Button>
               <Button onClick={() => onRevertApplication(application.userId)} variant="outline">
                 <RotateCcw className="h-4 w-4 mr-2" />

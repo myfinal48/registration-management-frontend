@@ -250,3 +250,35 @@ export function useUserStepsProgress(userId: number) {
     enabled: !!userId, // Réactiver pour utiliser l'endpoint /steps/progress
   });
 }
+
+// Hook pour valider/rejeter une candidature avec le nouvel endpoint
+export function useValidateApplication() {
+  return useMutation({
+    mutationFn: ({ id, status, comment }: { id: number; status: 'APPROVED' | 'REJECTED'; comment?: string }) => 
+      applicationService.validateApplication(id, status, comment),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      const message = variables.status === 'APPROVED' ? 'Candidature approuvée avec succès' : 'Candidature rejetée';
+      toast.success(message);
+    },
+    onError: (err: AxiosError<{ message?: string }>) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de la validation de la candidature");
+    },
+  });
+}
+
+// Hook pour forcer la soumission d'une candidature (ADMIN seulement)
+export function useForceSubmitApplication() {
+  return useMutation({
+    mutationFn: ({ id, primaryMajorId, secondaryMajorId }: { id: number; primaryMajorId: number; secondaryMajorId?: number }) => 
+      applicationService.forceSubmitApplication(id, primaryMajorId, secondaryMajorId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+      queryClient.invalidateQueries({ queryKey: ["my-applications"] });
+      toast.success("Candidature soumise avec succès (forcée par ADMIN)");
+    },
+    onError: (err: AxiosError<{ message?: string }>) => {
+      toast.error(err?.response?.data?.message || "Erreur lors de la soumission forcée de la candidature");
+    },
+  });
+}

@@ -24,13 +24,14 @@ import type { Application } from "@/types/application"
 import {
   useAllApplications,
   useApproveApplication,
-  useRejectApplication,
   useMarkApplicationAsPaid,
   useAssignAgent,
   useReassignAgent,
   useRevertApplication,
   useResetSteps,
   useDeleteApplication,
+  useValidateApplication,
+  useForceSubmitApplication,
 } from "@/hooks/useApplication"
 import { useUsers } from "@/hooks/useUsers"
 import { useAgents } from "@/hooks/useStaff"
@@ -58,13 +59,14 @@ export function AdminDashboard() {
 
   const isLoading = applicationsIsLoading || usersIsLoading || agentsIsLoading || majorsIsLoading || sessionsIsLoading;
   const approveApplicationMutation = useApproveApplication()
-  const rejectApplicationMutation = useRejectApplication()
   const markAsPaidMutation = useMarkApplicationAsPaid()
   const assignAgentMutation = useAssignAgent()
   const reassignAgentMutation = useReassignAgent()
   const revertApplicationMutation = useRevertApplication()
   const resetStepsMutation = useResetSteps()
   const deleteApplicationMutation = useDeleteApplication()
+  const validateApplicationMutation = useValidateApplication()
+  const forceSubmitApplicationMutation = useForceSubmitApplication()
 
 
   // Calculate statistics
@@ -99,9 +101,10 @@ export function AdminDashboard() {
   const confirmReject = async () => {
     if (rejectModal.applicationId) {
       try {
-        await rejectApplicationMutation.mutateAsync({ 
+        await validateApplicationMutation.mutateAsync({ 
           id: rejectModal.applicationId, 
-          reason: rejectReason || "Aucune raison spécifiée" 
+          status: 'REJECTED',
+          comment: rejectReason || "Aucune raison spécifiée" 
         })
         setRejectModal({ isOpen: false, applicationId: null })
         setRejectReason("")
@@ -173,6 +176,47 @@ export function AdminDashboard() {
       try {
         await deleteApplicationMutation.mutateAsync(deleteConfirmation.applicationId)
         setDeleteConfirmation({ isOpen: false, applicationId: null })
+      } catch {
+      }
+    }
+  }
+
+  const handleForceSubmitApplication = async (applicationId: number) => {
+    try {
+      const application = applications.find((app) => app.id === applicationId)
+      if (!application) {
+        toast.error("Candidature non trouvée")
+        return
+      }
+
+      // Utiliser les filières déjà sélectionnées ou demander à l'utilisateur
+      const primaryMajorId = application.primaryMajorId
+      const secondaryMajorId = application.secondaryMajorId
+
+      if (!primaryMajorId) {
+        toast.error("Aucune filière principale sélectionnée")
+        return
+      }
+
+      await forceSubmitApplicationMutation.mutateAsync({ 
+        id: applicationId, 
+        primaryMajorId,
+        secondaryMajorId: secondaryMajorId || undefined
+      })
+    } catch {
+      // Error handling is done in the hook
+    }
+  }
+
+  const handleValidateApplication = async (applicationId: number, status: 'APPROVED' | 'REJECTED', comment?: string) => {
+    if (status === 'REJECTED') {
+      // Pour le rejet, utiliser le modal existant
+      setRejectModal({ isOpen: true, applicationId })
+      setRejectReason(comment || "")
+    } else {
+      // Pour l'approbation, valider directement
+      try {
+        await validateApplicationMutation.mutateAsync({ id: applicationId, status, comment })
       } catch {
       }
     }
@@ -278,6 +322,8 @@ export function AdminDashboard() {
             onClose={() => setSelectedApplication(null)}
             onOpenReassignmentModal={handleOpenReassignmentModal}
             onStatusChange={handleStatusChange}
+            onValidateApplication={handleValidateApplication}
+            onForceSubmitApplication={handleForceSubmitApplication}
             onRevertApplication={handleRevertApplication}
             onResetSteps={handleResetSteps}
             onDeleteApplication={handleDeleteApplication}
@@ -360,9 +406,9 @@ export function AdminDashboard() {
               <Button 
                 variant="destructive" 
                 onClick={confirmReject}
-                disabled={rejectApplicationMutation.isPending}
+                disabled={validateApplicationMutation.isPending}
               >
-                {rejectApplicationMutation.isPending ? "Rejet..." : "Rejeter"}
+                {validateApplicationMutation.isPending ? "Rejet..." : "Rejeter"}
               </Button>
             </DialogFooter>
           </DialogContent>
