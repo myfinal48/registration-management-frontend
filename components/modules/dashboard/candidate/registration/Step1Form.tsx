@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Plus, Trash2 } from "lucide-react"
 import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
+import { useMyApplicationBySession } from "@/hooks/useApplication";
+import { useSessions } from "@/hooks/useSessions";
 import type { Step1Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
@@ -64,7 +66,7 @@ function extractErrorMessage(error: unknown): string {
   return "Une erreur est survenue lors de l'enregistrement.";
 }
 
-export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
+export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(1);
 
   const initialData: Partial<Step1FormValues> | undefined = useMemo(() => {
@@ -114,8 +116,17 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
 
   const saveStep1 = useSaveStep1();
   const updateStep1 = useUpdateStep1();
-  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
-  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending;
+  // Utiliser PUT seulement si on a des données existantes dans stepData
+  const isUpdate = stepData && stepData.dataObject;
+  // Vérifier si les étapes peuvent être modifiées selon le statut de l'application
+  const { getActiveSessions } = useSessions();
+  const activeSession = getActiveSessions?.data?.[0];
+  const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
+  const canModifySteps = !applicationData || 
+                        applicationData.applicationStatus === 'IN_PROGRESS' || 
+                        applicationData.applicationStatus === 'REJECTED';
+  
+  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending || !canModifySteps;
 
   if (isLoading) {
     return <LoadingContent />;
@@ -138,8 +149,56 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
         onNext();
       },
       onError: (error: unknown) => {
-        const errorMessage = extractErrorMessage(error);
-        toast.error(errorMessage);
+        // Si l'update échoue, essayer de créer à la place
+        if (isUpdate) {
+          saveStep1.mutate(payload, {
+            onSuccess: () => {
+              toast.success("Informations enregistrées !");
+              onNext();
+            },
+            onError: (createError: unknown) => {
+              // Si erreur 409 (conflit), essayer l'update à la place
+              if (typeof createError === 'object' && createError !== null && 'response' in createError) {
+                const axiosError = createError as { response?: { status?: number } };
+                if (axiosError.response?.status === 409) {
+                  updateStep1.mutate(payload, {
+                    onSuccess: () => {
+                      toast.success("Informations mises à jour avec succès !");
+                      onNext();
+                    },
+                    onError: (updateError: unknown) => {
+                      const errorMessage = extractErrorMessage(updateError);
+                      toast.error(errorMessage);
+                    }
+                  });
+                  return;
+                }
+              }
+              const errorMessage = extractErrorMessage(createError);
+              toast.error(errorMessage);
+            }
+          });
+        } else {
+          // Si erreur 409 sur la création, essayer l'update
+          if (typeof error === 'object' && error !== null && 'response' in error) {
+            const axiosError = error as { response?: { status?: number } };
+            if (axiosError.response?.status === 409) {
+              updateStep1.mutate(payload, {
+                onSuccess: () => {
+                  toast.success("Informations mises à jour avec succès !");
+                  onNext();
+                },
+                onError: (updateError: unknown) => {
+                  const errorMessage = extractErrorMessage(updateError);
+                  toast.error(errorMessage);
+                }
+              });
+              return;
+            }
+          }
+          const errorMessage = extractErrorMessage(error);
+          toast.error(errorMessage);
+        }
       }
     });
   };
@@ -148,7 +207,14 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
     <Card className="w-full max-w-6xl mx-auto relative">
       <CardHeader>
         <CardTitle>Étape 1 : Informations personnelles</CardTitle>
-        <CardDescription>Remplissez vos informations de base pour l&apos;inscription</CardDescription>
+        <CardDescription>
+          Remplissez vos informations de base pour l&apos;inscription
+          {!canModifySteps && applicationData && (
+            <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-800">
+              ⚠️ Cette étape ne peut plus être modifiée car votre candidature a été soumise (statut: {applicationData.applicationStatus})
+            </div>
+          )}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>

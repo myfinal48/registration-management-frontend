@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import type { StepStatus } from "@/types/registration"
+import type { StepStatus, Step3Data } from "@/types/registration"
 import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
-import type { Step3Data } from "@/types/registration";
+import { useMyApplicationBySession } from "@/hooks/useApplication";
+import { useSessions } from "@/hooks/useSessions";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
@@ -61,7 +62,7 @@ function extractErrorMessage(error: unknown): string {
   return "Une erreur est survenue lors de l'enregistrement.";
 }
 
-export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3FormProps>) {
+export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(3);
 
   const initialData: Partial<Step3FormValues> | undefined = useMemo(() => {
@@ -101,8 +102,18 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
 
   const saveStep3 = useSaveStep3();
   const updateStep3 = useUpdateStep3();
-  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
-  const isFormDisabled = form.formState.isSubmitting || saveStep3.isPending || updateStep3.isPending;
+  // Utiliser PUT seulement si on a des données existantes dans stepData
+  const isUpdate = stepData && stepData.dataObject;
+  
+  // Vérifier si les étapes peuvent être modifiées selon le statut de l'application
+  const { getActiveSessions } = useSessions();
+  const activeSession = getActiveSessions?.data?.[0];
+  const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
+  const canModifySteps = !applicationData || 
+                        applicationData.applicationStatus === 'IN_PROGRESS' || 
+                        applicationData.applicationStatus === 'REJECTED';
+  
+  const isFormDisabled = form.formState.isSubmitting || saveStep3.isPending || updateStep3.isPending || !canModifySteps;
 
   const onSubmit = async (data: Step3FormValues) => {
     const payload: Step3Data = { ...data };
@@ -114,8 +125,56 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
         onComplete();
       },
       onError: (error: unknown) => {
-        const errorMessage = extractErrorMessage(error);
-        toast.error(errorMessage);
+        // Si l'update échoue, essayer de créer à la place
+        if (isUpdate) {
+          saveStep3.mutate(payload, {
+            onSuccess: () => {
+              toast.success("Parcours scolaire enregistré !");
+              onComplete();
+            },
+            onError: (createError: unknown) => {
+              // Si erreur 409 (conflit), essayer l'update à la place
+              if (typeof createError === 'object' && createError !== null && 'response' in createError) {
+                const axiosError = createError as { response?: { status?: number } };
+                if (axiosError.response?.status === 409) {
+                  updateStep3.mutate(payload, {
+                    onSuccess: () => {
+                      toast.success("Parcours scolaire mis à jour avec succès !");
+                      onComplete();
+                    },
+                    onError: (updateError: unknown) => {
+                      const errorMessage = extractErrorMessage(updateError);
+                      toast.error(errorMessage);
+                    }
+                  });
+                  return;
+                }
+              }
+              const errorMessage = extractErrorMessage(createError);
+              toast.error(errorMessage);
+            }
+          });
+        } else {
+          // Si erreur 409 sur la création, essayer l'update
+          if (typeof error === 'object' && error !== null && 'response' in error) {
+            const axiosError = error as { response?: { status?: number } };
+            if (axiosError.response?.status === 409) {
+              updateStep3.mutate(payload, {
+                onSuccess: () => {
+                  toast.success("Parcours scolaire mis à jour avec succès !");
+                  onComplete();
+                },
+                onError: (updateError: unknown) => {
+                  const errorMessage = extractErrorMessage(updateError);
+                  toast.error(errorMessage);
+                }
+              });
+              return;
+            }
+          }
+          const errorMessage = extractErrorMessage(error);
+          toast.error(errorMessage);
+        }
       }
     });
   };
@@ -128,7 +187,14 @@ export function Step3Form({ onComplete, onPrevious, status }: Readonly<Step3Form
     <Card className="w-full max-w-6xl mx-auto relative">
       <CardHeader>
         <CardTitle>Étape 3: Parcours scolaire</CardTitle>
-        <CardDescription>Renseignez les informations sur votre parcours académique</CardDescription>
+        <CardDescription>
+          Renseignez les informations sur votre parcours académique
+          {!canModifySteps && applicationData && (
+            <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-800">
+              ⚠️ Cette étape ne peut plus être modifiée car votre candidature a été soumise (statut: {applicationData.applicationStatus})
+            </div>
+          )}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>

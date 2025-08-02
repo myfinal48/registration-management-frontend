@@ -101,24 +101,50 @@ export const useSubmitApplication = () => {
       try {
         return await applicationService.submitApplication(id, primaryMajorId, secondaryMajorId);
       } catch (error) {
-        if (isAxiosError(error) && error.response?.status === 400) {
-          // Pour les erreurs 400, nous considérons que c'est une réponse attendue
-          // qui contient la liste des champs manquants.
-          return error.response.data as ApplicationSubmissionResponseDTO;
+        if (isAxiosError(error)) {
+          if (error.response?.status === 400) {
+            // Pour les erreurs 400, nous considérons que c'est une réponse attendue
+            // qui contient la liste des champs manquants.
+            return error.response.data as ApplicationSubmissionResponseDTO;
+          }
+          if (error.response?.status === 409) {
+            // Erreur 409 : candidature déjà soumise
+            toast.warning("Cette candidature a déjà été soumise.");
+            // Invalider les caches pour rafraîchir les données
+            queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
+            queryClient.invalidateQueries({ queryKey: ["my-applications"] });
+            // Retourner une réponse de succès simulée
+            return {
+              readyForSubmission: true,
+              message: "Candidature déjà soumise",
+              missing: [],
+              steps: [],
+              documents: [],
+              majors: []
+            } as ApplicationSubmissionResponseDTO;
+          }
         }
         // Pour toutes les autres erreurs, nous les propageons.
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: ["my-applications"] });
       queryClient.invalidateQueries({ queryKey: ["submission-status"] });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
+      
+      // Ne pas afficher de toast de succès si c'est déjà soumis
+      if (response.message !== "Candidature déjà soumise") {
+        toast.success(response.message || "Candidature soumise avec succès !");
+      }
     },
     onError: (error: Error) => {
       if (isAxiosError(error)) {
-        toast.error(error.response?.data?.message || "Une erreur est survenue lors de la soumission.");
+        // Ne pas afficher d'erreur pour 409 car c'est déjà géré dans mutationFn
+        if (error.response?.status !== 409) {
+          toast.error(error.response?.data?.message || "Une erreur est survenue lors de la soumission.");
+        }
       } else {
         toast.error(error.message || "Une erreur est survenue lors de la soumission.");
       }

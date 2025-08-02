@@ -42,7 +42,9 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
     }
   }, [applicationData]);
 
-  const isAlreadySubmitted = applicationData?.applicationStatus === "SOUMIS" || applicationData?.applicationStatus === "EN_ATTENTE_VALIDATION";
+  const isAlreadySubmitted = applicationData?.applicationStatus === "SUBMITTED" || 
+                              applicationData?.applicationStatus === "APPROVED" || 
+                              applicationData?.applicationStatus === "PAID";
   const isSubmitting = submitMutation.isPending || isApplicationLoading;
   // Désactive seulement si pas de filière principale, soumission en cours ou déjà soumise
   const isSubmissionDisabled = !primaryMajorId || isSubmitting || isAlreadySubmitted;
@@ -246,7 +248,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
               )}
               <Button onClick={handleSubmit} disabled={isSubmissionDisabled}>
                 {isAlreadySubmitted 
-                  ? "Candidature soumise" 
+                  ? "✅ Candidature déjà soumise" 
                   : isSubmitting 
                   ? "Soumission en cours..." 
                   : "Soumettre ma candidature"

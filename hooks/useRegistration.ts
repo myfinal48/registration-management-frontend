@@ -14,6 +14,16 @@ export function useRegistrationProgress() {
     queryKey: RegistrationCacheKeys.Progress,
     queryFn: registrationService.getProgress,
     staleTime: 1000 * 60 * 5, // 5 minutes
+    retry: (failureCount, error) => {
+      // Ne pas retry si c'est une erreur 404 (pas de progrès trouvé)
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as { response?: { status?: number } };
+        if (axiosError.response?.status === 404) {
+          return false;
+        }
+      }
+      return failureCount < 3;
+    },
   })
 }
 
@@ -33,6 +43,16 @@ export function useRegistrationStep(stepNumber: number) {
     queryKey: RegistrationCacheKeys.Step(stepNumber),
     queryFn: () => registrationService.getStep(stepNumber),
     staleTime: 1000 * 60 * 5,
+    retry: (failureCount, error) => {
+      // Ne pas retry si c'est une erreur 404 (étape pas encore créée)
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as { response?: { status?: number } };
+        if (axiosError.response?.status === 404) {
+          return false;
+        }
+      }
+      return failureCount < 3;
+    },
   })
 }
 
@@ -106,17 +126,17 @@ export function useSaveStep3() {
   })
 }
 
-export function useSaveStep4() {
+export function useCompleteStep4() {
   return useMutation({
-    mutationFn: registrationService.saveStep4,
+    mutationFn: registrationService.completeStep4,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 4 enregistrée avec succès");
+      toast.success("Étape 4 complétée avec succès");
     },
     onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la sauvegarde de l'étape 4";
+      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la complétion de l'étape 4";
       toast.error(message);
     },
   })
@@ -224,5 +244,15 @@ export function useProgressPercentage() {
     queryKey: RegistrationCacheKeys.ProgressPercentage,
     queryFn: registrationService.getProgressPercentage,
     staleTime: 1000 * 60 * 2, // 2 minutes
+    retry: (failureCount, error) => {
+      // Ne pas retry si c'est une erreur 404 (pas de progrès trouvé)
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as { response?: { status?: number } };
+        if (axiosError.response?.status === 404) {
+          return false;
+        }
+      }
+      return failureCount < 3;
+    },
   })
 }
