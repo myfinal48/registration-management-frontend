@@ -14,20 +14,19 @@ interface RegistrationProgressProps {
 export function RegistrationProgressComponent({ progress, currentStep }: Readonly<RegistrationProgressProps>) {
   const steps = REGISTRATION_PROGRESS_STEPS
   const calculateProgressPercentage = () => {
-    
     if (!progress || !Array.isArray(progress)) {
       return 0;
     }
     
     let percent = 0;
     
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       if (progress[i] === StepStatus.IN_PROGRESS || progress[i] === StepStatus.VALIDATED) {
         percent += 20;
       }
     }
     
-    if (progress[3] === StepStatus.VALIDATED) {
+    if (progress[4] === StepStatus.IN_PROGRESS || progress[4] === StepStatus.VALIDATED) {
       percent += 20;
     }
     
