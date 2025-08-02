@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Application } from "@/types/application";
 import { User } from "@/types/user";
 import {
@@ -12,8 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   useAssignAgent, 
@@ -22,7 +25,7 @@ import {
   useResetSteps,
 } from "@/hooks/useApplication";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { toast } from "sonner";
+import { useApplicationToasts } from "@/hooks/useApplicationToasts";
 
 interface ApplicationActionsDialogProps {
   application: Application;
@@ -32,14 +35,27 @@ interface ApplicationActionsDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const formSchema = z.object({
+  agentId: z.string().optional(),
+  reason: z.string().optional(),
+});
+
+type FormData = z.infer<typeof formSchema>;
+
 export function ApplicationActionsDialog({application, actionType, agents, open, onOpenChange}: Readonly<ApplicationActionsDialogProps>) {
-  const [selectedAgentId, setSelectedAgentId] = React.useState<string>("");
-  const [reason, setReason] = React.useState<string>("");
+  const form = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      agentId: "",
+      reason: "",
+    },
+  });
 
   const assignAgentMutation = useAssignAgent();
   const reassignAgentMutation = useReassignAgent();
   const revertApplicationMutation = useRevertApplication();
   const resetStepsMutation = useResetSteps();
+  const { showActionToast } = useApplicationToasts();
 
   const isLoading = 
     assignAgentMutation.isPending ||
@@ -47,7 +63,6 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
     revertApplicationMutation.isPending ||
     resetStepsMutation.isPending;
 
-  // Filtrer les agents disponibles (exclure l'agent actuellement assigné pour la réassignation)
   const availableAgents = React.useMemo(() => {
     if (actionType === "reassign" && application.assignedAgent) {
       return agents.filter(agent => agent.id !== application.assignedAgent?.id);
@@ -55,61 +70,65 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
     return agents.filter(agent => agent.role === "AGENT" || agent.role === "ADMIN");
   }, [agents, actionType, application.assignedAgent]);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (data: FormData) => {
     try {
       switch (actionType) {
         case "assign":
-          if (!selectedAgentId) {
-            toast.error("Veuillez sélectionner un agent");
+          if (!data.agentId) {
+            showActionToast('error', 'assign', 'Veuillez sélectionner un agent');
             return;
           }
           await assignAgentMutation.mutateAsync({
             id: application.id,
-            agentId: parseInt(selectedAgentId)
+            agentId: parseInt(data.agentId)
           });
+          showActionToast('success', 'assign');
           break;
 
         case "reassign":
-          if (!selectedAgentId) {
-            toast.error("Veuillez sélectionner un nouvel agent");
+          if (!data.agentId) {
+            showActionToast('error', 'reassign', 'Veuillez sélectionner un nouvel agent');
             return;
           }
           await reassignAgentMutation.mutateAsync({
             id: application.id,
-            newAgentId: parseInt(selectedAgentId)
+            newAgentId: parseInt(data.agentId)
           });
+          showActionToast('success', 'reassign');
           break;
 
         case "revert":
           await revertApplicationMutation.mutateAsync(application.userId);
+          showActionToast('success', 'revert');
           break;
 
         case "resetSteps":
           await resetStepsMutation.mutateAsync(application.userId);
+          showActionToast('success', 'resetSteps');
           break;
 
         case "approve":
-          toast.info("Fonctionnalité d'approbation à implémenter");
+          showActionToast('info', 'approve', 'Fonctionnalité à implémenter');
           break;
 
         case "reject":
-          toast.info("Fonctionnalité de rejet à implémenter");
+          showActionToast('info', 'reject', 'Fonctionnalité à implémenter');
           break;
 
         case "markPaid":
-          toast.info("Fonctionnalité de marquage comme payé à implémenter");
+          showActionToast('info', 'markPaid', 'Fonctionnalité à implémenter');
           break;
 
         default:
-          toast.error("Action non reconnue");
+          showActionToast('error', 'unknown', 'Action non reconnue');
           return;
       }
 
       onOpenChange(false);
-      setSelectedAgentId("");
-      setReason("");
+      form.reset();
     } catch (error) {
-      console.error("Erreur lors de l'action:", error);
+      console.error('Erreur lors de l\'action:', error);
+      showActionToast('error', actionType, 'Une erreur est survenue');
     }
   };
 
@@ -191,78 +210,97 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
           <DialogDescription>{content.description}</DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4 py-4">
-          {/* Informations sur la candidature */}
-          <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
-            <div>
-              <Label className="text-sm font-medium">Candidature</Label>
-              <p className="text-sm">{application.id}</p>
-            </div>
-            <div>
-              <Label className="text-sm font-medium">Statut actuel</Label>
-              <p className="text-sm">{application.applicationStatus}</p>
-            </div>
-            {application.assignedAgent && (
-              <div className="col-span-2">
-                <Label className="text-sm font-medium">Agent actuel</Label>
-                <p className="text-sm">
-                  {application.assignedAgent?.firstName} {application.assignedAgent?.lastName}
-                </p>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
+                <div>
+                  <p className="text-sm font-medium">Candidature</p>
+                  <p className="text-sm">{application.id}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Statut actuel</p>
+                  <p className="text-sm">{application.applicationStatus}</p>
+                </div>
+                {application.assignedAgent && (
+                  <div className="col-span-2">
+                    <p className="text-sm font-medium">Agent actuel</p>
+                    <p className="text-sm">
+                      {application.assignedAgent?.firstName} {application.assignedAgent?.lastName}
+                    </p>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Sélection d'agent */}
-          {content.showAgentSelect && (
-            <div className="grid gap-2">
-              <Label htmlFor="agent">
-                {actionType === "reassign" ? "Nouvel agent" : "Agent à assigner"}
-              </Label>
-              <Select value={selectedAgentId} onValueChange={setSelectedAgentId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner un agent" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableAgents.map((agent) => (
-                    <SelectItem key={agent.id} value={agent.id.toString()}>
-                      {agent.firstName} {agent.lastName} ({agent.email})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {content.showAgentSelect && (
+                <FormField
+                  control={form.control}
+                  name="agentId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {actionType === "reassign" ? "Nouvel agent" : "Agent à assigner"}
+                      </FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner un agent" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {availableAgents.map((agent) => (
+                            <SelectItem key={agent.id} value={agent.id.toString()}>
+                              {agent.firstName} {agent.lastName} ({agent.email})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {content.showReason && (
+                <FormField
+                  control={form.control}
+                  name="reason"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {actionType === "reject" ? "Raison du rejet" : "Commentaire (optionnel)"}
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder={
+                            actionType === "reject" 
+                              ? "Expliquez la raison du rejet..." 
+                              : "Ajoutez un commentaire..."
+                          }
+                          rows={3}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </div>
-          )}
 
-          {/* Raison/Commentaire */}
-          {content.showReason && (
-            <div className="grid gap-2">
-              <Label htmlFor="reason">
-                {actionType === "reject" ? "Raison du rejet" : "Commentaire (optionnel)"}
-              </Label>
-              <Textarea
-                id="reason"
-                placeholder={
-                  actionType === "reject" 
-                    ? "Expliquez la raison du rejet..." 
-                    : "Ajoutez un commentaire..."
-                }
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                rows={3}
-              />
-            </div>
-          )}
-        </div>
+            <DialogFooter>
+              <Button variant="outline" type="button" onClick={() => onOpenChange(false)} disabled={isLoading}>
+                Annuler
+              </Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading && <LoadingSpinner/>}
+                Confirmer
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            Annuler
-          </Button>
-          <Button onClick={handleSubmit} disabled={isLoading}>
-            {isLoading && <LoadingSpinner/>}
-            Confirmer
-          </Button>
-        </DialogFooter>
+
       </DialogContent>
     </Dialog>
   );
