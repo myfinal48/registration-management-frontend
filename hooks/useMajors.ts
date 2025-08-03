@@ -4,7 +4,6 @@ import { MajorCacheKeys } from "@/lib/const";
 import { MajorDTO, MajorStatusUpdateDTO } from "@/types";
 import { majorService } from "@/services/majorService";
 
-// Hook to fetch all majors
 export const useMajors = () => {
   return useQuery({
     queryKey: MajorCacheKeys.All,
@@ -12,7 +11,6 @@ export const useMajors = () => {
   });
 };
 
-// Hook to fetch all active majors
 export const useActiveMajors = () => {
   return useQuery({
     queryKey: MajorCacheKeys.Active,
@@ -20,16 +18,14 @@ export const useActiveMajors = () => {
   });
 };
 
-// Hook to fetch a single major by ID
 export const useMajor = (id: number) => {
   return useQuery({
     queryKey: MajorCacheKeys.ById(id),
     queryFn: () => majorService.getById(id),
-    enabled: !!id, // Only run query if id is available
+    enabled: !!id,
   });
 };
 
-// Hook to create a major
 export const useCreateMajor = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -44,12 +40,11 @@ export const useCreateMajor = () => {
   });
 };
 
-// Hook to update a major
 export const useUpdateMajor = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: MajorDTO }) => majorService.update(id, data),
-    onSuccess: (data, { id }) => {
+    onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: MajorCacheKeys.ById(id) });
       queryClient.invalidateQueries({ queryKey: MajorCacheKeys.Base });
       toast.success('Filière mise à jour avec succès');
@@ -60,12 +55,11 @@ export const useUpdateMajor = () => {
   });
 };
 
-// Hook to update a major's status
 export const useUpdateMajorStatus = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: MajorStatusUpdateDTO }) => majorService.updateStatus(id, data),
-    onSuccess: (data, { id }) => {
+    onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: MajorCacheKeys.ById(id) });
       queryClient.invalidateQueries({ queryKey: MajorCacheKeys.Base });
       toast.success('Statut de la filière mis à jour avec succès');
@@ -76,7 +70,6 @@ export const useUpdateMajorStatus = () => {
   });
 };
 
-// Hook to delete a major
 export const useDeleteMajor = () => {
   const queryClient = useQueryClient();
   return useMutation({
