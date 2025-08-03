@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO } from "@/types";
 import { applicationService } from "@/services/applicationService";
-import { ApplicationCacheKeys, RegistrationCacheKeys } from "@/lib/cache-keys";
+import { ApplicationCacheKeys, RegistrationCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
 import { toast } from "sonner";
 import type { AxiosError } from "axios";

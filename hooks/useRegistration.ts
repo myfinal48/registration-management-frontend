@@ -3,7 +3,7 @@ import { registrationService } from "@/services/registrationService"
 import { toast } from "sonner"
 import type { ApplicationSubmissionResponseDTO, StepRegistration, SubmissionStatusDTO } from "@/types";
 import { AxiosError } from "axios"
-import { RegistrationCacheKeys } from "@/lib/cache-keys";
+import { RegistrationCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
 
 type ApiErrorResponse = { message?: string }

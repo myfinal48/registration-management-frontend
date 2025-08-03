@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { CreateCandidateRequestData } from '../types/staff';
 import { staffServices } from "@/services/staffServices";
 import { queryClient } from "@/providers";
-import { UserCacheKeys } from "@/lib/cache-keys";
+import { UserCacheKeys } from "@/lib/const";
 import type { User } from "@/types";
 
 export const useStaff = () => {
