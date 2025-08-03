@@ -10,6 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { StepStatus } from "@/types/registration"
 import { useSaveStep2, useUpdateStep2, useRegistrationStep } from "@/hooks/useRegistration";
+import { useMyApplicationBySession } from "@/hooks/useApplication";
+import { useSessions } from "@/hooks/useSessions";
+import { HttpStatus, isHttpError } from "@/lib/http-status";
 import type { Step2Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
@@ -54,7 +57,7 @@ function extractErrorMessage(error: unknown): string {
   return "Une erreur est survenue lors de l'enregistrement.";
 }
 
-export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProps>) {
+export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(2);
 
   const initialData: Partial<Step2FormValues> | undefined = useMemo(() => {
@@ -95,8 +98,18 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
 
   const saveStep2 = useSaveStep2();
   const updateStep2 = useUpdateStep2();
-  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
-  const isFormDisabled = form.formState.isSubmitting || saveStep2.isPending || updateStep2.isPending;
+
+  const isUpdate = Boolean(stepData && stepData.dataObject);
+  
+
+  const { getActiveSessions } = useSessions();
+  const activeSession = getActiveSessions?.data?.[0];
+  const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
+  const canModifySteps = !applicationData || 
+                        applicationData.applicationStatus === 'IN_PROGRESS' || 
+                        applicationData.applicationStatus === 'REJECTED';
+  
+  const isFormDisabled = form.formState.isSubmitting || saveStep2.isPending || updateStep2.isPending || !canModifySteps;
 
   const onSubmit = async (data: Step2FormValues) => {
     const payload: Step2Data = { ...data };
@@ -107,8 +120,52 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
         toast.success(isUpdate ? "Coordonnées mises à jour avec succès !" : "Coordonnées enregistrées !");
         onNext();
       },
-      onError: (error: unknown) => {
-        const errorMessage = extractErrorMessage(error);
+      onError: (error: unknown) => handleStepError(error, isUpdate, payload)
+    });
+  };
+
+  const handleStepError = (error: unknown, wasUpdate: boolean, payload: Step2Data) => {
+    if (wasUpdate) {
+      handleUpdateError(error, payload);
+    } else {
+      handleCreateError(error, payload);
+    }
+  };
+
+  const handleUpdateError = (error: unknown, payload: Step2Data) => {
+    saveStep2.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Coordonnées enregistrées !");
+        onNext();
+      },
+      onError: (createError: unknown) => {
+        if (isHttpError(createError, HttpStatus.CONFLICT)) {
+          retryWithUpdate(payload);
+        } else {
+          const errorMessage = extractErrorMessage(createError);
+          toast.error(errorMessage);
+        }
+      }
+    });
+  };
+
+  const handleCreateError = (error: unknown, payload: Step2Data) => {
+    if (isHttpError(error, HttpStatus.CONFLICT)) {
+      retryWithUpdate(payload);
+    } else {
+      const errorMessage = extractErrorMessage(error);
+      toast.error(errorMessage);
+    }
+  };
+
+  const retryWithUpdate = (payload: Step2Data) => {
+    updateStep2.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Coordonnées mises à jour avec succès !");
+        onNext();
+      },
+      onError: (updateError: unknown) => {
+        const errorMessage = extractErrorMessage(updateError);
         toast.error(errorMessage);
       }
     });
@@ -122,7 +179,14 @@ export function Step2Form({ onNext, onPrevious, status }: Readonly<Step2FormProp
     <Card className="w-full max-w-6xl mx-auto relative">
       <CardHeader>
         <CardTitle>Étape 2: Coordonnées</CardTitle>
-        <CardDescription>Vos informations de contact</CardDescription>
+        <CardDescription>
+          Vos informations de contact
+          {!canModifySteps && applicationData && (
+            <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-800">
+              ⚠️ Cette étape ne peut plus être modifiée car votre candidature a été soumise (statut: {applicationData.applicationStatus})
+            </div>
+          )}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>

@@ -8,7 +8,7 @@ import { useRegistrationStep } from "@/hooks/useRegistration";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
-import { useActiveMajors } from "@/hooks/useMajors";
+import { useMajors } from "@/hooks/useMajors";
 import { useSubmitApplication, useMyApplicationBySession } from "@/hooks/useApplication";
 import type { Step1Data, Step2Data, Step3Data } from "@/types/registration";
 
@@ -25,7 +25,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   const { data: step2Data } = useRegistrationStep(2);
   const { data: step3Data } = useRegistrationStep(3);
   const { data: documents = [] } = useApplicationDocuments(applicationId);
-  const { data: majors = [] } = useActiveMajors();
+  const { data: majors = [] } = useMajors();
   const { data: applicationData, isLoading: isApplicationLoading } = useMyApplicationBySession(sessionId);
 
   const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>(undefined);
@@ -42,7 +42,9 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
     }
   }, [applicationData]);
 
-  const isAlreadySubmitted = applicationData?.applicationStatus === "SOUMIS" || applicationData?.applicationStatus === "EN_ATTENTE_VALIDATION";
+  const isAlreadySubmitted = applicationData?.applicationStatus === "SUBMITTED" || 
+                              applicationData?.applicationStatus === "APPROVED" || 
+                              applicationData?.applicationStatus === "PAID";
   const isSubmitting = submitMutation.isPending || isApplicationLoading;
   // Désactive seulement si pas de filière principale, soumission en cours ou déjà soumise
   const isSubmissionDisabled = !primaryMajorId || isSubmitting || isAlreadySubmitted;
@@ -246,7 +248,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
               )}
               <Button onClick={handleSubmit} disabled={isSubmissionDisabled}>
                 {isAlreadySubmitted 
-                  ? "Candidature soumise" 
+                  ? "✅ Candidature déjà soumise" 
                   : isSubmitting 
                   ? "Soumission en cours..." 
                   : "Soumettre ma candidature"

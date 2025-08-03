@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge"
 import { CheckCircle, Clock, XCircle, Circle } from "lucide-react"
 import { StepStatus, RegistrationProgress } from "@/types/registration"
 import { REGISTRATION_PROGRESS_STEPS } from "@/lib/const"
-import { useProgressPercentage } from "@/hooks/useRegistration"
 
 interface RegistrationProgressProps {
   progress: RegistrationProgress
@@ -14,7 +13,27 @@ interface RegistrationProgressProps {
 
 export function RegistrationProgressComponent({ progress, currentStep }: Readonly<RegistrationProgressProps>) {
   const steps = REGISTRATION_PROGRESS_STEPS
-  const { data: progressPercentage = 0 } = useProgressPercentage()
+  const calculateProgressPercentage = () => {
+    if (!progress || !Array.isArray(progress)) {
+      return 0;
+    }
+    
+    let percent = 0;
+    
+    for (let i = 0; i < 4; i++) {
+      if (progress[i] === StepStatus.IN_PROGRESS || progress[i] === StepStatus.VALIDATED) {
+        percent += 20;
+      }
+    }
+    
+    if (progress[4] === StepStatus.IN_PROGRESS || progress[4] === StepStatus.VALIDATED) {
+      percent += 20;
+    }
+    
+    return Math.min(percent, 100);
+  };
+  
+  const progressPercentage = calculateProgressPercentage();
 
   const getStepStatus = (stepIndex: number): StepStatus | null => {
     if (stepIndex < 0 || stepIndex >= progress.length) {
@@ -62,7 +81,6 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
   }
 
   const getStepColor = (stepNumber: number) => {
-    // Priorité à l'étape courante
     if (stepNumber === currentStep) {
       return "border-blue-500 bg-blue-50"
     }
@@ -78,11 +96,9 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
     }
   }
 
-  // Calculer le progrès global
   const completedSteps = progress.filter((status: StepStatus) => status === StepStatus.VALIDATED).length
   const totalSteps = steps.length
   
-  // États globaux
   const hasRejectedSteps = progress.some((status: StepStatus) => status === StepStatus.REJECTED)
   const isComplete = completedSteps === totalSteps
 
@@ -90,7 +106,6 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
     <Card className="w-full">
       <CardContent className="p-6">
         <div className="space-y-6">
-          {/* Barre de progression globale */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-semibold">Progrès de l&apos;inscription</h3>
@@ -106,7 +121,6 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
             </div>
           </div>
 
-          {/* Messages d'état en évidence */}
           {hasRejectedSteps && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <div className="flex items-center space-x-2">
@@ -129,17 +143,14 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
             </div>
           )}
 
-          {/* Étapes détaillées */}
           <div className="space-y-4">
             {steps.map((step) => (
               <div
                 key={step.number}
                 className={`flex items-center space-x-4 p-4 rounded-lg border-2 transition-all ${getStepColor(step.number)}`}
               >
-                {/* Icône de l'étape */}
                 <div className="flex-shrink-0">{getStepIcon(step.number)}</div>
 
-                {/* Contenu de l'étape */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <div>
@@ -152,7 +163,6 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
                   </div>
                 </div>
 
-                {/* Indicateur d'étape courante */}
                 {step.number === currentStep && (
                   <div className="flex-shrink-0">
                     <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse" />

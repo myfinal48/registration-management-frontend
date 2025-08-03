@@ -49,7 +49,7 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
     handleNext,
     handlePrevious,
     percent,
-    saveStep4,
+    completeStep4,
     progressArray,
     isStepAccessible
   } = useStepperRegistration();
@@ -147,15 +147,15 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
               <Button 
                 variant="secondary" 
                 onClick={() => setCurrentStep(3)}
-                disabled={saveStep4.isPending}
+                disabled={completeStep4.isPending}
               >
                 Retour
               </Button>
               <Button 
                 onClick={handleNext} 
-                disabled={saveStep4.isPending}
+                disabled={completeStep4.isPending}
               >
-                {saveStep4.isPending ? "Enregistrement..." : "Suivant"}
+                {completeStep4.isPending ? "Complétion..." : "Suivant"}
               </Button>
             </div>
           </div>

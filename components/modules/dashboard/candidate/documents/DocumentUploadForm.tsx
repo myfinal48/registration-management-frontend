@@ -12,12 +12,12 @@ import { toast } from "sonner";
 
 // Liste des documents attendus
 const DOCUMENTS: Array<{ type: DocumentType; label: string }> = [
-  { type: DocumentType.CNI_RECTO, label: "CNI (Recto)" },
-  { type: DocumentType.CNI_VERSO, label: "CNI (Verso)" },
-  { type: DocumentType.BIRTH_CERTIFICATE, label: "Acte de naissance" },
-  { type: DocumentType.DIPLOME_BAC, label: "Diplôme du Bac" },
-  { type: DocumentType.PHOTO_IDENTITE, label: "Photo d'identité" },
-  { type: DocumentType.DIPLOME_SUP, label: "Diplôme Supérieur" },
+  { type: DocumentType.CNI_RECTO, label: "CNI (Recto)/image" },
+  { type: DocumentType.CNI_VERSO, label: "CNI (Verso)/image" },
+  { type: DocumentType.BIRTH_CERTIFICATE, label: "Acte de naissance/pdf" },
+  { type: DocumentType.DIPLOME_BAC, label: "Diplôme du Bac/pdf" },
+  { type: DocumentType.PHOTO_IDENTITE, label: "Photo d'identité/image" },
+  { type: DocumentType.DIPLOME_SUP, label: "Diplôme Supérieur(pas obligatoire)/pdf" },
 ];
 
 interface DocumentUploadFormProps {

@@ -10,6 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Plus, Trash2 } from "lucide-react"
 import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
+import { useMyApplicationBySession } from "@/hooks/useApplication";
+import { useSessions } from "@/hooks/useSessions";
+import { HttpStatus, isHttpError } from "@/lib/http-status";
 import type { Step1Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo } from "react";
@@ -64,7 +67,7 @@ function extractErrorMessage(error: unknown): string {
   return "Une erreur est survenue lors de l'enregistrement.";
 }
 
-export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
+export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(1);
 
   const initialData: Partial<Step1FormValues> | undefined = useMemo(() => {
@@ -114,8 +117,17 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
 
   const saveStep1 = useSaveStep1();
   const updateStep1 = useUpdateStep1();
-  const isUpdate = status === "IN_PROGRESS" || status === "REJECTED";
-  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending;
+
+  const isUpdate = Boolean(stepData && stepData.dataObject);
+
+  const { getActiveSessions } = useSessions();
+  const activeSession = getActiveSessions?.data?.[0];
+  const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
+  const canModifySteps = !applicationData || 
+                        applicationData.applicationStatus === 'IN_PROGRESS' || 
+                        applicationData.applicationStatus === 'REJECTED';
+  
+  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending || !canModifySteps;
 
   if (isLoading) {
     return <LoadingContent />;
@@ -137,8 +149,52 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
         toast.success(isUpdate ? "Informations mises à jour avec succès !" : "Informations enregistrées !");
         onNext();
       },
-      onError: (error: unknown) => {
-        const errorMessage = extractErrorMessage(error);
+      onError: (error: unknown) => handleStepError(error, isUpdate, payload)
+    });
+  };
+
+  const handleStepError = (error: unknown, wasUpdate: boolean, payload: Step1Data) => {
+    if (wasUpdate) {
+      handleUpdateError(error, payload);
+    } else {
+      handleCreateError(error, payload);
+    }
+  };
+
+  const handleUpdateError = (error: unknown, payload: Step1Data) => {
+    saveStep1.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Informations enregistrées !");
+        onNext();
+      },
+      onError: (createError: unknown) => {
+        if (isHttpError(createError, HttpStatus.CONFLICT)) {
+          retryWithUpdate(payload);
+        } else {
+          const errorMessage = extractErrorMessage(createError);
+          toast.error(errorMessage);
+        }
+      }
+    });
+  };
+
+  const handleCreateError = (error: unknown, payload: Step1Data) => {
+    if (isHttpError(error, HttpStatus.CONFLICT)) {
+      retryWithUpdate(payload);
+    } else {
+      const errorMessage = extractErrorMessage(error);
+      toast.error(errorMessage);
+    }
+  };
+
+  const retryWithUpdate = (payload: Step1Data) => {
+    updateStep1.mutate(payload, {
+      onSuccess: () => {
+        toast.success("Informations mises à jour avec succès !");
+        onNext();
+      },
+      onError: (updateError: unknown) => {
+        const errorMessage = extractErrorMessage(updateError);
         toast.error(errorMessage);
       }
     });
@@ -148,7 +204,14 @@ export function Step1Form({ onNext, status }: Readonly<Step1FormProps>) {
     <Card className="w-full max-w-6xl mx-auto relative">
       <CardHeader>
         <CardTitle>Étape 1 : Informations personnelles</CardTitle>
-        <CardDescription>Remplissez vos informations de base pour l&apos;inscription</CardDescription>
+        <CardDescription>
+          Remplissez vos informations de base pour l&apos;inscription
+          {!canModifySteps && applicationData && (
+            <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-800">
+              ⚠️ Cette étape ne peut plus être modifiée car votre candidature a été soumise (statut: {applicationData.applicationStatus})
+            </div>
+          )}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
