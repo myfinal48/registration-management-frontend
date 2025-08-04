@@ -1,41 +1,45 @@
 import { apiClient } from "@/lib/axios";
 import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, CandidateApplication, CreateApplicationRequestDTO } from "@/types";
+import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress } from "@/types";
 
 const BASE_URL = "/applications";
 
 export const applicationService = {
-  async getMyApplications(): Promise<CandidateApplication[]> {
-    const { data } = await apiClient.get<CandidateApplication[]>(`${BASE_URL}/mine`);
+  async getMyApplications(): Promise<Application[]> {
+    const { data } = await apiClient.get<Application[]>(`${BASE_URL}/mine`);
     return data;
   },
-  async getMyApplicationById(id: number): Promise<CandidateApplication> {
-    const { data } = await apiClient.get<CandidateApplication>(`${BASE_URL}/candidate/${id}`);
+  async getMyApplicationById(id: number): Promise<Application> {
+    const { data } = await apiClient.get<Application>(`${BASE_URL}/candidate/${id}`);
     return data;
   },
-  async createApplication(payload: CreateApplicationRequestDTO): Promise<CandidateApplication> {
-    const { data } = await apiClient.post<CandidateApplication>(BASE_URL, payload);
+  async createApplication(payload: CreateApplicationRequestDTO): Promise<Application> {
+    const { data } = await apiClient.post<Application>(BASE_URL, payload);
     return data;
   },
-  async getAllApplications(status?: string, search?: string, sort?: string): Promise<CandidateApplication[]> {
+  async getAllApplications(status?: string, search?: string, sort?: string): Promise<Application[]> {
     const params: Record<string, string> = {};
-    if (status) params.status = status;
+    if (status && status !== 'all') params.status = status;
     if (search) params.search = search;
     if (sort) params.sort = sort;
+    params.full = "true"; // Toujours demander les détails complets
+    params.includeSteps = "true"; // Inclure les données des étapes
     
-    const { data } = await apiClient.get<CandidateApplication[]>(BASE_URL, { params });
+    console.log('Calling API with params:', params);
+    const { data } = await apiClient.get<Application[]>(BASE_URL, { params });
+    console.log('API response:', data);
     return data;
   },
-  async getApplicationById(id: number): Promise<CandidateApplication> {
-    const { data } = await apiClient.get<CandidateApplication>(`${BASE_URL}/${id}`);
+  async getApplicationById(id: number): Promise<Application> {
+    const { data } = await apiClient.get<Application>(`${BASE_URL}/${id}`);
     return data;
   },
   async getApplicationStatuses(): Promise<string[]> {
     const { data } = await apiClient.get<string[]>(`${BASE_URL}/statuses`);
     return data;
   },
-  async getAssignedApplications(): Promise<CandidateApplication[]> {
-    const { data } = await apiClient.get<CandidateApplication[]>(`${BASE_URL}/assigned`);
+  async getAssignedApplications(): Promise<Application[]> {
+    const { data } = await apiClient.get<Application[]>(`${BASE_URL}/assigned`);
     return data;
   },
   async submitApplication(id: number, primaryMajorId: number, secondaryMajorId?: number | null): Promise<ApplicationSubmissionResponseDTO> {
@@ -67,9 +71,9 @@ export const applicationService = {
     const { data } = await apiClient.patch<string>(`${BASE_URL}/${id}/assign-agent`, null, { params: { agentId } });
     return data;
   },
-  async getMyApplicationBySession(sessionId: number): Promise<CandidateApplication | null> {
+  async getMyApplicationBySession(sessionId: number): Promise<Application | null> {
     try {
-      const { data } = await apiClient.get<CandidateApplication>(`${BASE_URL}/mine/session/${sessionId}`);
+      const { data } = await apiClient.get<Application>(`${BASE_URL}/mine/session/${sessionId}`);
       return data;
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 404) {
@@ -85,6 +89,49 @@ export const applicationService = {
 
   async isReadyForSubmission(userId: number): Promise<{ isReady: boolean }> {
     const { data } = await apiClient.get<{ isReady: boolean }>(`${BASE_URL}/is-ready-for-submission/${userId}`);
+    return data;
+  },
+
+  async markApplicationAsPaid(id: number): Promise<unknown> {
+    const { data } = await apiClient.patch<unknown>(`${BASE_URL}/${id}/mark-as-paid`);
+    return data;
+  },
+
+  async rejectApplication(id: number, reason: string): Promise<unknown> {
+    const { data } = await apiClient.patch<unknown>(`${BASE_URL}/${id}/reject`, { reason });
+    return data;
+  },
+
+  async approveApplication(id: number, reason?: string): Promise<unknown> {
+    const payload = reason ? { reason } : {};
+    const { data } = await apiClient.patch<unknown>(`${BASE_URL}/${id}/approve`, payload);
+    return data;
+  },
+
+  async getUserStepsProgress(userId: number): Promise<StepProgress[]> {
+    // Utiliser l'endpoint spécifique pour un utilisateur
+    const { data } = await apiClient.get(`/steps/user/${userId}/progress`);
+    return data;
+  },
+
+  async validateApplication(id: number, status: 'APPROVED' | 'REJECTED', comment?: string): Promise<string> {
+    const payload = {
+      status,
+      comment: comment || ''
+    };
+    const { data } = await apiClient.patch<string>(`${BASE_URL}/${id}/validate`, payload);
+    return data;
+  },
+
+  async forceSubmitApplication(id: number, primaryMajorId: number, secondaryMajorId?: number): Promise<string> {
+    const params = new URLSearchParams();
+    params.append('primaryMajorId', primaryMajorId.toString());
+    
+    if (secondaryMajorId !== undefined && secondaryMajorId !== null) {
+      params.append('secondaryMajorId', secondaryMajorId.toString());
+    }
+
+    const { data } = await apiClient.post<string>(`${BASE_URL}/force-submit/${id}?${params.toString()}`);
     return data;
   }
 }

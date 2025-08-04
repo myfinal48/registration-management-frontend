@@ -21,8 +21,8 @@ export const registrationService = {
     return response.data
   },
 
-  async saveStep4(): Promise<StepRegistration> {
-    const response = await apiClient.post(`${BASE_URL}/4`);
+  async completeStep4(): Promise<StepRegistration> {
+    const response = await apiClient.patch(`${BASE_URL}/4`);
     return response.data;
   },
 
@@ -50,16 +50,29 @@ export const registrationService = {
     } catch (error: unknown) {
       const axiosError = error as AxiosError;
       if (axiosError.response?.status === 404) {
+        // L'étape n'existe pas encore, c'est normal
         return null
       }
-      throw error
+      // Pour les autres erreurs, on log mais on ne bloque pas l'utilisateur
+      console.warn(`Erreur lors de la récupération de l'étape ${stepNumber}:`, axiosError.response?.data);
+      return null
     }
   },
 
   // Récupérer le progrès - retourne une liste de statuts
   async getProgress(): Promise<RegistrationProgress> {
-    const response = await apiClient.get(`${BASE_URL}/progress`)
-    return response.data
+    try {
+      const response = await apiClient.get(`${BASE_URL}/progress`)
+      return response.data
+    } catch (error: unknown) {
+      const axiosError = error as AxiosError;
+      if (axiosError.response?.status === 404) {
+        // Aucun progrès trouvé, retourner un tableau vide
+        console.warn('Aucun progrès trouvé, initialisation avec des valeurs par défaut');
+        return ['NOT_STARTED', 'NOT_STARTED', 'NOT_STARTED', 'NOT_STARTED'] as RegistrationProgress;
+      }
+      throw error
+    }
   },
 
   // Vérifier si on peut modifier une étape
@@ -86,9 +99,26 @@ export const registrationService = {
     return response.data;
   },
 
-  // Récupérer le pourcentage de progression
-  async getProgressPercentage(): Promise<number> {
-    const response = await apiClient.get<number>(`${BASE_URL}/progress-percentage`);
+
+
+  // Récupérer une étape par son ID
+  async getStepById(stepId: number): Promise<StepRegistration> {
+    const response = await apiClient.get(`${BASE_URL}/id/${stepId}`);
+    return response.data;
+  },
+
+  // Valider ou rejeter une étape (pour les agents)
+  async validateStep(stepId: number, status: string, comment?: string): Promise<StepRegistration> {
+    const response = await apiClient.patch(`${BASE_URL}/${stepId}/validate`, {
+      status,
+      comment: comment || ''
+    });
+    return response.data;
+  },
+
+  // Récupérer la progression d'un utilisateur spécifique (pour admin)
+  async getUserProgress(userId: number): Promise<RegistrationProgress> {
+    const response = await apiClient.get(`${BASE_URL}/user/${userId}/progress`);
     return response.data;
   },
 }

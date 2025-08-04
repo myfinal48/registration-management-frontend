@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSessions } from "@/hooks/useSessions";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
-import { useRegistrationProgress, useSaveStep4 } from "@/hooks/useRegistration";
+import { useRegistrationProgress, useCompleteStep4 } from "@/hooks/useRegistration";
 import { StepStatus } from "@/types/registration";
 import { StepRegistration } from "@/types";
 import { queryClient } from "@/providers";
@@ -25,7 +25,7 @@ interface UseStepperRegistrationReturn {
   isStepAccessible: (stepNumber: number) => boolean;
   percent: number;
   canSubmit: boolean;
-  saveStep4: UseMutationResult<StepRegistration, AxiosError, void, unknown>;
+  completeStep4: UseMutationResult<StepRegistration, AxiosError, void, unknown>;
   progressArray: StepStatus[];
 }
 
@@ -43,14 +43,22 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
   const applicationId = application?.id;
   const hasApplicationForActiveSession = !!application;
 
-  const saveStep4 = useSaveStep4();
+  const completeStep4 = useCompleteStep4();
 
   const handleNext = () => {
     if (currentStep < 4) {
       queryClient.invalidateQueries({ queryKey: ["registration-progress"] });
       setCurrentStep(currentStep + 1);
     } else if (currentStep === 4) {
-      handleNextFromStep4();
+      // Compléter automatiquement l'étape 4 avant de passer à l'étape 5
+      completeStep4.mutate(undefined, {
+        onSuccess: () => {
+          handleNextFromStep4();
+        },
+        onError: (error) => {
+          console.error('Erreur lors de la complétion de l\'\u00e9tape 4:', error);
+        }
+      });
     }
   };
 
@@ -72,19 +80,36 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
   const isStepAccessible = (stepNumber: number) => {
     if (stepNumber === 1) return true;
     if (!progress) return false;
-    return progress[stepNumber - 2] === StepStatus.VALIDATED;
+    
+    // Pour accéder à l'étape N, l'étape N-1 doit être IN_PROGRESS ou VALIDATED
+    const previousStepStatus = progress[stepNumber - 2];
+    return previousStepStatus === StepStatus.IN_PROGRESS || previousStepStatus === StepStatus.VALIDATED;
   };
 
   const progressArray = Array.isArray(progress) ? progress : [];
-  const totalSteps = 5;
-  let completedSteps = progressArray.filter(s => s !== StepStatus.NOT_STARTED).length;
-  if (currentStep >= 4) {
-    completedSteps = Math.max(completedSteps, 4);
-  }
-  const percent = Math.round((completedSteps / totalSteps) * 100);
+  
+  // Calculer le pourcentage localement basé sur les données de progrès
+  const calculateProgressPercentage = () => {
+    if (!progress || !Array.isArray(progress)) return 0;
+    
+    let percent = 0;
+    // Étapes 1-3 : 20% chacune si IN_PROGRESS ou VALIDATED
+    for (let i = 0; i < 3; i++) {
+      if (progress[i] === StepStatus.IN_PROGRESS || progress[i] === StepStatus.VALIDATED) {
+        percent += 20;
+      }
+    }
+    // Étape 4 : 20% si VALIDATED
+    if (progress[3] === StepStatus.VALIDATED) {
+      percent += 20;
+    }
+    return Math.min(percent, 100);
+  };
+  
+  const percent = calculateProgressPercentage();
 
   const canSubmit = hasApplicationForActiveSession
-    ? progressArray.length >= 3 && progressArray.slice(0, 3).every((s) => s === StepStatus.VALIDATED)
+    ? progressArray.length >= 3 && progressArray.slice(0, 3).every((s) => s === StepStatus.IN_PROGRESS || s === StepStatus.VALIDATED)
     : false;
 
   return {
@@ -103,7 +128,7 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
     isStepAccessible,
     percent,
     canSubmit,
-    saveStep4,
+    completeStep4,
     progressArray
   };
 };

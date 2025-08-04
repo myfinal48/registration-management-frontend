@@ -8,28 +8,53 @@ import { queryClient } from "@/providers";
 
 type ApiErrorResponse = { message?: string }
 
-// Hook pour récupérer le progrès (liste de statuts)
 export function useRegistrationProgress() {
   return useQuery({
     queryKey: RegistrationCacheKeys.Progress,
     queryFn: registrationService.getProgress,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 60 * 5,
+    retry: (failureCount, error) => {
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as { response?: { status?: number } };
+        if (axiosError.response?.status === 404) {
+          return false;
+        }
+      }
+      return failureCount < 3;
+    },
   })
 }
 
-// Hook pour récupérer une étape spécifique (etape 1-3)
+export function useUserRegistrationProgress(userId: number) {
+  return useQuery({
+    queryKey: RegistrationCacheKeys.UserProgress(userId),
+    queryFn: () => registrationService.getUserProgress(userId),
+    enabled: !!userId,
+    staleTime: 1000 * 60 * 5
+  })
+}
+
 export function useRegistrationStep(stepNumber: number) {
   return useQuery({
     queryKey: RegistrationCacheKeys.Step(stepNumber),
     queryFn: () => registrationService.getStep(stepNumber),
     staleTime: 1000 * 60 * 5,
+    retry: (failureCount, error) => {
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as { response?: { status?: number } };
+        if (axiosError.response?.status === 404) {
+          return false;
+        }
+      }
+      return failureCount < 3;
+    },
   })
 }
 
-// Alias pour useRegistrationStep pour compatibilité
+
 export const useGetStep = useRegistrationStep;
 
-// Hook pour vérifier si on peut modifier une étape
+
 export function useCanModifyStep(stepNumber: number) {
   return useQuery({
     queryKey: RegistrationCacheKeys.CanModify(stepNumber),
@@ -38,7 +63,7 @@ export function useCanModifyStep(stepNumber: number) {
   })
 }
 
-// Hook pour récupérer toutes les étapes validées
+
 export function useAllValidatedSteps() {
   return useQuery<StepRegistration[]>({
     queryKey: RegistrationCacheKeys.AllValidated,
@@ -47,7 +72,7 @@ export function useAllValidatedSteps() {
   })
 }
 
-// Hooks pour sauvegarder les étapes
+
 export function useSaveStep1() {
   return useMutation({
     mutationFn: registrationService.saveStep1,
@@ -96,23 +121,23 @@ export function useSaveStep3() {
   })
 }
 
-export function useSaveStep4() {
+export function useCompleteStep4() {
   return useMutation({
-    mutationFn: registrationService.saveStep4,
+    mutationFn: registrationService.completeStep4,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 4 enregistrée avec succès");
+      toast.success("Étape 4 complétée avec succès");
     },
     onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la sauvegarde de l'étape 4";
+      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la complétion de l'étape 4";
       toast.error(message);
     },
   })
 }
 
-// Hooks pour mettre à jour les étapes
+
 export function useUpdateStep1() {
   return useMutation({
     mutationFn: registrationService.updateStep1,
@@ -125,7 +150,7 @@ export function useUpdateStep1() {
     onError: (error: AxiosError) => {
       const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la mise à jour";
 
-      // Gestion spécifique de l'erreur de modification non autorisée
+
       if (error.response?.status === 403) {
         toast.error("Cette étape ne peut plus être modifiée car elle est déjà validée ou l'application est soumise")
       } else if (error.response?.status === 409) {
@@ -195,7 +220,7 @@ export function useSubmitSteps() {
   return useMutation<ApplicationSubmissionResponseDTO, AxiosError, void>({
     mutationFn: registrationService.submitSteps,
     onSuccess: (response) => {
-      // Invalider les queries pour rafraîchir le progrès
+
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
@@ -208,11 +233,4 @@ export function useSubmitSteps() {
   });
 }
 
-// Hook pour récupérer le pourcentage de progression
-export function useProgressPercentage() {
-  return useQuery({
-    queryKey: RegistrationCacheKeys.ProgressPercentage,
-    queryFn: registrationService.getProgressPercentage,
-    staleTime: 1000 * 60 * 2, // 2 minutes
-  })
-}
+
