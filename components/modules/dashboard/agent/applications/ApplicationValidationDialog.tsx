@@ -23,10 +23,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as React from "react";
 
+import { ApplicationStatus } from "@/types";
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  action: "APPROVED" | "REJECTED";
+  action: ApplicationStatus.APPROVED | ApplicationStatus.REJECTED;
   onConfirm: (comment?: string) => void;
 }
 
@@ -38,7 +40,7 @@ export function ApplicationValidationDialog({ open, onOpenChange, action, onConf
   const schema = React.useMemo(
     () =>
       z.object({
-        comment: action === "REJECTED" ? z.string().min(1, "Le motif est requis") : z.string().optional(),
+        comment: action === ApplicationStatus.REJECTED ? z.string().min(1, "Le motif est requis") : z.string().optional(),
       }),
     [action]
   );
@@ -57,16 +59,16 @@ export function ApplicationValidationDialog({ open, onOpenChange, action, onConf
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {action === "APPROVED" ? "Confirmer l'approbation" : "Rejeter la candidature"}
+            {action === ApplicationStatus.APPROVED ? "Confirmer l'approbation" : "Rejeter la candidature"}
           </DialogTitle>
           <DialogDescription>
-            {action === "APPROVED"
+            {action === ApplicationStatus.APPROVED
               ? "Êtes-vous sûr de vouloir approuver cette candidature ?"
               : "Veuillez préciser le motif du rejet."}
           </DialogDescription>
         </DialogHeader>
 
-        {action === "REJECTED" && (
+        {action === ApplicationStatus.REJECTED && (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-4">
               <FormField
@@ -94,7 +96,7 @@ export function ApplicationValidationDialog({ open, onOpenChange, action, onConf
           </Form>
         )}
 
-        {action === "APPROVED" && (
+        {action === ApplicationStatus.APPROVED && (
           <DialogFooter className="pt-4">
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               Annuler

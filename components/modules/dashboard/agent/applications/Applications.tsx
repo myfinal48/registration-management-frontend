@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { ApplicationStatus } from "@/types";
 
 import { useAssignedApplications, useValidateApplication } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
@@ -20,7 +21,7 @@ export function AgentApplicationsPage() {
 
   const { mutate: validateApp } = useValidateApplication();
   const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [action, setAction] = React.useState<"APPROVED" | "REJECTED">("APPROVED");
+  const [action, setAction] = React.useState<ApplicationStatus.APPROVED | ApplicationStatus.REJECTED >(ApplicationStatus.APPROVED);
   const [selectedApp, setSelectedApp] = React.useState<Application | null>(null);
 
   const handleView = (app: Application) => {
@@ -29,13 +30,13 @@ export function AgentApplicationsPage() {
 
   const handleValidate = (app: Application) => {
     setSelectedApp(app);
-    setAction("APPROVED");
+    setAction(ApplicationStatus.APPROVED);
     setDialogOpen(true);
   };
 
   const handleReject = (app: Application) => {
     setSelectedApp(app);
-    setAction("REJECTED");
+    setAction(ApplicationStatus.REJECTED);
     setDialogOpen(true);
   };
 
@@ -45,7 +46,7 @@ export function AgentApplicationsPage() {
       { id: selectedApp.id, status: action, comment },
       {
         onSuccess: () => {
-          toast.success(`Candidature ${action === "APPROVED" ? "approuvée" : "rejetée"}`);
+          toast.success(`Candidature ${action === ApplicationStatus.APPROVED ? "approuvée" : "rejetée"}`);
         },
       }
     );

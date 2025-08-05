@@ -1,4 +1,11 @@
 
+export enum ApplicationStatus {
+  IN_PROGRESS = "IN_PROGRESS",
+  SUBMITTED = "SUBMITTED",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+}
+
 export type Step1DTO = {
   lastName: string;
   firstNames: string[];
