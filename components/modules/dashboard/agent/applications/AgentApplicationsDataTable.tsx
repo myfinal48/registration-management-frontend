@@ -1,0 +1,275 @@
+"use client";
+
+import * as React from "react";
+import {
+  ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  SortingState,
+  ColumnFiltersState,
+  VisibilityState,
+} from "@tanstack/react-table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ChevronDown, ArrowUpDown, MoreHorizontal } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import type { Application } from "@/types/application";
+import type { Session } from "@/types/session";
+import type { Major } from "@/types/major";
+import type { User } from "@/types";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
+
+// Map status to label & color
+const statusConfig: Record<string, { label: string; color: string }> = {
+  IN_PROGRESS: { label: "En cours", color: "bg-yellow-100 text-yellow-800" },
+  SUBMITTED: { label: "Soumise", color: "bg-blue-100 text-blue-800" },
+  APPROVED: { label: "Approuvée", color: "bg-green-100 text-green-800" },
+  REJECTED: { label: "Rejetée", color: "bg-red-100 text-red-800" },
+  PAID: { label: "Payée", color: "bg-emerald-100 text-emerald-800" },
+};
+
+interface Props {
+  data: Application[];
+  users: User[];
+  sessions: Session[];
+  majors: Major[];
+  isLoading?: boolean;
+  onViewApplication: (application: Application) => void;
+  onApprove: (id: number) => void;
+  onReject: (id: number) => void;
+}
+
+export function AgentApplicationsDataTable({
+  data,
+  users,
+  sessions,
+  majors,
+  isLoading,
+  onViewApplication,
+  onApprove,
+  onReject,
+}: Props) {
+  // Global table states
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = React.useState({});
+  const [globalFilter, setGlobalFilter] = React.useState("");
+
+  // Helper resolvers
+  const resolveUser = (id?: number | null) => users.find((u) => u.id === id);
+  const resolveSession = (id?: number | null) => sessions.find((s) => s.id === id);
+  const resolveMajor = (id?: number | null) => majors.find((m) => m.id === id);
+
+  // Column definitions
+  const columns = React.useMemo<ColumnDef<Application>[]>(() => [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: "userId",
+      header: ({ column }) => (
+        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Candidat <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+      ),
+      cell: ({ row }) => {
+        const user = resolveUser(row.original.userId);
+        return user ? (
+          <div>
+            <div className="font-medium">{user.firstName} {user.lastName}</div>
+            <div className="text-sm text-muted-foreground">{user.email}</div>
+          </div>
+        ) : (
+          <span>#{row.original.userId}</span>
+        );
+      },
+      filterFn: (row, id, value) => {
+        const user = resolveUser(row.original.userId);
+        if (!user) return false;
+        const searchVal = (value as string).toLowerCase();
+        return `${user.firstName} ${user.lastName}`.toLowerCase().includes(searchVal) || user.email.toLowerCase().includes(searchVal);
+      },
+    },
+    {
+      accessorKey: "sessionId",
+      header: "Session",
+      cell: ({ row }) => <span>{resolveSession(row.original.sessionId)?.name || `#${row.original.sessionId}`}</span>,
+    },
+    {
+      accessorKey: "applicationStatus",
+      header: "Statut",
+      cell: ({ row }) => {
+        const status = row.original.applicationStatus;
+        const cfg = statusConfig[status] ?? { label: status, color: "" };
+        return <Badge className={cfg.color}>{cfg.label}</Badge>;
+      },
+    },
+    {
+      accessorKey: "submissionDate",
+      header: ({ column }) => (
+        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Soumise le <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+      ),
+      cell: ({ row }) => row.original.submissionDate ? format(new Date(row.original.submissionDate), "dd MMM yyyy", { locale: fr }) : "-",
+    },
+    {
+      accessorKey: "primaryMajorId",
+      header: "Filière principale",
+      cell: ({ row }) => <span>{resolveMajor(row.original.primaryMajorId)?.name || "-"}</span>,
+    },
+    {
+      accessorKey: "secondaryMajorId",
+      header: "Filière secondaire",
+      cell: ({ row }) => <span>{resolveMajor(row.original.secondaryMajorId)?.name || "-"}</span>,
+    },
+    {
+      id: "actions",
+      enableHiding: false,
+      cell: ({ row }) => {
+        const app = row.original;
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => onViewApplication(app)}>Voir détails</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onApprove(app.id)}>Approuver</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onReject(app.id)}>Rejeter</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  ], [users, sessions, majors, onViewApplication, onApprove, onReject, resolveUser, resolveSession, resolveMajor]);
+
+  const table = useReactTable({
+    data,
+    columns,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    state: { sorting, columnFilters, columnVisibility, rowSelection, globalFilter },
+    onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: (row, columnId, filterValue) => {
+      const searchVal = String(filterValue).toLowerCase();
+      const app = row.original;
+      const user = resolveUser(app.userId);
+      const session = resolveSession(app.sessionId);
+      const primaryMajor = resolveMajor(app.primaryMajorId);
+      const secondaryMajor = resolveMajor(app.secondaryMajorId);
+      const searchable = [
+        app.id,
+        app.applicationStatus,
+        app.submissionDate,
+        user?.firstName,
+        user?.lastName,
+        user?.email,
+        session?.name,
+        primaryMajor?.name,
+        secondaryMajor?.name,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return searchable.includes(searchVal);
+    },
+  });
+
+  return (
+    <div className="w-full">
+      <div className="flex flex-col sm:flex-row items-center py-4 gap-2 w-full">
+        <Input placeholder="Rechercher…" value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} className="w-full sm:max-w-xs" />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="ml-auto w-full sm:w-auto">Colonnes <ChevronDown /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {table.getAllColumns().filter((c) => c.getCanHide()).map((column) => (
+              <DropdownMenuCheckboxItem key={column.id} className="capitalize" checked={column.getIsVisible()} onCheckedChange={(val) => column.toggleVisibility(!!val)}>
+                {column.id}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((hg) => (
+              <TableRow key={hg.id}>
+                {hg.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center">Chargement…</TableCell>
+              </TableRow>
+            ) : table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center">Aucun résultat.</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="flex items-center justify-end space-x-2 py-4">
+        <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Précédent</Button>
+        <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Suivant</Button>
+      </div>
+    </div>
+  );
+}
