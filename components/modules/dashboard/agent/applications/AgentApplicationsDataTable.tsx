@@ -50,8 +50,8 @@ interface Props {
   majors: Major[];
   isLoading?: boolean;
   onViewApplication: (application: Application) => void;
-  onApprove: (id: number) => void;
-  onReject: (id: number) => void;
+  onApprove: (app: Application) => void;
+  onReject: (app: Application) => void;
 }
 
 export function AgentApplicationsDataTable({
@@ -157,8 +157,8 @@ export function AgentApplicationsDataTable({
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => onViewApplication(app)}>Voir détails</DropdownMenuItem>
-              {canApprove && <DropdownMenuItem onClick={() => onApprove(app.id)}>Approuver</DropdownMenuItem>}
-              {canReject && <DropdownMenuItem onClick={() => onReject(app.id)}>Rejeter</DropdownMenuItem>}
+              {canApprove && <DropdownMenuItem onClick={() => onApprove(app)}>Approuver</DropdownMenuItem>}
+              {canReject && <DropdownMenuItem onClick={() => onReject(app)}>Rejeter</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
         );
