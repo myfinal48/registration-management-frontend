@@ -101,13 +101,17 @@ export function AgentApplicationsDataTable({
     {
       id: "session",
       accessorKey: "sessionId",
-      header: "Session",
+      header: ({ column }) => (
+        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Session <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+      ),
       cell: ({ row }) => <span>{resolveSession(row.original.sessionId)?.name || `#${row.original.sessionId}`}</span>,
     },
     {
       id: "statut",
       accessorKey: "applicationStatus",
-      header: "Statut",
+      header: ({ column }) => (
+        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Statut <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+      ),
       cell: ({ row }) => {
         const status = row.original.applicationStatus;
         const cfg = statusConfig[status] ?? { label: status, color: "" };
@@ -115,22 +119,26 @@ export function AgentApplicationsDataTable({
       },
     },
     {
-      accessorKey: "Date submission",
+      accessorKey: "submissionDate",
       header: ({ column }) => (
         <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Soumise le <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
       ),
       cell: ({ row }) => row.original.submissionDate ? format(new Date(row.original.submissionDate), "dd MMM yyyy", { locale: fr }) : "-",
     },
     {
-      id: "Filière Principale",
+      id: "filierePrincipale",
       accessorKey: "primaryMajorId",
-      header: "Filière principale",
+      header: ({ column }) => (
+        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Filière principale <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+      ),
       cell: ({ row }) => <span>{resolveMajor(row.original.primaryMajorId)?.name || "-"}</span>,
     },
     {
-      id: "Filière Secondaire",
+      id: "filiereSecondaire",
       accessorKey: "secondaryMajorId",
-      header: "Filière secondaire",
+      header: ({ column }) => (
+        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Filière secondaire <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+      ),
       cell: ({ row }) => <span>{resolveMajor(row.original.secondaryMajorId)?.name || "-"}</span>,
     },
     {
@@ -156,7 +164,7 @@ export function AgentApplicationsDataTable({
         );
       },
     }
-  ], [users, sessions, majors, onViewApplication, onApprove, onReject, resolveUser, resolveSession, resolveMajor]);
+  ], [onViewApplication, onApprove, onReject, resolveUser, resolveSession, resolveMajor]);
 
   const table = useReactTable({
     data,
