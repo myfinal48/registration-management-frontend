@@ -27,7 +27,6 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { Application } from "@/types/application";
 import type { Session } from "@/types/session";
 import type { Major } from "@/types/major";
@@ -65,40 +64,18 @@ export function AgentApplicationsDataTable({
   onApprove,
   onReject,
 }: Props) {
-  // Global table states
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
   const [globalFilter, setGlobalFilter] = React.useState("");
 
-  // Helper resolvers
   const resolveUser = (id?: number | null) => users.find((u) => u.id === id);
   const resolveSession = (id?: number | null) => sessions.find((s) => s.id === id);
   const resolveMajor = (id?: number | null) => majors.find((m) => m.id === id);
 
-  // Column definitions
   const columns = React.useMemo<ColumnDef<Application>[]>(() => [
     {
-      id: "select",
-      header: ({ table }) => (
-        <Checkbox
-          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      ),
-      enableSorting: false,
-      enableHiding: false,
-    },
-    {
+      id: "candidat",
       accessorKey: "userId",
       header: ({ column }) => (
         <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Candidat <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
@@ -122,11 +99,13 @@ export function AgentApplicationsDataTable({
       },
     },
     {
+      id: "session",
       accessorKey: "sessionId",
       header: "Session",
       cell: ({ row }) => <span>{resolveSession(row.original.sessionId)?.name || `#${row.original.sessionId}`}</span>,
     },
     {
+      id: "statut",
       accessorKey: "applicationStatus",
       header: "Statut",
       cell: ({ row }) => {
@@ -136,18 +115,20 @@ export function AgentApplicationsDataTable({
       },
     },
     {
-      accessorKey: "submissionDate",
+      accessorKey: "Date submission",
       header: ({ column }) => (
         <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>Soumise le <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
       ),
       cell: ({ row }) => row.original.submissionDate ? format(new Date(row.original.submissionDate), "dd MMM yyyy", { locale: fr }) : "-",
     },
     {
+      id: "Filière Principale",
       accessorKey: "primaryMajorId",
       header: "Filière principale",
       cell: ({ row }) => <span>{resolveMajor(row.original.primaryMajorId)?.name || "-"}</span>,
     },
     {
+      id: "Filière Secondaire",
       accessorKey: "secondaryMajorId",
       header: "Filière secondaire",
       cell: ({ row }) => <span>{resolveMajor(row.original.secondaryMajorId)?.name || "-"}</span>,
@@ -157,6 +138,8 @@ export function AgentApplicationsDataTable({
       enableHiding: false,
       cell: ({ row }) => {
         const app = row.original;
+        const canApprove = app.applicationStatus !== "APPROVED";
+        const canReject = app.applicationStatus === "APPROVED";
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -166,13 +149,13 @@ export function AgentApplicationsDataTable({
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => onViewApplication(app)}>Voir détails</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onApprove(app.id)}>Approuver</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onReject(app.id)}>Rejeter</DropdownMenuItem>
+              {canApprove && <DropdownMenuItem onClick={() => onApprove(app.id)}>Approuver</DropdownMenuItem>}
+              {canReject && <DropdownMenuItem onClick={() => onReject(app.id)}>Rejeter</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
         );
       },
-    },
+    }
   ], [users, sessions, majors, onViewApplication, onApprove, onReject, resolveUser, resolveSession, resolveMajor]);
 
   const table = useReactTable({
@@ -184,9 +167,9 @@ export function AgentApplicationsDataTable({
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    state: { sorting, columnFilters, columnVisibility, rowSelection, globalFilter },
+    state: { sorting, columnFilters, columnVisibility, globalFilter },
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
+    
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: (row, columnId, filterValue) => {
       const searchVal = String(filterValue).toLowerCase();
