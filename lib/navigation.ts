@@ -93,8 +93,8 @@ export const navigationConfig: NavigationItem[] = [
   // Agent
 
   {
-    title: "Dossiers validés",
-    href: "/dashboard/validated",
+    title: "Candidatures",
+    href: "/dashboard/applications",
     icon: BarChart3,
     roles: [UserRoles.AGENT],
   },
