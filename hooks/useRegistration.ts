@@ -64,6 +64,28 @@ export function useCanModifyStep(stepNumber: number) {
 }
 
 
+export function useStepById(stepId: number) {
+  return useQuery<StepRegistration>({
+    queryKey: RegistrationCacheKeys.StepById(stepId),
+    queryFn: () => registrationService.getStepById(stepId),
+    enabled: !!stepId,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
+export function useStepsByIds(stepIds: number[] | undefined) {
+  return useQuery<StepRegistration[]>({
+    queryKey: RegistrationCacheKeys.StepsByIds(stepIds ?? []),
+    queryFn: async () => {
+      if (!stepIds || stepIds.length === 0) return [];
+      const steps = await Promise.all(stepIds.map((id) => registrationService.getStepById(id)));
+      return steps;
+    },
+    enabled: !!stepIds && stepIds.length > 0,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
 export function useAllValidatedSteps() {
   return useQuery<StepRegistration[]>({
     queryKey: RegistrationCacheKeys.AllValidated,

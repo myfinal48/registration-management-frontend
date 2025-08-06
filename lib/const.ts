@@ -66,6 +66,8 @@ export const RegistrationCacheKeys = Object.freeze({
     UserProgress: (userId: number) => ["user-registration-progress", userId],
     CanModify: (stepNumber: number) => ["can-modify-step", stepNumber],
     AllValidated: ["all-validated-steps"],
+    StepById: (stepId: number) => ["registration-step-id", stepId],
+    StepsByIds: (ids: number[]) => ["registration-steps-ids", ...ids],
     SubmissionStatus: ["submission-status"],
 });
 

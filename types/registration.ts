@@ -33,7 +33,7 @@ export type Step3Data = {
 
 
 export interface Step4Data {
-  selectedMajors: number[] // IDs des filières choisies
+  selectedMajors: number[]
   motivation: string
   careerGoals: string
 }
@@ -45,7 +45,6 @@ export interface Step5Data {
   conditionsAccepted: boolean
 }
 
-// Énumérations correspondant au backend
 export enum StepStatus {
   NOT_STARTED = "NOT_STARTED",
   IN_PROGRESS = "IN_PROGRESS",
