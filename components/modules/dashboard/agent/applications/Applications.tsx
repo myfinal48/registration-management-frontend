@@ -9,7 +9,6 @@ import { useAllStaff } from "@/hooks/useStaff";
 import { AgentApplicationsDataTable } from "./AgentApplicationsDataTable";
 import { ApplicationValidationDialog } from "./ApplicationValidationDialog";
 import type { Application } from "@/types";
-import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
 export function AgentApplicationsPage() {
@@ -19,7 +18,7 @@ export function AgentApplicationsPage() {
   const { data: majorsData } = useMajors();
   const { data: usersData } = useAllStaff();
 
-  const { mutate: validateApp } = useValidateApplication();
+  const validateApplicationMutation = useValidateApplication();
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [action, setAction] = React.useState<ApplicationStatus.APPROVED | ApplicationStatus.REJECTED >(ApplicationStatus.APPROVED);
   const [selectedApp, setSelectedApp] = React.useState<Application | null>(null);
@@ -40,19 +39,6 @@ export function AgentApplicationsPage() {
     setDialogOpen(true);
   };
 
-  const handleDialogConfirm = (comment?: string) => {
-    if (!selectedApp) return;
-    validateApp(
-      { id: selectedApp.id, status: action, comment },
-      {
-        onSuccess: () => {
-          toast.success(`Candidature ${action === ApplicationStatus.APPROVED ? "approuvée" : "rejetée"}`);
-        },
-      }
-    );
-    setDialogOpen(false);
-  };
-
   return (
     <div className="container mx-auto py-10">
       <AgentApplicationsDataTable
@@ -65,12 +51,15 @@ export function AgentApplicationsPage() {
         onApprove={handleValidate}
         onReject={handleReject}
       />
-      <ApplicationValidationDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        action={action}
-        onConfirm={handleDialogConfirm}
-      />
+      {selectedApp && (
+        <ApplicationValidationDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          applicationId={selectedApp.id}
+          action={action}
+          mutation={validateApplicationMutation}
+        />
+      )}
     </div>
   );
 }

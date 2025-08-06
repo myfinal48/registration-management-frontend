@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO } from "@/types";
+import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, ApplicationValidationDTO } from "@/types";
 import { applicationService } from "@/services/applicationService";
 import { ApplicationCacheKeys, RegistrationCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
@@ -268,15 +268,15 @@ export function useUserStepsProgress(userId: number) {
   });
 }
 
-
 export function useValidateApplication() {
   return useMutation({
-    mutationFn: ({ id, status, comment }: { id: number; status: 'APPROVED' | 'REJECTED'; comment?: string }) => 
-      applicationService.validateApplication(id, status, comment),
-    onSuccess: (_, variables) => {
+    mutationFn: (validationData: ApplicationValidationDTO) => 
+      applicationService.validateApplication(validationData),
+    onSuccess: (data, variables) => {
+      toast.success(data || `Candidature ${variables.status.toLowerCase()}e avec succès`);
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
-      const message = variables.status === 'APPROVED' ? 'Candidature approuvée avec succès' : 'Candidature rejetée';
-      toast.success(message);
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.ById(variables.id) });
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.Assigned });
     },
     onError: (err: AxiosError<{ message?: string }>) => {
       toast.error(err?.response?.data?.message || "Erreur lors de la validation de la candidature");

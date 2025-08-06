@@ -52,17 +52,6 @@ export enum StepStatus {
   REJECTED = "REJECTED",
 }
 
-export enum ApplicationStatus {
-  IN_PROGRESS = "IN_PROGRESS",
-  SUBMITTED = "SUBMITTED",
-  APPROVED = "APPROVED",
-  REJECTED = "REJECTED",
-  UNDER_REVIEW = "UNDER_REVIEW",
-  PENDING_PAYMENT = "PENDING_PAYMENT",
-  PAID = "PAID",
-  ACCEPTED = "ACCEPTED",
-}
-
 export type IdTypeEnum = "CNI" | "PASSPORT" | "BIRTH_CERTIFICATE";
 
 // Formulaire global d'inscription (RegistrationFormDTO)

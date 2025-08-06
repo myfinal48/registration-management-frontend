@@ -1,5 +1,5 @@
 "use client";
-import { useApplicationById } from "@/hooks/useApplication";
+import { useApplicationById, useValidateApplication } from "@/hooks/useApplication";
 import { useStepsByIds, useValidateStep } from "@/hooks/useRegistration";
 import { useMajor } from "@/hooks/useMajors";
 
@@ -11,6 +11,7 @@ import {
   Step2Data,
   Step3Data,
   StepStatus,
+  ApplicationStatus,
 } from "@/types";
 import { Badge } from "@/components/ui/badge";
 // import { getStatusBadge } from "@/lib/utils";
@@ -18,6 +19,7 @@ import { useApplicationDocuments, useDownloadDocument } from "@/hooks/useDocumen
 import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon, CheckIcon, XIcon, Download } from "lucide-react";
 import { StepValidationDialog } from "./StepValidationDialog";
+import { ApplicationValidationDialog } from "@/components/modules/dashboard/agent/applications/ApplicationValidationDialog";
 import { useRouter } from "next/navigation";
 
 interface AgentApplicationProps {
@@ -44,6 +46,9 @@ export function AgentApplication({
     useApplicationDocuments(application?.id);
   const downloadMutation = useDownloadDocument();
   const validateStepMutation = useValidateStep(stepIds);
+  const validateApplicationMutation = useValidateApplication();
+  const [dialogState, setDialogState] = React.useState<{ open: boolean; action: "approve" | "reject" | null }>({ open: false, action: null });
+
   const [validationDialog, setValidationDialog] = React.useState<{
     open: boolean;
     stepId: number;
@@ -74,6 +79,17 @@ export function AgentApplication({
       if (status === StepStatus.VALIDATED) return "default" as const;
       if (status === StepStatus.REJECTED) return "destructive" as const;
       return "secondary" as const;
+    };
+
+    const getStatusBadgeVariant = (status: ApplicationStatus) => {
+      switch (status) {
+        case ApplicationStatus.APPROVED:
+          return "default" as const;
+        case ApplicationStatus.REJECTED:
+          return "destructive" as const;
+        default:
+          return "secondary" as const;
+      }
     };
 
 
@@ -290,6 +306,40 @@ export function AgentApplication({
             </div>
           </section>
         )}
+
+        <Separator className="my-4" />
+
+        {/* Application Status & Actions */}
+        <section className="p-4 bg-slate-50 rounded-lg">
+          <h2 className="mb-4 text-lg font-semibold">Statut de la candidature</h2>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <span className="font-medium">Statut actuel:</span>
+              <Badge variant={getStatusBadgeVariant(application.applicationStatus as ApplicationStatus)} className="text-sm">
+                {application.applicationStatus}
+              </Badge>
+            </div>
+            <div className="flex gap-2">
+              {application.applicationStatus !== ApplicationStatus.APPROVED ? (
+                <Button
+                  onClick={() => setDialogState({ open: true, action: "approve" })}
+                  disabled={validateApplicationMutation.isPending}
+                  variant="default"
+                >
+                  Approuver
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => setDialogState({ open: true, action: "reject" })}
+                  disabled={validateApplicationMutation.isPending}
+                  variant="destructive"
+                >
+                  Rejeter
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
       </div>
     );
   };
@@ -312,6 +362,23 @@ export function AgentApplication({
           await validateStepMutation.mutateAsync(data);
         }}
       />
+      {application && dialogState.action && (
+        <ApplicationValidationDialog
+          open={dialogState.open}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setDialogState({ open: false, action: null });
+            }
+          }}
+          applicationId={application.id}
+          action={
+            dialogState.action === "approve"
+              ? ApplicationStatus.APPROVED
+              : ApplicationStatus.REJECTED
+          }
+          mutation={validateApplicationMutation}
+        />
+      )}
     </div>
   );
 }
