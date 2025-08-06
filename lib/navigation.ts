@@ -30,7 +30,7 @@ export const navigationConfig: NavigationItem[] = [
   // Admin
   {
     title: "Filières",
-    href: "/dashboard/programs",
+    href: "/dashboard/majors",
     icon: FileText,
     roles: [UserRoles.ADMIN],
   },
