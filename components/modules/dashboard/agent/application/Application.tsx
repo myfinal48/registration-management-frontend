@@ -2,12 +2,15 @@
 import { useRouter } from "next/navigation";
 import { useApplicationById } from "@/hooks/useApplication";
 import { useStepsByIds } from "@/hooks/useRegistration";
+import { useMajor } from "@/hooks/useMajors";
 
 import { Separator } from "@/components/ui/separator";
 import * as React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DocumentStatus, Step1Data, Step2Data, Step3Data } from "@/types";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
+import { Button } from "@/components/ui/button";
+import { ArrowLeftIcon } from "lucide-react";
 
 interface AgentApplicationProps {
   applicationId: string;
@@ -23,6 +26,10 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
   } = useApplicationById(id);
 
   const stepIds = application?.stepIds;
+  const primaryId = application?.primaryMajorId ?? 0;
+  const secondaryId = application?.secondaryMajorId ?? 0;
+  const { data: primaryMaj } = useMajor(primaryId);
+  const { data: secondaryMaj } = useMajor(secondaryId);
   const { data: documents = [], isLoading: docsLoading } = useApplicationDocuments(application?.id);
   const {
     data: steps,
@@ -162,24 +169,31 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
             )}
           </section>
         )}
-        {/* Step 5 majors */}
-        {stepsMap.has(5) && (
+        {/* Step 5 – Majors */}
+        {application && (
           <section>
-            <h2 className="mb-2 font-semibold">Étape 5 – Majors choisis</h2>
-            <pre className="whitespace-pre-wrap text-sm">
-              {JSON.stringify(stepsMap.get(5)?.dataObject, null, 2)}
-            </pre>
+            <h2 className="mb-2 font-medium">Étape 5 – Filières choisies</h2>
+            <div className="grid sm:grid-cols-2 gap-4 text-sm">
+              <div className="flex gap-4 py-1">
+                <span className="font-bold">Filière principale</span>
+                <span>{primaryMaj?.name ?? "—"}</span>
+              </div>
+              <div className="flex gap-4 py-1">
+                <span className="font-bold">Filière secondaire</span>
+                <span>{secondaryMaj?.name ?? "—"}</span>
+              </div>
+            </div>
           </section>
         )}
       </div>
     );
-  };
+  }
 
   return (
-    <div className="container mx-auto py-8">
-      <button className="mb-6 text-sm underline" onClick={router.back}>
-        ← Retour
-      </button>
+    <div className="container mx-auto py-8 cursor-pointer">
+      <Button className="mb-6 text-sm" onClick={router.back}>
+        <ArrowLeftIcon className="mr-1 h-4 w-4" /> Retour
+      </Button>
       {renderContent()}
     </div>
   );
