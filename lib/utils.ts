@@ -7,6 +7,19 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+export function getStatusBadge(status?: string): "default" | "destructive" | "secondary" {
+  switch (status) {
+    case "VALIDATED":
+    case "APPROVED":
+      return "secondary";
+    case "REJECTED":
+      return "destructive";
+    case "PENDING":
+    default:
+      return "default";
+  }
+}
+
 export function calculateProgressPercentage(steps?: StepStatusDTO[]): number {
   if (!steps || steps.length === 0) return 0
 

@@ -7,16 +7,16 @@ import { Separator } from "@/components/ui/separator";
 import * as React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  DocumentStatus,
   Step1Data,
   Step2Data,
   Step3Data,
   StepStatus,
 } from "@/types";
 import { Badge } from "@/components/ui/badge";
-import { useApplicationDocuments } from "@/hooks/useDocuments";
+// import { getStatusBadge } from "@/lib/utils";
+import { useApplicationDocuments, useDownloadDocument } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
-import { ArrowLeftIcon, CheckIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, XIcon, Download } from "lucide-react";
 import { StepValidationDialog } from "./StepValidationDialog";
 import { useRouter } from "next/navigation";
 
@@ -42,6 +42,7 @@ export function AgentApplication({
   const { data: secondaryMaj } = useMajor(secondaryId);
   const { data: documents = [], isLoading: docsLoading } =
     useApplicationDocuments(application?.id);
+  const downloadMutation = useDownloadDocument();
   const validateStepMutation = useValidateStep(stepIds);
   const [validationDialog, setValidationDialog] = React.useState<{
     open: boolean;
@@ -245,23 +246,25 @@ export function AgentApplication({
                 <div className="space-y-1 text-sm">
                   {documents.length === 0 && <p>Aucun document trouvé.</p>}
                   {documents.map((doc) => (
-                    <div
-                      key={doc.id}
-                      className="flex flex-wrap justify-between border rounded-md p-2"
-                    >
-                      <span className="font-bold">{doc.type}</span>
-                      <span className="truncate max-w-xs">{doc.fileName}</span>
-                      <span
-                        className={
-                          doc.status === DocumentStatus.VALIDATED
-                            ? "text-green-600"
-                            : doc.status === DocumentStatus.REJECTED
-                            ? "text-red-600"
-                            : "text-yellow-600"
-                        }
-                      >
-                        {doc.status}
-                      </span>
+                    <div key={doc.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
+                      <div className="flex flex-1 items-center gap-4">
+                        <div className="flex flex-col">
+                          <p className="font-medium">{doc.fileName}</p>
+                          <p className="text-sm text-muted-foreground">{doc.type}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <Download
+                          className="h-5 w-5 cursor-pointer text-muted-foreground transition-colors hover:text-primary"
+                          onClick={() =>
+                            downloadMutation.mutate({
+                              id: doc.id,
+                              fileName: doc.fileName,
+                            })
+                          }
+                        />
+                        {/* <Badge variant={getStatusBadge(doc.status)}>{doc.status}</Badge> */}
+                      </div>
                     </div>
                   ))}
                 </div>
