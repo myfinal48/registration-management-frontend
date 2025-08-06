@@ -1,7 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useApplicationById } from "@/hooks/useApplication";
-import { useStepsByIds } from "@/hooks/useRegistration";
+import { useStepsByIds, useValidateStep } from "@/hooks/useRegistration";
 import { useMajor } from "@/hooks/useMajors";
 
 import { Separator } from "@/components/ui/separator";
@@ -17,7 +16,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, XIcon } from "lucide-react";
+import { StepValidationDialog } from "./StepValidationDialog";
+import { useRouter } from "next/navigation";
 
 interface AgentApplicationProps {
   applicationId: string;
@@ -41,6 +42,13 @@ export function AgentApplication({
   const { data: secondaryMaj } = useMajor(secondaryId);
   const { data: documents = [], isLoading: docsLoading } =
     useApplicationDocuments(application?.id);
+  const validateStepMutation = useValidateStep(stepIds);
+  const [validationDialog, setValidationDialog] = React.useState<{
+    open: boolean;
+    stepId: number;
+    stepNumber: number;
+    action: "validate" | "reject";
+  }>({ open: false, stepId: 0, stepNumber: 0, action: "validate" });
   const {
     data: steps,
     isLoading: stepsLoading,
@@ -67,16 +75,60 @@ export function AgentApplication({
       return "secondary" as const;
     };
 
+
+
     const StepMeta = ({ num }: { num: number }) => {
       const step = stepsMap.get(num);
       if (!step) return null;
       return (
-        <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-          <Badge className="p-1" variant={badgeVariant(step.status)}>{step.status}</Badge>
-          <span>{new Date(step.lastModifiedDate).toLocaleDateString()}</span>
-          {step.validationComment && (
-            <span className="italic">• {step.validationComment}</span>
-          )}
+        <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <Badge className="p-1" variant={badgeVariant(step.status)}>{step.status}</Badge>
+            <span>{new Date(step.lastModifiedDate).toLocaleDateString()}</span>
+            {step.validationComment && (
+              <span className="italic">• {step.validationComment}</span>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            {step.status !== StepStatus.VALIDATED && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs"
+                onClick={() =>
+                  setValidationDialog({
+                    open: true,
+                    stepId: step.id,
+                    stepNumber: num,
+                    action: "validate",
+                  })
+                }
+              >
+                <CheckIcon className="mr-1 h-3 w-3" />
+                Valider
+              </Button>
+            )}
+
+            {step.status !== StepStatus.REJECTED && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
+                onClick={() =>
+                  setValidationDialog({
+                    open: true,
+                    stepId: step.id,
+                    stepNumber: num,
+                    action: "reject",
+                  })
+                }
+              >
+                <XIcon className="mr-1 h-3 w-3" />
+                Rejeter
+              </Button>
+            )}
+          </div>
         </div>
       );
     };
@@ -245,6 +297,18 @@ export function AgentApplication({
         <ArrowLeftIcon className="mr-1 h-4 w-4" /> Retour
       </Button>
       {renderContent()}
+      <StepValidationDialog
+        open={validationDialog.open}
+        onOpenChange={(open) =>
+          setValidationDialog((prev) => ({ ...prev, open }))
+        }
+        stepId={validationDialog.stepId}
+        stepNumber={validationDialog.stepNumber}
+        action={validationDialog.action}
+        onSubmit={async (data) => {
+          await validateStepMutation.mutateAsync(data);
+        }}
+      />
     </div>
   );
 }

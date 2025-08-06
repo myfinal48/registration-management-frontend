@@ -60,17 +60,16 @@ export const DocumentCacheKeys = Object.freeze({
 
 export const RegistrationCacheKeys = Object.freeze({
     Base: ["registration"],
-    Progress: ["registration-progress"],
-    ProgressPercentage: ["registration-progress-percentage"],
-    Step: (stepNumber: number) => ["registration-step", stepNumber],
-    UserProgress: (userId: number) => ["user-registration-progress", userId],
-    CanModify: (stepNumber: number) => ["can-modify-step", stepNumber],
-    AllValidated: ["all-validated-steps"],
-    StepById: (stepId: number) => ["registration-step-id", stepId],
-    StepsByIds: (ids: number[]) => ["registration-steps-ids", ...ids],
+    Progress: ["registration", "progress"],
+    ProgressPercentage: ["registration", "progress-percentage"],
+    Step: (stepNumber: number) => ["registration", "step", stepNumber],
+    UserProgress: (userId: number) => ["registration", "user-progress", userId],
+    CanModify: (stepNumber: number) => ["registration", "can-modify", stepNumber],
+    AllValidated: ["registration", "all-validated"],
+    StepById: (stepId: number) => ["registration", "step-by-id", stepId],
+    StepsByIds: (stepIds: number[]) => ["registration", "steps-by-ids", stepIds],
     SubmissionStatus: ["submission-status"],
 });
-
 
 export const SessionsCacheKeys = Object.freeze({
   Sessions: 'sessions',

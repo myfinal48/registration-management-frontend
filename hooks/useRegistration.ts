@@ -86,6 +86,17 @@ export function useStepsByIds(stepIds: number[] | undefined) {
   });
 }
 
+export function useValidateStep(stepIds: number[] = []) {
+  return useMutation({
+    mutationFn: ({ stepId, status, comment }: { stepId: number; status: string; comment?: string }) =>
+      registrationService.validateStep(stepId, status, comment),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.StepById(data.id) });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.StepsByIds(stepIds) });
+    },
+  });
+}
+
 export function useAllValidatedSteps() {
   return useQuery<StepRegistration[]>({
     queryKey: RegistrationCacheKeys.AllValidated,
