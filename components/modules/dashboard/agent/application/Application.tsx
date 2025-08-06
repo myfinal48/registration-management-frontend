@@ -6,7 +6,8 @@ import { useStepsByIds } from "@/hooks/useRegistration";
 import { Separator } from "@/components/ui/separator";
 import * as React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Step1Data, Step2Data, Step3Data } from "@/types";
+import { DocumentStatus, Step1Data, Step2Data, Step3Data } from "@/types";
+import { useApplicationDocuments } from "@/hooks/useDocuments";
 
 interface AgentApplicationProps {
   applicationId: string;
@@ -22,6 +23,7 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
   } = useApplicationById(id);
 
   const stepIds = application?.stepIds;
+  const { data: documents = [], isLoading: docsLoading } = useApplicationDocuments(application?.id);
   const {
     data: steps,
     isLoading: stepsLoading,
@@ -98,7 +100,7 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
             </div>
           </section>
         )}
-        <Separator className="my-6" />
+        <Separator className="my-1" />
         {/* Step 3 */}
         {stepsMap.has(3) && (
           <section>
@@ -126,13 +128,38 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
             </div>
           </section>
         )}
+        <Separator className="my-1" />
         {/* Step 4 documents */}
         {stepsMap.has(4) && (
           <section>
             <h2 className="mb-2 font-medium">Étape 4 – Documents</h2>
-            <pre className="whitespace-pre-wrap text-sm">
-              {JSON.stringify(stepsMap.get(4)?.dataObject, null, 2)}
-            </pre>
+            {docsLoading ? (
+              <Skeleton className="h-10 w-full" />
+            ) : (
+              <div className="space-y-1 text-sm">
+                {documents.length === 0 && <p>Aucun document trouvé.</p>}
+                {documents.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="flex flex-wrap justify-between border rounded-md p-2"
+                  >
+                    <span className="font-bold">{doc.type}</span>
+                    <span className="truncate max-w-xs">{doc.fileName}</span>
+                    <span
+                      className={
+                        doc.status === DocumentStatus.VALIDATED
+                          ? "text-green-600"
+                          : doc.status === DocumentStatus.REJECTED
+                          ? "text-red-600"
+                          : "text-yellow-600"
+                      }
+                    >
+                      {doc.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
         {/* Step 5 majors */}
