@@ -7,7 +7,14 @@ import { useMajor } from "@/hooks/useMajors";
 import { Separator } from "@/components/ui/separator";
 import * as React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DocumentStatus, Step1Data, Step2Data, Step3Data } from "@/types";
+import {
+  DocumentStatus,
+  Step1Data,
+  Step2Data,
+  Step3Data,
+  StepStatus,
+} from "@/types";
+import { Badge } from "@/components/ui/badge";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon } from "lucide-react";
@@ -16,7 +23,9 @@ interface AgentApplicationProps {
   applicationId: string;
 }
 
-export function AgentApplication({ applicationId }: Readonly<AgentApplicationProps>) {
+export function AgentApplication({
+  applicationId,
+}: Readonly<AgentApplicationProps>) {
   const router = useRouter();
   const id = Number(applicationId);
   const {
@@ -30,7 +39,8 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
   const secondaryId = application?.secondaryMajorId ?? 0;
   const { data: primaryMaj } = useMajor(primaryId);
   const { data: secondaryMaj } = useMajor(secondaryId);
-  const { data: documents = [], isLoading: docsLoading } = useApplicationDocuments(application?.id);
+  const { data: documents = [], isLoading: docsLoading } =
+    useApplicationDocuments(application?.id);
   const {
     data: steps,
     isLoading: stepsLoading,
@@ -42,10 +52,35 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
       return <Skeleton className="h-40 w-full" />;
     }
     if (appError || stepsError || !application || !steps) {
-      return <div className="text-red-500">Erreur lors du chargement des données</div>;
+      return (
+        <div className="text-red-500">
+          Erreur lors du chargement des données
+        </div>
+      );
     }
 
-    const stepsMap = new Map<number, typeof steps[number]>();
+    const stepsMap = new Map<number, (typeof steps)[number]>();
+
+    const badgeVariant = (status: StepStatus) => {
+      if (status === StepStatus.VALIDATED) return "default" as const;
+      if (status === StepStatus.REJECTED) return "destructive" as const;
+      return "secondary" as const;
+    };
+
+    const StepMeta = ({ num }: { num: number }) => {
+      const step = stepsMap.get(num);
+      if (!step) return null;
+      return (
+        <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <Badge className="p-1" variant={badgeVariant(step.status)}>{step.status}</Badge>
+          <span>{new Date(step.lastModifiedDate).toLocaleDateString()}</span>
+          {step.validationComment && (
+            <span className="italic">• {step.validationComment}</span>
+          )}
+        </div>
+      );
+    };
+
     steps.forEach((s) => stepsMap.set(s.stepNumber, s));
 
     return (
@@ -53,10 +88,14 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
         {/* Step 1 */}
         {stepsMap.has(1) && (
           <section>
-            <h2 className="mb-2 font-medium">Étape 1 – Informations personnelles</h2>
+            <h2 className="mb-2 font-medium">
+              Étape 1 – Informations personnelles
+            </h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1 text-sm">
               {(() => {
-                const data = stepsMap.get(1)?.dataObject as Step1Data | undefined;
+                const data = stepsMap.get(1)?.dataObject as
+                  | Step1Data
+                  | undefined;
                 if (!data) return null;
                 const rows = [
                   ["Nom", data.lastName],
@@ -76,6 +115,7 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
                 ));
               })()}
             </div>
+            <StepMeta num={1} />
           </section>
         )}
         <Separator className="my-1" />
@@ -85,7 +125,9 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
             <h2 className="mb-2 font-medium">Étape 2 – Coordonnées</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1 text-sm">
               {(() => {
-                const data = stepsMap.get(2)?.dataObject as Step2Data | undefined;
+                const data = stepsMap.get(2)?.dataObject as
+                  | Step2Data
+                  | undefined;
                 if (!data) return null;
                 const rows = [
                   ["Téléphone", data.phone],
@@ -105,6 +147,7 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
                 ));
               })()}
             </div>
+            <StepMeta num={2} />
           </section>
         )}
         <Separator className="my-1" />
@@ -114,7 +157,9 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
             <h2 className="mb-2 font-medium">Étape 3 – Parcours scolaire</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1 text-sm">
               {(() => {
-                const data = stepsMap.get(3)?.dataObject as Step3Data | undefined;
+                const data = stepsMap.get(3)?.dataObject as
+                  | Step3Data
+                  | undefined;
                 if (!data) return null;
                 const rows = [
                   ["École précédente", data.previousSchool],
@@ -133,6 +178,7 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
                 ));
               })()}
             </div>
+            <StepMeta num={3} />
           </section>
         )}
         <Separator className="my-1" />
@@ -143,32 +189,36 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
             {docsLoading ? (
               <Skeleton className="h-10 w-full" />
             ) : (
-              <div className="space-y-1 text-sm">
-                {documents.length === 0 && <p>Aucun document trouvé.</p>}
-                {documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex flex-wrap justify-between border rounded-md p-2"
-                  >
-                    <span className="font-bold">{doc.type}</span>
-                    <span className="truncate max-w-xs">{doc.fileName}</span>
-                    <span
-                      className={
-                        doc.status === DocumentStatus.VALIDATED
-                          ? "text-green-600"
-                          : doc.status === DocumentStatus.REJECTED
-                          ? "text-red-600"
-                          : "text-yellow-600"
-                      }
+              <>
+                <div className="space-y-1 text-sm">
+                  {documents.length === 0 && <p>Aucun document trouvé.</p>}
+                  {documents.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="flex flex-wrap justify-between border rounded-md p-2"
                     >
-                      {doc.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                      <span className="font-bold">{doc.type}</span>
+                      <span className="truncate max-w-xs">{doc.fileName}</span>
+                      <span
+                        className={
+                          doc.status === DocumentStatus.VALIDATED
+                            ? "text-green-600"
+                            : doc.status === DocumentStatus.REJECTED
+                            ? "text-red-600"
+                            : "text-yellow-600"
+                        }
+                      >
+                        {doc.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <StepMeta num={4} />
+              </>
             )}
           </section>
         )}
+        <Separator className="my-1" />
         {/* Step 5 – Majors */}
         {application && (
           <section>
@@ -187,11 +237,11 @@ export function AgentApplication({ applicationId }: Readonly<AgentApplicationPro
         )}
       </div>
     );
-  }
+  };
 
   return (
-    <div className="container mx-auto py-8 cursor-pointer">
-      <Button className="mb-6 text-sm" onClick={router.back}>
+    <div className="container mx-auto py-8">
+      <Button variant="outline" className="mb-6 text-sm cursor-pointer" onClick={router.back}>
         <ArrowLeftIcon className="mr-1 h-4 w-4" /> Retour
       </Button>
       {renderContent()}
