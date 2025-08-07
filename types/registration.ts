@@ -33,7 +33,7 @@ export type Step3Data = {
 
 
 export interface Step4Data {
-  selectedMajors: number[] // IDs des filières choisies
+  selectedMajors: number[]
   motivation: string
   careerGoals: string
 }
@@ -45,23 +45,11 @@ export interface Step5Data {
   conditionsAccepted: boolean
 }
 
-// Énumérations correspondant au backend
 export enum StepStatus {
   NOT_STARTED = "NOT_STARTED",
   IN_PROGRESS = "IN_PROGRESS",
   VALIDATED = "VALIDATED",
   REJECTED = "REJECTED",
-}
-
-export enum ApplicationStatus {
-  IN_PROGRESS = "IN_PROGRESS",
-  SUBMITTED = "SUBMITTED",
-  APPROVED = "APPROVED",
-  REJECTED = "REJECTED",
-  UNDER_REVIEW = "UNDER_REVIEW",
-  PENDING_PAYMENT = "PENDING_PAYMENT",
-  PAID = "PAID",
-  ACCEPTED = "ACCEPTED",
 }
 
 export type IdTypeEnum = "CNI" | "PASSPORT" | "BIRTH_CERTIFICATE";
@@ -81,6 +69,7 @@ export interface StepRegistration {
   version: number
   dataObject: Record<string, unknown> // Peut contenir Step1Data, Step2Data, etc.
   applicationId: number
+  validationComment?: string
 }
 
 // Interface pour les données parsées

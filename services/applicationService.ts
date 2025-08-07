@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/axios";
 import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress } from "@/types";
+import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress, ApplicationValidationDTO } from "@/types";
 
 const BASE_URL = "/applications";
 
@@ -114,13 +114,10 @@ export const applicationService = {
     return data;
   },
 
-  async validateApplication(id: number, status: 'APPROVED' | 'REJECTED', comment?: string): Promise<string> {
-    const payload = {
-      status,
-      comment: comment || ''
-    };
-    const { data } = await apiClient.patch<string>(`${BASE_URL}/${id}/validate`, payload);
-    return data;
+  async validateApplication(data: ApplicationValidationDTO): Promise<string> {
+    const { id, ...payload } = data;
+    const response = await apiClient.patch<string>(`${BASE_URL}/${id}/validate`, payload);
+    return response.data;
   },
 
   async forceSubmitApplication(id: number, primaryMajorId: number, secondaryMajorId?: number): Promise<string> {

@@ -12,16 +12,6 @@ export function useRegistrationProgress() {
   return useQuery({
     queryKey: RegistrationCacheKeys.Progress,
     queryFn: registrationService.getProgress,
-    staleTime: 1000 * 60 * 5,
-    retry: (failureCount, error) => {
-      if (error && typeof error === 'object' && 'response' in error) {
-        const axiosError = error as { response?: { status?: number } };
-        if (axiosError.response?.status === 404) {
-          return false;
-        }
-      }
-      return failureCount < 3;
-    },
   })
 }
 
@@ -30,7 +20,6 @@ export function useUserRegistrationProgress(userId: number) {
     queryKey: RegistrationCacheKeys.UserProgress(userId),
     queryFn: () => registrationService.getUserProgress(userId),
     enabled: !!userId,
-    staleTime: 1000 * 60 * 5
   })
 }
 
@@ -38,16 +27,6 @@ export function useRegistrationStep(stepNumber: number) {
   return useQuery({
     queryKey: RegistrationCacheKeys.Step(stepNumber),
     queryFn: () => registrationService.getStep(stepNumber),
-    staleTime: 1000 * 60 * 5,
-    retry: (failureCount, error) => {
-      if (error && typeof error === 'object' && 'response' in error) {
-        const axiosError = error as { response?: { status?: number } };
-        if (axiosError.response?.status === 404) {
-          return false;
-        }
-      }
-      return failureCount < 3;
-    },
   })
 }
 
@@ -59,16 +38,45 @@ export function useCanModifyStep(stepNumber: number) {
   return useQuery({
     queryKey: RegistrationCacheKeys.CanModify(stepNumber),
     queryFn: () => registrationService.canModifyStep(stepNumber),
-    staleTime: 1000 * 60 * 5,
   })
 }
 
+
+export function useStepById(stepId: number) {
+  return useQuery<StepRegistration>({
+    queryKey: RegistrationCacheKeys.StepById(stepId),
+    queryFn: () => registrationService.getStepById(stepId),
+    enabled: !!stepId,
+  });
+}
+
+export function useStepsByIds(stepIds: number[] | undefined) {
+  return useQuery<StepRegistration[]>({
+    queryKey: RegistrationCacheKeys.StepsByIds(stepIds ?? []),
+    queryFn: async () => {
+      if (!stepIds || stepIds.length === 0) return [];
+      const steps = await Promise.all(stepIds.map((id) => registrationService.getStepById(id)));
+      return steps;
+    },
+    enabled: !!stepIds && stepIds.length > 0,
+  });
+}
+
+export function useValidateStep(stepIds: number[] = []) {
+  return useMutation({
+    mutationFn: ({ stepId, status, comment }: { stepId: number; status: string; comment?: string }) =>
+      registrationService.validateStep(stepId, status, comment),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.StepById(data.id) });
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.StepsByIds(stepIds) });
+    },
+  });
+}
 
 export function useAllValidatedSteps() {
   return useQuery<StepRegistration[]>({
     queryKey: RegistrationCacheKeys.AllValidated,
     queryFn: registrationService.getAllValidatedSteps,
-    staleTime: 1000 * 60 * 5,
   })
 }
 
@@ -212,7 +220,6 @@ export function useSubmissionStatus() {
   return useQuery<SubmissionStatusDTO>({
     queryKey: RegistrationCacheKeys.SubmissionStatus,
     queryFn: registrationService.getSubmissionStatus,
-    staleTime: 1000 * 60,
   });
 }
 

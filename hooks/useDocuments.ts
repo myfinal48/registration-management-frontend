@@ -78,16 +78,24 @@ export function useValidateDocument(applicationId?: number) {
 
 export function useDownloadDocument() {
   return useMutation({
-    mutationFn: (id: number) => documentService.downloadDocument(id),
-    onSuccess: () => {
-      toast.success("Téléchargement du document lancé.");
+    mutationFn: ({ id, fileName }: { id: number; fileName: string }) =>
+      documentService.downloadDocument(id).then((blob) => ({ blob, fileName })),
+    onSuccess: ({ blob, fileName }) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(`Téléchargement de ${fileName} lancé.`);
     },
     onError: () => {
       toast.error("Erreur lors du téléchargement du document.");
     },
   });
 }
-
 
 export function useDownloadUserDocumentsZip() {
   return useMutation({

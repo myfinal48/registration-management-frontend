@@ -1,3 +1,11 @@
+export enum ApplicationStatus {
+  IN_PROGRESS = "IN_PROGRESS",
+  SUBMITTED = "SUBMITTED",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+  PENDING_PAYMENT = "PENDING_PAYMENT",
+  PAID = "PAID",
+}
 
 export type Step1DTO = {
   lastName: string;
@@ -158,4 +166,10 @@ export interface StepProgress {
   step: string;
   completed: boolean;
   isCurrent: boolean;
+}
+
+export interface ApplicationValidationDTO {
+  id: number;
+  status: ApplicationStatus.APPROVED | ApplicationStatus.REJECTED;
+  comment?: string;
 }
