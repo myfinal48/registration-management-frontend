@@ -7,9 +7,6 @@ import { Separator } from "@/components/ui/separator";
 import * as React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Step1Data,
-  Step2Data,
-  Step3Data,
   StepStatus,
   ApplicationStatus,
   StepRegistration,
@@ -22,6 +19,7 @@ import { StepValidationDialog } from "./StepValidationDialog";
 import { ApplicationValidationDialog } from "@/components/modules/dashboard/agent/applications/ApplicationValidationDialog";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/global";
+import { StepDisplay } from "./StepDisplay";
 
 interface AgentApplicationProps {
   applicationId: string;
@@ -156,104 +154,31 @@ export function AgentApplication({
 
     steps.forEach((s) => stepsMap.set(s.stepNumber, s));
 
+    const stepTitles: { [key: number]: string } = {
+      1: "Étape 1 – Informations personnelles",
+      2: "Étape 2 – Coordonnées",
+      3: "Étape 3 – Parcours scolaire",
+      4: "Étape 4 – Documents",
+    };
+
+    const sortedSteps = [...steps].sort((a, b) => a.stepNumber - b.stepNumber);
+
     return (
       <div className="flex flex-col gap-6">
-        {/* Step 1 */}
-        {stepsMap.has(1) && (
-          <section>
-            <h2 className="mb-2 font-medium">
-              Étape 1 – Informations personnelles
-            </h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1 text-sm">
-              {(() => {
-                const data = stepsMap.get(1)?.dataObject as
-                  | Step1Data
-                  | undefined;
-                if (!data) return null;
-                const rows = [
-                  ["Nom", data.lastName],
-                  ["Prénoms", data.firstNames.join(" ")],
-                  ["Sexe", data.gender],
-                  ["Date de naissance", data.birthDate],
-                  ["Nationalité", data.nationality],
-                  ["Type d'identité", data.idType],
-                ];
-                return rows.map(([label, value]) => (
-                  <React.Fragment key={label}>
-                    <div className="flex gap-4 py-1">
-                      <span className="font-bold">{label}</span>
-                      <span>{value}</span>
-                    </div>
-                  </React.Fragment>
-                ));
-              })()}
-            </div>
-            <StepMeta num={1} />
-          </section>
-        )}
-        <Separator className="my-1" />
-        {/* Step 2 */}
-        {stepsMap.has(2) && (
-          <section>
-            <h2 className="mb-2 font-medium">Étape 2 – Coordonnées</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1 text-sm">
-              {(() => {
-                const data = stepsMap.get(2)?.dataObject as
-                  | Step2Data
-                  | undefined;
-                if (!data) return null;
-                const rows = [
-                  ["Téléphone", data.phone],
-                  ["Email", data.email],
-                  ["Adresse", data.address],
-                  ["Pays", data.country],
-                  ["Ville", data.city],
-                  ["District", data.district],
-                ];
-                return rows.map(([label, value]) => (
-                  <React.Fragment key={label}>
-                    <div className="flex gap-4 py-1">
-                      <span className="font-bold">{label}</span>
-                      <span>{value}</span>
-                    </div>
-                  </React.Fragment>
-                ));
-              })()}
-            </div>
-            <StepMeta num={2} />
-          </section>
-        )}
-        <Separator className="my-1" />
-        {/* Step 3 */}
-        {stepsMap.has(3) && (
-          <section>
-            <h2 className="mb-2 font-medium">Étape 3 – Parcours scolaire</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1 text-sm">
-              {(() => {
-                const data = stepsMap.get(3)?.dataObject as
-                  | Step3Data
-                  | undefined;
-                if (!data) return null;
-                const rows = [
-                  ["École précédente", data.previousSchool],
-                  ["Niveau d'éducation", data.educationLevel],
-                  ["Année d'obtention", data.graduationYear],
-                  ["Mention", data.honors],
-                  ["Pays du diplôme", data.diplomaCountry],
-                ];
-                return rows.map(([label, value]) => (
-                  <React.Fragment key={label}>
-                    <div className="flex gap-4 py-1">
-                      <span className="font-bold">{label}</span>
-                      <span>{value}</span>
-                    </div>
-                  </React.Fragment>
-                ));
-              })()}
-            </div>
-            <StepMeta num={3} />
-          </section>
-        )}
+        {sortedSteps
+          .filter((step) => step.stepNumber < 4)
+          .map((step, index, arr) => (
+            <React.Fragment key={step.id}>
+              <section>
+                <h2 className="mb-2 font-medium">
+                  {stepTitles[step.stepNumber] || `Étape ${step.stepNumber}`}
+                </h2>
+                <StepDisplay step={step} />
+                <StepMeta num={step.stepNumber} />
+              </section>
+              {index < arr.length - 1 && <Separator className="my-1" />}
+            </React.Fragment>
+          ))}
         <Separator className="my-1" />
         {/* Step 4 documents */}
         {stepsMap.has(4) && (
@@ -347,6 +272,7 @@ export function AgentApplication({
 
   return (
     <div className="container mx-auto py-8">
+      <h2 className="text-2xl font-bold mb-6">Gestion des &eacute;tapes de candidature</h2>
       <Button variant="outline" className="mb-6 text-sm cursor-pointer" onClick={router.back}>
         <ArrowLeftIcon className="mr-1 h-4 w-4" /> Retour
       </Button>

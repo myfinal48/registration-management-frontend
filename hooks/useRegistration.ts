@@ -12,16 +12,6 @@ export function useRegistrationProgress() {
   return useQuery({
     queryKey: RegistrationCacheKeys.Progress,
     queryFn: registrationService.getProgress,
-    staleTime: 1000 * 60 * 5,
-    retry: (failureCount, error) => {
-      if (error && typeof error === 'object' && 'response' in error) {
-        const axiosError = error as { response?: { status?: number } };
-        if (axiosError.response?.status === 404) {
-          return false;
-        }
-      }
-      return failureCount < 3;
-    },
   })
 }
 
@@ -30,7 +20,6 @@ export function useUserRegistrationProgress(userId: number) {
     queryKey: RegistrationCacheKeys.UserProgress(userId),
     queryFn: () => registrationService.getUserProgress(userId),
     enabled: !!userId,
-    staleTime: 1000 * 60 * 5
   })
 }
 
@@ -38,16 +27,6 @@ export function useRegistrationStep(stepNumber: number) {
   return useQuery({
     queryKey: RegistrationCacheKeys.Step(stepNumber),
     queryFn: () => registrationService.getStep(stepNumber),
-    staleTime: 1000 * 60 * 5,
-    retry: (failureCount, error) => {
-      if (error && typeof error === 'object' && 'response' in error) {
-        const axiosError = error as { response?: { status?: number } };
-        if (axiosError.response?.status === 404) {
-          return false;
-        }
-      }
-      return failureCount < 3;
-    },
   })
 }
 
@@ -59,7 +38,6 @@ export function useCanModifyStep(stepNumber: number) {
   return useQuery({
     queryKey: RegistrationCacheKeys.CanModify(stepNumber),
     queryFn: () => registrationService.canModifyStep(stepNumber),
-    staleTime: 1000 * 60 * 5,
   })
 }
 
@@ -69,7 +47,6 @@ export function useStepById(stepId: number) {
     queryKey: RegistrationCacheKeys.StepById(stepId),
     queryFn: () => registrationService.getStepById(stepId),
     enabled: !!stepId,
-    staleTime: 1000 * 60 * 5,
   });
 }
 
@@ -82,7 +59,6 @@ export function useStepsByIds(stepIds: number[] | undefined) {
       return steps;
     },
     enabled: !!stepIds && stepIds.length > 0,
-    staleTime: 1000 * 60 * 5,
   });
 }
 
@@ -101,7 +77,6 @@ export function useAllValidatedSteps() {
   return useQuery<StepRegistration[]>({
     queryKey: RegistrationCacheKeys.AllValidated,
     queryFn: registrationService.getAllValidatedSteps,
-    staleTime: 1000 * 60 * 5,
   })
 }
 
@@ -245,7 +220,6 @@ export function useSubmissionStatus() {
   return useQuery<SubmissionStatusDTO>({
     queryKey: RegistrationCacheKeys.SubmissionStatus,
     queryFn: registrationService.getSubmissionStatus,
-    staleTime: 1000 * 60,
   });
 }
 
