@@ -15,13 +15,13 @@ import {
   StepRegistration,
 } from "@/types";
 import { Badge } from "@/components/ui/badge";
-// import { getStatusBadge } from "@/lib/utils";
 import { useApplicationDocuments, useDownloadDocument } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
-import { ArrowLeftIcon, CheckIcon, XIcon, Download } from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, XIcon, Download, TriangleAlert } from "lucide-react";
 import { StepValidationDialog } from "./StepValidationDialog";
 import { ApplicationValidationDialog } from "@/components/modules/dashboard/agent/applications/ApplicationValidationDialog";
 import { useRouter } from "next/navigation";
+import { EmptyState } from "@/components/global";
 
 interface AgentApplicationProps {
   applicationId: string;
@@ -68,9 +68,7 @@ export function AgentApplication({
     }
     if (appError || stepsError || !application || !steps) {
       return (
-        <div className="text-red-500">
-          Erreur lors du chargement des données
-        </div>
+        <EmptyState title="Erreur lors du chargement des données" icon={TriangleAlert} description="Une erreur est survenue lors du chargement des postes a louer" />
       );
     }
 
@@ -285,7 +283,6 @@ export function AgentApplication({
                             })
                           }
                         />
-                        {/* <Badge variant={getStatusBadge(doc.status)}>{doc.status}</Badge> */}
                       </div>
                     </div>
                   ))}
