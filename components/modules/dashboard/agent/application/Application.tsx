@@ -12,6 +12,7 @@ import {
   Step3Data,
   StepStatus,
   ApplicationStatus,
+  StepRegistration,
 } from "@/types";
 import { Badge } from "@/components/ui/badge";
 // import { getStatusBadge } from "@/lib/utils";
@@ -73,7 +74,7 @@ export function AgentApplication({
       );
     }
 
-    const stepsMap = new Map<number, (typeof steps)[number]>();
+    const stepsMap = new Map<number, StepRegistration>();
 
     const badgeVariant = (status: StepStatus) => {
       switch (status) {
