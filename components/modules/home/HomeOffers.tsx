@@ -6,33 +6,33 @@ import { Button } from "@/components/ui/button"
 export function HomeOffers() {
     const features = [
         {
-            title: "Calendrier en temps réel",
-            description: "Planification dynamique des rendez-vous avec prévention des doubles réservations (FullCalendar intégré).",
+            title: "Formulaire multi-étapes",
+            description: "Remplissez facilement vos informations personnelles, académiques et choisissez vos filières.",
             icon: Clock,
         },
         {
-            title: "Chat interne sécurisé",
-            description: "Communication instantanée entre administrateurs, docteurs et secrétaires pour une meilleure coordination.",
+            title: "Téléversement sécurisé",
+            description: "Ajoutez vos documents justificatifs (CNI, diplômes, acte de naissance, etc.) en toute sécurité.",
             icon: Star,
         },
         {
-            title: "Gestion des patients",
-            description: "Accès rapide aux dossiers médicaux, historique des consultations et prescriptions.",
-            icon: Users,
-        },
-        {
-            title: "Gestion des rendez-vous",
-            description: "Création, modification, annulation et suivi des rendez-vous en toute simplicité.",
+            title: "Paiement en ligne intégré",
+            description: "Effectuez votre paiement directement sur la plateforme et suivez sa validation.",
             icon: Briefcase,
         },
         {
-            title: "Facturation et paiements",
-            description: "Suivi des factures, paiements et relances pour les impayés.",
+            title: "Suivi de dossier en temps réel",
+            description: "Consultez l'état d'avancement de votre dossier et recevez des notifications à chaque étape.",
+            icon: Users,
+        },
+        {
+            title: "Notifications automatiques",
+            description: "Recevez des emails et rappels pour ne manquer aucune étape importante.",
             icon: Building,
         },
         {
-            title: "Sécurité et accès",
-            description: "Navigation sécurisée basée sur les rôles (Admin, Docteur, Secrétaire).",
+            title: "Sécurité et accès par rôle",
+            description: "Accès sécurisé pour candidats, agents de validation, analystes financiers et administrateurs.",
             icon: MapPin,
         },
     ]
@@ -42,7 +42,7 @@ export function HomeOffers() {
             <div className="max-w-7xl mx-auto">
                 <div className="text-center mb-12 animate-fade-in">
                     <h2 className="text-3xl font-bold text-foreground mb-4">Fonctionnalités principales</h2>
-                    <p className="text-muted-foreground">Découvrez les atouts de BelviCare pour votre clinique</p>
+                    <p className="text-muted-foreground">Découvrez les atouts de Mongo pour la gestion des inscriptions</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {features.map((feature, index) => (
@@ -60,7 +60,7 @@ export function HomeOffers() {
                 <div className="text-center mt-8">
                     <Link href="/dashboard">
                         <Button className="btn-animate">
-                            Découvrir BelviCare
+                            Découvrir Mongo
                             <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     </Link>

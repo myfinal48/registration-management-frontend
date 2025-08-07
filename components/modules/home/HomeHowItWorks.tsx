@@ -4,22 +4,22 @@ export function HomeHowItWorks() {
     const howItWorks = [
         {
             step: "1",
-            title: "Espace Administrateur",
+            title: "Remplissez votre dossier en ligne",
             description:
-                "Gérez la clinique, les utilisateurs (docteurs, secrétaires) et consultez les statistiques globales en temps réel.",
+                "Saisissez vos informations personnelles et académiques en quelques clics.",
             icon: Users,
         },
         {
             step: "2",
-            title: "Espace Docteur",
-            description: "Accédez aux dossiers patients, visualisez les rendez-vous à venir et créez des prescriptions.",
+            title: "Choisissez vos filières et téléversez vos documents",
+            description: "Sélectionnez vos filières principale et secondaire, puis ajoutez vos justificatifs.",
             icon: Briefcase,
         },
         {
             step: "3",
-            title: "Espace Secrétaire",
+            title: "Effectuez le paiement et soumettez votre dossier",
             description:
-                "Planifiez et annulez les rendez-vous, gérez les disponibilités et suivez les factures impayées.",
+                "Payez en ligne, vérifiez que toutes les étapes sont complètes et soumettez votre dossier pour validation.",
             icon: CheckCircle,
         },
     ]

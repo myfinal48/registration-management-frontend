@@ -4,3 +4,4 @@ export * from "./logo"
 export * from "./submit-button"
 export * from "./loading-content"
 export * from "./empty-state"
+export * from './table-loader';

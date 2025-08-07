@@ -24,5 +24,9 @@ export const userServices = {
     update: async (id: User['id'], data: UpdateUserRequest) => {
         const response = await apiClient.put<User>(`${BASE_URL}/${id}`, data)
         return response.data
+    },
+    getUsersByRole: async (role: string): Promise<User[]> => {
+        const { data } = await apiClient.get<User[]>(`${BASE_URL}/role/${role}`);
+        return data;
     }
 }
