@@ -76,19 +76,24 @@ export function AgentApplication({
     const stepsMap = new Map<number, (typeof steps)[number]>();
 
     const badgeVariant = (status: StepStatus) => {
-      if (status === StepStatus.VALIDATED) return "default" as const;
-      if (status === StepStatus.REJECTED) return "destructive" as const;
-      return "secondary" as const;
+      switch (status) {
+        case StepStatus.VALIDATED:
+          return "default";
+        case StepStatus.REJECTED:
+          return "destructive";
+        default:
+          return "secondary";
+      }
     };
 
     const getStatusBadgeVariant = (status: ApplicationStatus) => {
       switch (status) {
         case ApplicationStatus.APPROVED:
-          return "default" as const;
+          return "default";
         case ApplicationStatus.REJECTED:
-          return "destructive" as const;
+          return "destructive";
         default:
-          return "secondary" as const;
+          return "secondary";
       }
     };
 
