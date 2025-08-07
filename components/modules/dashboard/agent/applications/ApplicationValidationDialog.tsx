@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/global";
 import {
   Dialog,
   DialogContent,
@@ -114,9 +115,11 @@ export function ApplicationValidationDialog({ open, onOpenChange, applicationId,
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Annuler
               </Button>
-              <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? "Confirmation..." : "Confirmer"}
-              </Button>
+              <SubmitButton
+                loading={mutation.isPending}
+                label="Confirmer"
+                loadingText="Confirmation..."
+              />
             </DialogFooter>
           </form>
         </Form>

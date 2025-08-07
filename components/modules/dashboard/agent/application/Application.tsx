@@ -6,6 +6,7 @@ import { useMajor } from "@/hooks/useMajors";
 import { Separator } from "@/components/ui/separator";
 import * as React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   StepStatus,
   ApplicationStatus,
@@ -15,11 +16,10 @@ import { Badge } from "@/components/ui/badge";
 import { useApplicationDocuments, useDownloadDocument } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon, CheckIcon, XIcon, Download, TriangleAlert } from "lucide-react";
-import { StepValidationDialog } from "./StepValidationDialog";
-import { ApplicationValidationDialog } from "@/components/modules/dashboard/agent/applications/ApplicationValidationDialog";
+import { ApplicationValidationDialog } from "@/components/modules/dashboard/agent/applications";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/global";
-import { StepDisplay } from "./StepDisplay";
+import { StepValidationDialog, StepDisplay } from "@/components/modules/dashboard/agent/application";
 
 interface AgentApplicationProps {
   applicationId: string;
@@ -185,33 +185,36 @@ export function AgentApplication({
           <section>
             <h2 className="mb-2 font-medium">Étape 4 – Documents</h2>
             {docsLoading ? (
-              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-24 w-full" />
             ) : (
               <>
-                <div className="space-y-1 text-sm">
-                  {documents.length === 0 && <p>Aucun document trouvé.</p>}
-                  {documents.map((doc) => (
-                    <div key={doc.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
-                      <div className="flex flex-1 items-center gap-4">
-                        <div className="flex flex-col">
-                          <p className="font-medium">{doc.fileName}</p>
-                          <p className="text-sm text-muted-foreground">{doc.type}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <Download
-                          className="h-5 w-5 cursor-pointer text-muted-foreground transition-colors hover:text-primary"
-                          onClick={() =>
-                            downloadMutation.mutate({
-                              id: doc.id,
-                              fileName: doc.fileName,
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <Card className="py-2 px-0 shadow-none border-none">
+                  <CardContent className="px-0">
+                    {documents.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Aucun document trouvé.</p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {documents.map((doc) => (
+                          <li key={doc.id} className="flex items-center justify-between rounded-md border p-3">
+                            <div className="flex flex-col">
+                              <p className="font-medium text-sm">{doc.fileName}</p>
+                              <p className="text-xs text-muted-foreground">{doc.type}</p>
+                            </div>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              onClick={() => downloadMutation.mutate({ id: doc.id, fileName: doc.fileName })}
+                              disabled={downloadMutation.isPending}
+                              className="cursor-pointer"
+                            >
+                              <Download className="h-4 w-4" />
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
                 <StepMeta num={4} />
               </>
             )}

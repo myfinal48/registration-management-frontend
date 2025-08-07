@@ -22,6 +22,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { SubmitButton } from "@/components/global";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -152,17 +153,12 @@ export function StepValidationDialog({
               >
                 Annuler
               </Button>
-              <Button
-                type="submit"
+              <SubmitButton
+                loading={isSubmitting}
                 variant={isValidation ? "default" : "destructive"}
-                disabled={isSubmitting}
-              >
-                {isSubmitting
-                  ? "En cours..."
-                  : isValidation
-                  ? "Valider"
-                  : "Rejeter"}
-              </Button>
+                label={isValidation ? "Valider" : "Rejeter"}
+                loadingText="En cours..."
+              />
             </DialogFooter>
           </form>
         </Form>
