@@ -297,21 +297,19 @@ export function AgentApplication({
         )}
         <Separator className="my-1" />
         {/* Step 5 – Majors */}
-        {application && (
-          <section>
-            <h2 className="mb-2 font-medium">Étape 5 – Filières choisies</h2>
-            <div className="grid sm:grid-cols-2 gap-4 text-sm">
-              <div className="flex gap-4 py-1">
-                <span className="font-bold">Filière principale</span>
-                <span>{primaryMaj?.name ?? "—"}</span>
-              </div>
-              <div className="flex gap-4 py-1">
-                <span className="font-bold">Filière secondaire</span>
-                <span>{secondaryMaj?.name ?? "—"}</span>
-              </div>
+        <section>
+          <h2 className="mb-2 font-medium">Étape 5 – Filières choisies</h2>
+          <div className="grid sm:grid-cols-2 gap-4 text-sm">
+            <div className="flex gap-4 py-1">
+              <span className="font-bold">Filière principale</span>
+              <span>{primaryMaj?.name ?? "—"}</span>
             </div>
-          </section>
-        )}
+            <div className="flex gap-4 py-1">
+              <span className="font-bold">Filière secondaire</span>
+              <span>{secondaryMaj?.name ?? "—"}</span>
+            </div>
+          </div>
+        </section>
 
         <Separator className="my-4" />
 
