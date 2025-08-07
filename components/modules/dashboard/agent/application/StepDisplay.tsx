@@ -51,7 +51,7 @@ export const StepDisplay = ({ step }: StepDisplayProps) => {
   const rows = formatStepData(step);
 
   return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1 text-sm">
+    <div className="grid text-sm">
       {rows.map(([label, value]) => (
         <React.Fragment key={label}>
           <div className="flex gap-4 py-1">
