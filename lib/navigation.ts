@@ -111,6 +111,12 @@ export const navigationConfig: NavigationItem[] = [
     icon: Receipt,
     roles: [UserRoles.FINANCIAL],
   },
+   {
+      title: "Statistiques",
+      href: "/dashboard/statistics",
+      icon: BarChart3,
+      roles: [UserRoles.FINANCIAL],
+    },
   {
     title: "Transactions en attente",
     href: "/dashboard/pending-transactions",

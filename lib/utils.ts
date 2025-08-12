@@ -57,3 +57,12 @@ export function getStepStatusColor(status: string): string {
   }
   return colors[status as keyof typeof colors] || "bg-gray-100 text-gray-800"
 }
+
+export function formatCurrency(amount: number, currency: string = "XAF"): string {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: currency === "XAF" ? "XAF" : currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
