@@ -11,7 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { Search, MoreHorizontal, Download, FileText, Eye, Filter } from "lucide-react";
-import { ApplicationDetail } from "@/types/statistics";
+import { ApplicationDetail } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 interface StatisticsTableProps {

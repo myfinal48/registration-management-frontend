@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RefreshCw, Download, FileSpreadsheet, MoreHorizontal, Users, DollarSign, CheckCircle, Clock, XCircle, AlertCircle, Eye } from "lucide-react";
 import { useStatisticsDetail, useRefreshStatistics, useExportStatistics } from "@/hooks/useStatistics";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { ApplicationDetail } from "@/types/statistics";
+import { ApplicationDetail } from "@/types";
 import { ExportPreviewDialog } from "./ExportPreviewDialog";
 
 interface StatisticsPageProps {

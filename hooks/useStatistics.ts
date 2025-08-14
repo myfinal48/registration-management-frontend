@@ -4,7 +4,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { StatisticsCacheKeys } from '@/lib/const';
 import statisticsService from '@/services/statisticsService';
-import { StatisticsDetail, RefreshStatistics } from '@/types/statistics';
+import { StatisticsDetail, RefreshStatistics } from '@/types';
 import { toast } from 'sonner';
 
 export const useStatisticsDetail = (sessionId: number) => {

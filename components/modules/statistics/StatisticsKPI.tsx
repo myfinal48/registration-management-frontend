@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, DollarSign, CheckCircle, XCircle, TrendingUp, TrendingDown } from "lucide-react";
-import { StatisticsDetail } from "@/types/statistics";
+import { StatisticsDetail } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 
 interface StatisticsKPIProps {
