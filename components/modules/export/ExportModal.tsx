@@ -24,21 +24,21 @@ export function ExportModal({ sessions, children }: ExportModalProps) {
   const [selectedSession, setSelectedSession] = useState<number | string>("");
   const [open, setOpen] = useState(false);
   const {
-    isExporting,
-    progress,
     exportSessionDetails,
-    exportSessionComplete
-  } = useExport();
+    exportSessionComplete,
+    progress,
+    isExporting
+  } = useExport({ sessionId: Number(selectedSession) });
 
   const handleExportDetails = async () => {
     if (!selectedSession) return;
-    await exportSessionDetails(selectedSession);
+    exportSessionDetails.mutate(Number(selectedSession));
     setOpen(false);
   };
 
   const handleExportComplete = async () => {
     if (!selectedSession) return;
-    await exportSessionComplete(selectedSession);
+    exportSessionComplete.mutate(Number(selectedSession));
     setOpen(false);
   };
 
