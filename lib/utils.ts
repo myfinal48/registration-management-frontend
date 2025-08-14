@@ -2,6 +2,8 @@ import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { StepStatusDTO } from "@/types/application"
 
+export const DEFAULT_CURRENCY = "XAF"
+
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -58,10 +60,10 @@ export function getStepStatusColor(status: string): string {
   return colors[status as keyof typeof colors] || "bg-gray-100 text-gray-800"
 }
 
-export function formatCurrency(amount: number, currency: string = "XAF"): string {
+export function formatCurrency(amount: number, currency: string = DEFAULT_CURRENCY): string {
   return new Intl.NumberFormat("fr-FR", {
     style: "currency",
-    currency: currency === "XAF" ? "XAF" : currency,
+    currency: currency === DEFAULT_CURRENCY ? DEFAULT_CURRENCY : currency,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount)

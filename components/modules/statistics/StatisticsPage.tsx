@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RefreshCw, Download, FileSpreadsheet, MoreHorizontal, Users, DollarSign, CheckCircle, Clock, XCircle, AlertCircle, Eye } from "lucide-react";
 import { useStatisticsDetail, useRefreshStatistics, useExportStatistics } from "@/hooks/useStatistics";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, DEFAULT_CURRENCY } from "@/lib/utils";
 import { ApplicationDetail } from "@/types";
 import { ExportPreviewDialog } from "./ExportPreviewDialog";
 
@@ -85,13 +85,13 @@ export function StatisticsPage({ sessionId }: StatisticsPageProps) {
     },
     {
       title: "Montant Attendu",
-      value: formatCurrency(statistics.expectedAmount, "XAF"),
-      description: `${statistics.registrationFee} XAF par candidature`,
+      value: formatCurrency(statistics.expectedAmount, DEFAULT_CURRENCY),
+      description: `${statistics.registrationFee} ${DEFAULT_CURRENCY} par candidature`,
       icon: DollarSign,
     },
     {
       title: "Montant Payé",
-      value: formatCurrency(statistics.completedPaymentsAmount, "XAF"),
+      value: formatCurrency(statistics.completedPaymentsAmount, DEFAULT_CURRENCY),
       description: `${statistics.completedPaymentsCount} paiements`,
       icon: CheckCircle,
     },
@@ -250,7 +250,7 @@ export function StatisticsPage({ sessionId }: StatisticsPageProps) {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {app.paymentAmount > 0 ? formatCurrency(app.paymentAmount, "XAF") : "-"}
+                        {app.paymentAmount > 0 ? formatCurrency(app.paymentAmount, DEFAULT_CURRENCY) : "-"}
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, DollarSign, CheckCircle, XCircle, TrendingUp, TrendingDown } from "lucide-react";
 import { StatisticsDetail } from "@/types";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, DEFAULT_CURRENCY } from "@/lib/utils";
 
 interface StatisticsKPIProps {
   statistics: StatisticsDetail;
@@ -31,15 +31,15 @@ export function StatisticsKPI({ statistics }: StatisticsKPIProps) {
     },
     {
       title: "Montant Attendu",
-      value: formatCurrency(statistics.expectedAmount, "XAF"),
-      description: `${statistics.registrationFee.toLocaleString()} XAF par candidature`,
+      value: formatCurrency(statistics.expectedAmount, DEFAULT_CURRENCY),
+      description: `${statistics.registrationFee.toLocaleString()} ${DEFAULT_CURRENCY} par candidature`,
       icon: DollarSign,
       trend: null,
       color: "text-purple-600",
     },
     {
       title: "Montant Collecté",
-      value: formatCurrency(statistics.completedPaymentsAmount, "XAF"),
+      value: formatCurrency(statistics.completedPaymentsAmount, DEFAULT_CURRENCY),
       description: `${statistics.completedPaymentsCount} paiements (${paymentRate.toFixed(1)}%)`,
       icon: CheckCircle,
       trend: paymentRate >= 70 ? "up" : "down",

@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Separator } from "@/components/ui/separator";
 import { Search, MoreHorizontal, Download, FileText, Eye, Filter } from "lucide-react";
 import { ApplicationDetail } from "@/types";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, DEFAULT_CURRENCY } from "@/lib/utils";
 
 interface StatisticsTableProps {
   applications: ApplicationDetail[];
@@ -215,7 +215,7 @@ export function StatisticsTable({ applications, onExport }: StatisticsTableProps
                       </TableCell>
                       <TableCell>
                         <div className="font-medium">
-                          {app.paymentAmount > 0 ? formatCurrency(app.paymentAmount, "XAF") : "-"}
+                          {app.paymentAmount > 0 ? formatCurrency(app.paymentAmount, DEFAULT_CURRENCY) : "-"}
                         </div>
                         {app.paymentDate && (
                           <div className="text-xs text-muted-foreground">

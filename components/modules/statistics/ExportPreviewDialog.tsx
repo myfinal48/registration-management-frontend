@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Eye, Download, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import statisticsService from "@/services/statisticsService";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, DEFAULT_CURRENCY } from "@/lib/utils";
 
 interface ExportPreviewDialogProps {
   sessionId: number;
@@ -82,10 +82,10 @@ export function ExportPreviewDialog({ sessionId, onExport }: ExportPreviewDialog
                       <p><strong>Session:</strong> {completePreview.sessionName}</p>
                       <p><strong>Année:</strong> {completePreview.sessionYear}</p>
                       <p><strong>Total Candidatures:</strong> {completePreview.applicationCount}</p>
-                      <p><strong>Montant Attendu:</strong> {formatCurrency(completePreview.expectedAmount, "XAF")}</p>
+                      <p><strong>Montant Attendu:</strong> {formatCurrency(completePreview.expectedAmount, DEFAULT_CURRENCY)}</p>
                     </div>
                     <div className="space-y-2">
-                      <p><strong>Montant Collecté:</strong> {formatCurrency(completePreview.completedPaymentsAmount, "XAF")}</p>
+                      <p><strong>Montant Collecté:</strong> {formatCurrency(completePreview.completedPaymentsAmount, DEFAULT_CURRENCY)}</p>
                       <p><strong>Paiements Complétés:</strong> {completePreview.completedPaymentsCount}</p>
                       <p><strong>Taux de Rejet:</strong> {(completePreview.rejectionRate * 100).toFixed(1)}%</p>
                       <p><strong>Date Calcul:</strong> {formatDate(completePreview.calculatedDate)}</p>
@@ -154,7 +154,7 @@ export function ExportPreviewDialog({ sessionId, onExport }: ExportPreviewDialog
                         </TableCell>
                         <TableCell>{formatDate(app.submissionDate)}</TableCell>
                         <TableCell>
-                          {app.paymentAmount > 0 ? formatCurrency(app.paymentAmount, "XAF") : "-"}
+                          {app.paymentAmount > 0 ? formatCurrency(app.paymentAmount, DEFAULT_CURRENCY) : "-"}
                         </TableCell>
                       </TableRow>
                     ))}
