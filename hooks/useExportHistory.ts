@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import exportService, { ExportHistoryItem, ExportOptions } from '@/services/exportService';
+import exportService from '@/services/exportService';
+import { ExportHistoryItem, ExportOptions } from '@/types';
+import { downloadBlob } from '@/lib/export-utils';
 
 const EXPORT_HISTORY_KEY = ['export-history'];
 
@@ -41,7 +43,7 @@ export const useExportSession = () => {
   const exportDetailsMutation = useMutation({
     mutationFn: (options: ExportOptions) => exportService.exportSessionDetails(options),
     onSuccess: ({ blob, fileName }, { sessionId }) => {
-      exportService.downloadBlob(blob, fileName);
+      downloadBlob(blob, fileName);
       addToHistory({
         id: Date.now().toString(),
         fileName,
@@ -68,7 +70,7 @@ export const useExportSession = () => {
   const exportCompleteMutation = useMutation({
     mutationFn: (options: ExportOptions) => exportService.exportSessionComplete(options),
     onSuccess: ({ blob, fileName }, { sessionId }) => {
-      exportService.downloadBlob(blob, fileName);
+      downloadBlob(blob, fileName);
       addToHistory({
         id: Date.now().toString(),
         fileName,
