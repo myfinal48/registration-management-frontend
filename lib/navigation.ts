@@ -46,12 +46,7 @@ export const navigationConfig: NavigationItem[] = [
     icon: Calendar,
     roles: [UserRoles.ADMIN],
   },
-  {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
-    roles: [UserRoles.ADMIN],
-  },
+
   {
     title: "Statistiques",
     href: "/dashboard/statistics",
@@ -104,13 +99,7 @@ export const navigationConfig: NavigationItem[] = [
     icon: MessageCircle,
     roles: [UserRoles.AGENT],
   },
-  // Financial
-  {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
-    roles: [UserRoles.FINANCIAL],
-  },
+
    {
       title: "Statistiques",
       href: "/dashboard/statistics",

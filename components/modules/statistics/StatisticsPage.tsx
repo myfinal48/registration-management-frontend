@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RefreshCw, Download, FileSpreadsheet, MoreHorizontal, Users, DollarSign, CheckCircle, Clock, XCircle, AlertCircle, Eye } from "lucide-react";
-import { useStatisticsDetail, useRefreshStatistics, useExportStatistics } from "@/hooks/useStatistics";
+import { useStatistics } from "@/hooks/useStatistics";
 import { formatCurrency, formatDate, DEFAULT_CURRENCY } from "@/lib/utils";
 import { ApplicationDetail } from "@/types";
 import { ExportPreviewDialog } from "./ExportPreviewDialog";
@@ -33,16 +33,19 @@ const PAYMENT_STATUS_CONFIG = {
 };
 
 export function StatisticsPage({ sessionId }: StatisticsPageProps) {
-  const { statistics, isLoading, refetch } = useStatisticsDetail(sessionId);
-  const refreshMutation = useRefreshStatistics();
-  const exportMutation = useExportStatistics();
+  const { getStatisticsDetail, refreshStatistics, exportComplete, exportDetails } = useStatistics({ sessionId });
+  const { data: statistics, isLoading, refetch } = getStatisticsDetail;
 
   const handleRefresh = () => {
-    refreshMutation.mutate(sessionId);
+    refreshStatistics.mutate(sessionId);
   };
 
   const handleExport = (type: 'complete' | 'details') => {
-    exportMutation.mutate({ sessionId, type });
+    if (type === 'complete') {
+      exportComplete.mutate(sessionId);
+    } else {
+      exportDetails.mutate(sessionId);
+    }
   };
 
   if (isLoading) {
@@ -143,7 +146,7 @@ export function StatisticsPage({ sessionId }: StatisticsPageProps) {
           />
           <Button
             onClick={() => handleExport('complete')}
-            disabled={exportMutation.isPending}
+            disabled={exportComplete.isPending || exportDetails.isPending}
             variant="outline"
           >
             <FileSpreadsheet className="mr-2 h-4 w-4" />
@@ -151,7 +154,7 @@ export function StatisticsPage({ sessionId }: StatisticsPageProps) {
           </Button>
           <Button
             onClick={() => handleExport('details')}
-            disabled={exportMutation.isPending}
+            disabled={exportComplete.isPending || exportDetails.isPending}
             variant="outline"
           >
             <Download className="mr-2 h-4 w-4" />
@@ -159,9 +162,9 @@ export function StatisticsPage({ sessionId }: StatisticsPageProps) {
           </Button>
           <Button
             onClick={handleRefresh}
-            disabled={refreshMutation.isPending}
+            disabled={refreshStatistics.isPending}
           >
-            <RefreshCw className={`mr-2 h-4 w-4 ${refreshMutation.isPending ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`mr-2 h-4 w-4 ${refreshStatistics.isPending ? 'animate-spin' : ''}`} />
             Rafraîchir
           </Button>
         </div>

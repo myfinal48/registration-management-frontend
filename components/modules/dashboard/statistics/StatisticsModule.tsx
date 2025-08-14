@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, RefreshCw, Download, Eye } from "lucide-react";
 import { useState, useEffect } from "react";
 import { apiClient } from "@/lib/axios";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, DEFAULT_CURRENCY } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement } from 'chart.js';
@@ -41,7 +41,7 @@ export function StatisticsModule() {
     const session = sessionResponse.data;
     setActiveSession(session);
 
-    const statsResponse = await apiClient.get(`/stats/${session.id}/refresh`);
+    const statsResponse = await apiClient.get(`/stats/${session.id}/detail`);
     const stats = statsResponse.data;
 
     console.log('StatisticsModule API response:', stats);
@@ -65,7 +65,20 @@ export function StatisticsModule() {
 
     setIsRefreshing(true);
     const refreshResponse = await apiClient.get(`/stats/${activeSession.id}/refresh`);
-    setSessionStats(refreshResponse.data);
+    const refreshedStats = refreshResponse.data;
+    
+    // Recalculate derived values
+    const approvalRate = refreshedStats.applicationCount > 0 ? (refreshedStats.applicationCount - (refreshedStats.rejectionRate * refreshedStats.applicationCount / 100)) / refreshedStats.applicationCount * 100 : 0;
+    const paymentRate = refreshedStats.expectedAmount > 0 ? (refreshedStats.receivedAmount / refreshedStats.expectedAmount) * 100 : 0;
+    
+    setSessionStats({
+      ...refreshedStats,
+      approvalRate,
+      paymentRate,
+      completedPaymentsAmount: refreshedStats.receivedAmount,
+      approvedApplicationsCount: Math.round(refreshedStats.applicationCount * approvalRate / 100),
+      completedPaymentsCount: Math.round(refreshedStats.receivedAmount / 15000)
+    });
     toast.success("Statistiques mises à jour avec succès");
     setIsRefreshing(false);
   };
@@ -168,10 +181,10 @@ export function StatisticsModule() {
                             <p><strong>Session:</strong> {activeSession?.name}</p>
                             <p><strong>Année:</strong> {activeSession?.year}</p>
                             <p><strong>Total Candidatures:</strong> {sessionStats.applicationCount}</p>
-                            <p><strong>Montant Attendu:</strong> {formatCurrency(sessionStats.expectedAmount, "XAF")}</p>
+                            <p><strong>Montant Attendu:</strong> {formatCurrency(sessionStats.expectedAmount, DEFAULT_CURRENCY)}</p>
                           </div>
                           <div className="space-y-2">
-                            <p><strong>Montant Reçu:</strong> {formatCurrency(sessionStats.receivedAmount, "XAF")}</p>
+                            <p><strong>Montant Reçu:</strong> {formatCurrency(sessionStats.receivedAmount, DEFAULT_CURRENCY)}</p>
                             <p><strong>Taux d'Approbation:</strong> {sessionStats.approvalRate?.toFixed(1)}%</p>
                             <p><strong>Taux de Paiement:</strong> {sessionStats.paymentRate?.toFixed(1)}%</p>
                           </div>
@@ -267,7 +280,7 @@ export function StatisticsModule() {
                   Chargement...
                 </span>
               ) : (
-                formatCurrency(completedPaymentsAmount, "XAF")
+                formatCurrency(completedPaymentsAmount, DEFAULT_CURRENCY)
               )}
             </p>
           </CardContent>

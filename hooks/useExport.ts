@@ -7,7 +7,7 @@ import { downloadBlob } from "@/lib/export-utils";
 
 const EXPORT_HISTORY_KEY = ['export', 'history'];
 
-export const useExport = ({ sessionId }: { sessionId?: number }) => {
+export const useExport = ({ sessionId }: { sessionId?: number } = {}) => {
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState(0);
 

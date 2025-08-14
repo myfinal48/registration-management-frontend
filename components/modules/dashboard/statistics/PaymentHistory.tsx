@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DollarSign, CreditCard, Clock } from "lucide-react";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, DEFAULT_CURRENCY } from "@/lib/utils";
 
 interface ApplicationDetail {
   applicationId: number;
@@ -72,14 +72,14 @@ export function PaymentHistory({ statistics }: PaymentHistoryProps) {
   const paymentStats = [
     {
       title: "Montant Total Reçu",
-      value: formatCurrency(statistics.completedPaymentsAmount, "XAF"),
+      value: formatCurrency(statistics.completedPaymentsAmount, DEFAULT_CURRENCY),
       description: `${statistics.completedPaymentsCount} paiements`,
       icon: DollarSign,
       color: "text-green-600",
     },
     {
       title: "Montant Total Attendu",
-      value: formatCurrency(statistics.expectedAmount, "XAF"),
+      value: formatCurrency(statistics.expectedAmount, DEFAULT_CURRENCY),
       description: `${statistics.applicationCount} candidatures`,
       icon: CreditCard,
       color: "text-blue-600",
@@ -94,13 +94,16 @@ export function PaymentHistory({ statistics }: PaymentHistoryProps) {
     {
       title: "Paiements En Attente",
       value: statistics.pendingPaymentsCount,
-      description: `${formatCurrency(statistics.pendingPaymentsAmount, "XAF")}`,
+      description: `${formatCurrency(statistics.pendingPaymentsAmount, DEFAULT_CURRENCY)}`,
       icon: Clock,
       color: "text-yellow-600",
     },
   ];
 
   const filteredApplications = useMemo(() => {
+    if (!statistics.applications || !Array.isArray(statistics.applications)) {
+      return [];
+    }
     return statistics.applications.filter((app) => {
       const matchesPaymentStatus = paymentStatusFilter === "all" || app.paymentStatus === paymentStatusFilter;
       const matchesApplicationStatus = applicationStatusFilter === "all" || app.applicationStatus === applicationStatusFilter;
@@ -109,6 +112,9 @@ export function PaymentHistory({ statistics }: PaymentHistoryProps) {
   }, [statistics.applications, paymentStatusFilter, applicationStatusFilter]);
 
   const getApplicationsByPaymentStatus = (status: PaymentStatusFilter) => {
+    if (!statistics.applications || !Array.isArray(statistics.applications)) {
+      return [];
+    }
     if (status === "all") return statistics.applications;
     return statistics.applications.filter(app => app.paymentStatus === status);
   };
@@ -193,7 +199,7 @@ export function PaymentHistory({ statistics }: PaymentHistoryProps) {
                     </TableCell>
                     <TableCell>
                       <div className="font-medium">
-                        {app.paymentAmount > 0 ? formatCurrency(app.paymentAmount, "XAF") : "-"}
+                        {app.paymentAmount > 0 ? formatCurrency(app.paymentAmount, DEFAULT_CURRENCY) : "-"}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -263,7 +269,7 @@ export function PaymentHistory({ statistics }: PaymentHistoryProps) {
           <Tabs value={paymentStatusFilter} onValueChange={(value) => setPaymentStatusFilter(value as PaymentStatusFilter)}>
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="all">
-                Tous ({statistics.applications.length})
+                Tous ({statistics.applications?.length || 0})
               </TabsTrigger>
               <TabsTrigger value="completed">
                 Complétés ({statistics.completedPaymentsCount})
