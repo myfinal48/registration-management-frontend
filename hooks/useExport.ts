@@ -1,24 +1,16 @@
-
-"use client";
-
 import { useState } from "react";
-import { useMutation, useQuery } from '@tanstack/react-query';
-import exportService, { ExportHistoryItem } from "@/services/exportService";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from "sonner";
-import { queryClient } from '@/providers/query.provider';
+import exportService from "@/services/exportService";
+import { ExportOptions, ExportHistoryItem, ApiError } from "@/types";
+import { downloadBlob } from "@/lib/export-utils";
 
 const EXPORT_HISTORY_KEY = ['export', 'history'];
 
-export function useExport() {
+export const useExport = ({ sessionId }: { sessionId?: number }) => {
+  const queryClient = useQueryClient();
   const [progress, setProgress] = useState(0);
 
-  // Get export history using TanStack Query
-  const { data: exportHistory = [] } = useQuery({
-    queryKey: EXPORT_HISTORY_KEY,
-    queryFn: () => exportService.getExportHistory(),
-  });
-
-  // Handle progress
   const handleProgress = (progressEvent: any) => {
     if (progressEvent.total) {
       const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -26,67 +18,70 @@ export function useExport() {
     }
   };
 
-  // Export session details mutation
+  const getExportHistory = useQuery({
+    queryKey: EXPORT_HISTORY_KEY,
+    queryFn: () => [] as ExportHistoryItem[],
+    staleTime: Infinity,
+  });
+
   const exportSessionDetails = useMutation({
-    mutationFn: async (sessionId: string | number) => {
+    mutationFn: async (id: number) => {
       setProgress(0);
-      const blob = await exportService.exportSessionDetails({
-        sessionId,
+      const { blob, fileName } = await exportService.exportSessionDetails({
+        sessionId: id,
         onProgress: handleProgress,
       });
-      exportService.downloadBlob(blob, `session-details-${sessionId}.xlsx`);
-      return true;
+      downloadBlob(blob, fileName);
+      return { blob, fileName };
     },
     onSuccess: () => {
-      toast.success("Exportation réussie");
-      queryClient.invalidateQueries({ queryKey: EXPORT_HISTORY_KEY });
+      toast.success("Export détaillé téléchargé");
       setProgress(0);
     },
-    onError: () => {
-      toast.error("Erreur lors de l'exportation des détails de session");
+    onError: (error: ApiError) => {
+      toast.error("Erreur lors de l'export détaillé", {
+        description: error.response?.data?.message ?? "Impossible d'exporter les données"
+      });
       setProgress(0);
     },
   });
 
-  // Export session complete mutation
   const exportSessionComplete = useMutation({
-    mutationFn: async (sessionId: string | number) => {
+    mutationFn: async (id: number) => {
       setProgress(0);
-      const blob = await exportService.exportSessionComplete({
-        sessionId,
+      const { blob, fileName } = await exportService.exportSessionComplete({
+        sessionId: id,
         onProgress: handleProgress,
       });
-      exportService.downloadBlob(blob, `session-complete-${sessionId}.xlsx`);
-      return true;
+      downloadBlob(blob, fileName);
+      return { blob, fileName };
     },
     onSuccess: () => {
-      toast.success("Exportation réussie");
-      queryClient.invalidateQueries({ queryKey: EXPORT_HISTORY_KEY });
+      toast.success("Export complet téléchargé");
       setProgress(0);
     },
-    onError: () => {
-      toast.error("Erreur lors de l'exportation du rapport complet");
+    onError: (error: ApiError) => {
+      toast.error("Erreur lors de l'export complet", {
+        description: error.response?.data?.message ?? "Impossible d'exporter les données"
+      });
       setProgress(0);
     },
   });
 
-  // Clear history mutation
   const clearHistory = useMutation({
-    mutationFn: () => {
-      exportService.clearExportHistory();
-      return Promise.resolve();
-    },
+    mutationFn: () => Promise.resolve(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: EXPORT_HISTORY_KEY });
+      queryClient.setQueryData(EXPORT_HISTORY_KEY, []);
+      toast.success("Historique effacé");
     },
   });
 
   return {
-    isExporting: exportSessionDetails.isPending || exportSessionComplete.isPending,
+    getExportHistory,
+    exportSessionDetails,
+    exportSessionComplete,
+    clearHistory,
     progress,
-    exportHistory,
-    exportSessionDetails: exportSessionDetails.mutate,
-    exportSessionComplete: exportSessionComplete.mutate,
-    clearHistory: clearHistory.mutate,
+    isExporting: exportSessionDetails.isPending || exportSessionComplete.isPending,
   };
-}
+};
