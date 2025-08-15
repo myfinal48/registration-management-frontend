@@ -7,8 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2 } from "lucide-react"
 import { useStatistics } from "@/hooks/useStatistics"
 import { useSessions } from "@/hooks/useSessions"
-import { DataTable } from "./data-table"
-import { columns } from "./columns"
+import { StatisticsChart, columns, DataTable  } from "@/components/modules/dashboard/financial/statistics"
 
 export function Statistics() {
   const [sessionId, setSessionId] = useState<number | undefined>(undefined)
@@ -113,6 +112,8 @@ export function Statistics() {
           </Select>
         </div>
       </div>
+      
+      <StatisticsChart data={statisticsDetail} />
       
       <Card>
         <CardHeader>
