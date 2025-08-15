@@ -53,32 +53,10 @@ export const useStatistics = ({ sessionId }: { sessionId?: number }) => {
     },
   });
 
-  const previewExportComplete = useQuery({
-    queryKey: ['export-preview', 'complete', sessionId],
-    queryFn: () => statisticServices.previewExportComplete(sessionId!),
-    enabled: false,
-  });
-
-  const previewExportDetails = useQuery({
-    queryKey: ['export-preview', 'details', sessionId],
-    queryFn: () => statisticServices.previewExportDetails(sessionId!),
-    enabled: false,
-  });
-
   return {
     getStatisticsDetail,
     refreshStatistics,
     exportComplete,
-    exportDetails,
-    previewExportComplete,
-    previewExportDetails,
+    exportDetails
   };
-};
-
-export const useApplicationsByStatus = (status: string) => {
-  return useQuery({
-    queryKey: ['applications', 'status', status],
-    queryFn: () => statisticServices.getApplicationsByStatus(status),
-    enabled: !!status,
-  });
 };

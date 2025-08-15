@@ -27,19 +27,4 @@ export const statisticServices = {
     });
     return response.data;
   },
-
-  getApplicationsByStatus: async (status: string) => {
-    const response = await apiClient.get<ApplicationDetail[]>(`/applications?status=${status}`);
-    return response.data;
-  },
-
-  previewExportComplete: async (sessionId: number) => {
-    const response = await apiClient.get<StatisticsDetail>(`${BASE_URL}/${sessionId}/export/complete/preview`);
-    return response.data;
-  },
-
-  previewExportDetails: async (sessionId: number) => {
-    const response = await apiClient.get<StatisticsDetail>(`${BASE_URL}/${sessionId}/export/details/preview`);
-    return response.data;
-  }
 }
