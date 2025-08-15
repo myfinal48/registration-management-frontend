@@ -1,23 +1,21 @@
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import statisticsService from '@/services/statisticsService';
-import { StatisticsCacheKeys } from '@/lib/const';
-import { StatisticsDetail, RefreshStatistics, ApplicationDetail, ApiError } from '@/types';
+import {statisticServices} from '@/services/statisticsService';
+import {StatisticsCacheKeys} from '@/lib/const';
+import { ApiError } from '@/types';
 import { downloadBlob } from '@/lib/export-utils';
+import { queryClient } from "@/providers";
 
 export const useStatistics = ({ sessionId }: { sessionId?: number }) => {
-  const queryClient = useQueryClient();
-
   const getStatisticsDetail = useQuery({
     queryKey: StatisticsCacheKeys.Session(sessionId!),
-    queryFn: () => statisticsService.getStatisticsDetail(sessionId!),
+    queryFn: () => statisticServices.getStatisticsDetail(sessionId!),
     enabled: !!sessionId,
-    staleTime: 5 * 60 * 1000,
   });
 
   const refreshStatistics = useMutation({
-    mutationFn: (id: number) => statisticsService.refreshStatistics(id),
+    mutationFn: (id: number) => statisticServices.refreshStatistics(id),
     onSuccess: (data, id) => {
       queryClient.invalidateQueries({ queryKey: StatisticsCacheKeys.Session(id) });
       toast.success('Statistiques mises à jour');
@@ -30,7 +28,7 @@ export const useStatistics = ({ sessionId }: { sessionId?: number }) => {
   });
 
   const exportComplete = useMutation({
-    mutationFn: (id: number) => statisticsService.exportComplete(id),
+    mutationFn: (id: number) => statisticServices.exportComplete(id),
     onSuccess: (blob) => {
       downloadBlob(blob, `export-complete-${Date.now()}.xlsx`);
       toast.success('Export complet téléchargé');
@@ -43,7 +41,7 @@ export const useStatistics = ({ sessionId }: { sessionId?: number }) => {
   });
 
   const exportDetails = useMutation({
-    mutationFn: (id: number) => statisticsService.exportDetails(id),
+    mutationFn: (id: number) => statisticServices.exportDetails(id),
     onSuccess: (blob) => {
       downloadBlob(blob, `export-details-${Date.now()}.xlsx`);
       toast.success('Export détaillé téléchargé');
@@ -57,13 +55,13 @@ export const useStatistics = ({ sessionId }: { sessionId?: number }) => {
 
   const previewExportComplete = useQuery({
     queryKey: ['export-preview', 'complete', sessionId],
-    queryFn: () => statisticsService.previewExportComplete(sessionId!),
+    queryFn: () => statisticServices.previewExportComplete(sessionId!),
     enabled: false,
   });
 
   const previewExportDetails = useQuery({
     queryKey: ['export-preview', 'details', sessionId],
-    queryFn: () => statisticsService.previewExportDetails(sessionId!),
+    queryFn: () => statisticServices.previewExportDetails(sessionId!),
     enabled: false,
   });
 
@@ -80,8 +78,7 @@ export const useStatistics = ({ sessionId }: { sessionId?: number }) => {
 export const useApplicationsByStatus = (status: string) => {
   return useQuery({
     queryKey: ['applications', 'status', status],
-    queryFn: () => statisticsService.getApplicationsByStatus(status),
+    queryFn: () => statisticServices.getApplicationsByStatus(status),
     enabled: !!status,
-    staleTime: 5 * 60 * 1000,
   });
 };
