@@ -16,7 +16,7 @@ import { ExportModal } from "@/components/modules/export/ExportModal";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import statisticsService from "@/services/statisticsService";
+import {statisticServices} from "@/services/statisticsService";
 import { PaymentHistory } from "./PaymentHistory";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement);
@@ -92,8 +92,8 @@ export function StatisticsModule() {
 
     try {
       const blob = type === 'complete'
-        ? await statisticsService.exportComplete(activeSession.id)
-        : await statisticsService.exportDetails(activeSession.id);
+        ? await statisticServices.exportComplete(activeSession.id)
+        : await statisticServices.exportDetails(activeSession.id);
 
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');

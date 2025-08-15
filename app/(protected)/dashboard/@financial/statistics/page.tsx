@@ -1,6 +1,6 @@
 
-import { StatisticsModule } from "@/components/modules/dashboard/statistics";
+import { Statistics } from "@/components/modules/dashboard/financial/statistics";
 
 export default function StatisticsPage() {
-  return <StatisticsModule />;
+  return <Statistics />;
 }

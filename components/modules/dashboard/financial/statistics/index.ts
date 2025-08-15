@@ -1,1 +1,2 @@
-export {StatisticsModule} from "./StatisticsModule"
+export * from "./StatisticsModule"
+export * from "./Statistics"
