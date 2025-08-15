@@ -5,7 +5,8 @@ import * as React from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SubmitButton } from "@/components/global/submit-button"
-import { Download, Loader2 } from "lucide-react"
+import { EmptyState } from "@/components/global/empty-state"
+import { Download, Loader2, Calendar, Database } from "lucide-react"
 import { useStatistics } from "@/hooks/useStatistics"
 import { useSessions } from "@/hooks/useSessions"
 import { StatisticsChart, columns, DataTable  } from "@/components/modules/dashboard/financial/statistics"
@@ -52,10 +53,17 @@ export function Statistics() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Statistiques Détaillées</h1>
-          <p className="text-muted-foreground">
-            Aucune session active trouvée
-          </p>
         </div>
+        
+        <EmptyState
+          icon={Calendar}
+          title="Aucune session active"
+          description="Il n'y a actuellement aucune session active. Veuillez sélectionner une session dans la liste ci-dessous pour consulter les statistiques."
+          action={{
+            label: "Sélectionner une session",
+            onClick: () => {}
+          }}
+        />
         
         <Card>
           <CardHeader>
@@ -82,8 +90,33 @@ export function Statistics() {
   
   if (!statisticsDetail?.applications) {
     return (
-      <div className="text-center py-8 text-muted-foreground">
-        Aucune donnée disponible pour cette session
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Statistiques Détaillées</h1>
+          </div>
+          
+          <div className="w-64">
+            <Select value={sessionId?.toString()} onValueChange={(value) => setSessionId(Number(value))}>
+              <SelectTrigger>
+                <SelectValue placeholder="Changer de session" />
+              </SelectTrigger>
+              <SelectContent>
+                {sessions?.map((session) => (
+                  <SelectItem key={session.id} value={session.id.toString()}>
+                    {session.name} ({session.year})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        
+        <EmptyState
+          icon={Database}
+          title="Aucune donnée disponible"
+          description="Cette session ne contient aucune candidature ou statistique. Les données apparaîtront ici une fois que des candidatures seront soumises."
+        />
       </div>
     )
   }
