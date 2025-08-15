@@ -4,8 +4,8 @@ import { useState } from "react"
 import * as React from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Button } from "@/components/ui/button"
-import { Loader2, Download } from "lucide-react"
+import { SubmitButton } from "@/components/global/submit-button"
+import { Download, Loader2 } from "lucide-react"
 import { useStatistics } from "@/hooks/useStatistics"
 import { useSessions } from "@/hooks/useSessions"
 import { StatisticsChart, columns, DataTable  } from "@/components/modules/dashboard/financial/statistics"
@@ -134,31 +134,27 @@ export function Statistics() {
         </CardHeader>
         <CardContent>
           <div className="flex gap-4">
-            <Button 
+            <SubmitButton 
               onClick={() => exportComplete.mutate(sessionId!)}
-              disabled={exportComplete.isPending || !sessionId}
+              disabled={!sessionId}
               variant="outline"
+              loading={exportComplete.isPending}
+              type="button"
             >
-              {exportComplete.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="mr-2 h-4 w-4" />
-              )}
+              <Download className="mr-2 h-4 w-4" />
               Export Complet
-            </Button>
+            </SubmitButton>
             
-            <Button 
+            <SubmitButton 
               onClick={() => exportDetails.mutate(sessionId!)}
-              disabled={exportDetails.isPending || !sessionId}
+              disabled={!sessionId}
               variant="outline"
+              loading={exportDetails.isPending}
+              type="button"
             >
-              {exportDetails.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="mr-2 h-4 w-4" />
-              )}
+              <Download className="mr-2 h-4 w-4" />
               Export Détaillé
-            </Button>
+            </SubmitButton>
           </div>
         </CardContent>
       </Card>
