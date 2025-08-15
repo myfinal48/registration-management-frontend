@@ -4,7 +4,8 @@ import { useState } from "react"
 import * as React from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Loader2, Download } from "lucide-react"
 import { useStatistics } from "@/hooks/useStatistics"
 import { useSessions } from "@/hooks/useSessions"
 import { StatisticsChart, columns, DataTable  } from "@/components/modules/dashboard/financial/statistics"
@@ -13,7 +14,7 @@ export function Statistics() {
   const [sessionId, setSessionId] = useState<number | undefined>(undefined)
   
   const { getSessions, getActiveSessions } = useSessions()
-  const { getStatisticsDetail } = useStatistics({ sessionId })
+  const { getStatisticsDetail, exportComplete, exportDetails } = useStatistics({ sessionId })
   
   const { data: sessions, isLoading: isLoadingSessions } = getSessions
   const { data: activeSessions } = getActiveSessions
@@ -124,6 +125,41 @@ export function Statistics() {
             columns={columns} 
             data={statisticsDetail.applications} 
           />
+        </CardContent>
+      </Card>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>Export des Données</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-4">
+            <Button 
+              onClick={() => exportComplete.mutate(sessionId!)}
+              disabled={exportComplete.isPending || !sessionId}
+              variant="outline"
+            >
+              {exportComplete.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
+              Export Complet
+            </Button>
+            
+            <Button 
+              onClick={() => exportDetails.mutate(sessionId!)}
+              disabled={exportDetails.isPending || !sessionId}
+              variant="outline"
+            >
+              {exportDetails.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
+              Export Détaillé
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
