@@ -9,11 +9,6 @@ export const statisticServices = {
     return response.data;
   },
 
-  refreshStatistics: async (sessionId: number) => {
-    const response = await apiClient.get<RefreshStatistics>(`${BASE_URL}/${sessionId}/refresh`);
-    return response.data;
-  },
-
   exportComplete: async (sessionId: number) => {
     const response = await apiClient.get<Blob>(`${BASE_URL}/${sessionId}/export/complete`, {
       responseType: 'blob'
