@@ -1,5 +1,5 @@
-export function getFileNameFromResponse(response: any): string | null {
-  const contentDisposition = response.headers["content-disposition"];
+export function getFileNameFromResponse(response: unknown): string | null {
+  const contentDisposition = (response as { headers?: { "content-disposition"?: string } })?.headers?.["content-disposition"];
   if (!contentDisposition) return null;
 
   const filenameMatch = contentDisposition.match(/filename="(.+)"/);
