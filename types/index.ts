@@ -1,3 +1,4 @@
+
 export const UserRoles = {
     ADMIN: "ADMIN",
     CANDIDATE: "CANDIDATE",
@@ -52,6 +53,7 @@ export interface SessionDTO {
 // export types
 
 export * from "./user"
+export * from "./payment"
 export * from "./registration"
 export * from "./application"
 export * from "./document"

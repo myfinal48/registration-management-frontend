@@ -1,3 +1,4 @@
+
 import { type UserRole, UserRoles } from "@/types"
 import {
   LayoutDashboard,
@@ -6,7 +7,7 @@ import {
   BarChart3,
   Settings,
   FileText,
-  Receipt,
+  History,
   MessageCircle,
   Shield,
 } from "lucide-react"
@@ -47,18 +48,6 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.ADMIN],
   },
   {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
-    roles: [UserRoles.ADMIN],
-  },
-  {
-    title: "Statistiques",
-    href: "/dashboard/statistics",
-    icon: BarChart3,
-    roles: [UserRoles.ADMIN],
-  },
-  {
     title: "Utilisateurs",
     href: "/dashboard/users",
     icon: Users,
@@ -78,9 +67,9 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.CANDIDATE],
   },
   {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
+    title: "Historique",
+    href: "/history",
+    icon: History,
     roles: [UserRoles.CANDIDATE],
   },
   {
@@ -105,12 +94,7 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.AGENT],
   },
   // Financial
-  {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
-    roles: [UserRoles.FINANCIAL],
-  },
+
   {
     title: "Transactions en attente",
     href: "/dashboard/pending-transactions",
@@ -124,6 +108,7 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.FINANCIAL],
   },
 
+
   // Settings (all roles)
   {
     title: "Paramètres",
@@ -136,4 +121,3 @@ export const navigationConfig: NavigationItem[] = [
 export function getNavigationForRole(role: UserRole): NavigationItem[] {
   return navigationConfig.filter((item) => item.roles.includes(role))
 }
-
