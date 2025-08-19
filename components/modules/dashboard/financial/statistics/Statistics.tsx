@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SubmitButton } from "@/components/global/submit-button"
 import { EmptyState } from "@/components/global/empty-state"
-import { Download, Loader2, Calendar, Database } from "lucide-react"
+import { LoadingContent } from "@/components/global/loading-content"
+import { Download, Calendar, Database } from "lucide-react"
 import { useStatistics } from "@/hooks/useStatistics"
 import { useSessions } from "@/hooks/useSessions"
 import { StatisticsChart, columns, DataTable  } from "@/components/modules/dashboard/financial/statistics"
@@ -21,7 +22,6 @@ export function Statistics() {
   const { data: activeSessions } = getActiveSessions
   const { data: statisticsDetail, isLoading } = getStatisticsDetail
   
-  // Set active session as default when data loads
   React.useEffect(() => {
     if (activeSessions && activeSessions.length > 0 && !sessionId) {
       setSessionId(activeSessions[0].id)
@@ -29,25 +29,14 @@ export function Statistics() {
   }, [activeSessions, sessionId])
   
   if (isLoadingSessions) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <span className="ml-2">Chargement des sessions...</span>
-      </div>
-    )
+    return <LoadingContent loadingText="Chargement des sessions..." />
   }
   
   if (isLoading && sessionId) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <span className="ml-2">Chargement des statistiques...</span>
-      </div>
-    )
+    return <LoadingContent loadingText="Chargement des statistiques..." />
   }
 
   
-  // Show loading while determining active session
   if (!sessionId && activeSessions && activeSessions.length === 0) {
     return (
       <div className="space-y-6">

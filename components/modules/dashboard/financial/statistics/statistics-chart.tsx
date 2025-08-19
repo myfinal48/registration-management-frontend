@@ -49,7 +49,6 @@ const chartConfig = {
 export function StatisticsChart({ data }: StatisticsChartProps) {
   const [chartType, setChartType] = React.useState("overview")
 
-  // Prepare data for overview chart
   const overviewData = [
     {
       category: "Candidatures",
@@ -67,7 +66,6 @@ export function StatisticsChart({ data }: StatisticsChartProps) {
     },
   ]
 
-  // Prepare data for amount chart
   const amountData = [
     {
       category: "Montant Attendu",

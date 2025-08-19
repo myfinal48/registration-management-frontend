@@ -37,16 +37,12 @@ interface DataTableProps<TData, TValue> {
   data: TData[]
 }
 
-// Global filter function
 const globalFilterFn = (row: Row<any>, columnId: string, value: string) => {
   const search = value.toLowerCase()
-  
-  // Search in all string values of the row
   const searchableValue = Object.values(row.original)
     .filter(val => typeof val === 'string' || typeof val === 'number')
     .join(' ')
     .toLowerCase()
-  
   return searchableValue.includes(search)
 }
 
