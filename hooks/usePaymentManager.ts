@@ -3,6 +3,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
+import { useEffect } from 'react';
 import { toast } from 'sonner';
 import paymentService from '@/services/paymentService';
 import { PaymentCacheKeys } from '@/lib/const';
@@ -112,11 +113,29 @@ export const usePaymentManager = () => {
   // Helper functions
   const refreshPaymentData = () => {
     queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
+    queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Current });
+    queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Status });
+    queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
+    // Forcer le refetch immédiat
+    void currentPaymentQuery.refetch();
+    void paymentStatusQuery.refetch();
+    void paymentHistoryQuery.refetch();
   };
 
-  const hasCompletedPayment = currentPaymentQuery.data?.status === 'COMPLETED';
-  const hasPendingPayment = currentPaymentQuery.data?.status === 'PENDING';
-  const hasCancelledPayment = currentPaymentQuery.data?.status === 'CANCELLED';
+  // Vérifier le statut depuis plusieurs sources pour plus de fiabilité
+  const paymentStatusFromQuery = paymentStatusQuery.data;
+  const currentPaymentStatus = currentPaymentQuery.data?.status;
+  
+  const hasCompletedPayment = 
+    currentPaymentStatus === 'COMPLETED' || 
+    paymentStatusFromQuery === 'COMPLETED' ||
+    (paymentHistoryQuery.data && paymentHistoryQuery.data.length > 0 && 
+     paymentHistoryQuery.data.some((payment: PaymentDTO) => payment.status === 'COMPLETED'));
+     
+  const hasPendingPayment = 
+    currentPaymentStatus === 'PENDING' && !hasCompletedPayment;
+    
+  const hasCancelledPayment = currentPaymentStatus === 'CANCELLED';
 
   const isLoading = 
     registrationFeeQuery.isLoading || 
@@ -125,6 +144,18 @@ export const usePaymentManager = () => {
     paymentStatusQuery.isLoading;
 
   const isCreatingSession = createPaymentSessionMutation.isPending;
+
+  // Rafraîchir les données quand l'utilisateur revient sur la page
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && isAuthenticated) {
+        refreshPaymentData();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [isAuthenticated]);
 
   return {
     // Data
