@@ -24,7 +24,12 @@ export function Statistics() {
   
   React.useEffect(() => {
     if (activeSessions && activeSessions.length > 0 && !sessionId) {
-      setSessionId(activeSessions[0].id)
+      const mostRecentSession = activeSessions.reduce((latest, current) => {
+        const latestDate = new Date(latest.startDate)
+        const currentDate = new Date(current.startDate)
+        return currentDate > latestDate ? current : latest
+      })
+      setSessionId(mostRecentSession.id)
     }
   }, [activeSessions, sessionId])
   
