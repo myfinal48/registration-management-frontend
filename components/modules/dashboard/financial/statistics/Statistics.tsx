@@ -117,35 +117,32 @@ export function Statistics() {
   
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Statistiques Détaillées</h1>
-          <p className="text-muted-foreground">
-            Session: {statisticsDetail.sessionName} ({statisticsDetail.sessionYear})
-          </p>
-        </div>
-        
-        <div className="w-64">
-          <Select value={sessionId?.toString()} onValueChange={(value) => setSessionId(Number(value))}>
-            <SelectTrigger>
-              <SelectValue placeholder="Changer de session" />
-            </SelectTrigger>
-            <SelectContent>
-              {sessions?.map((session) => (
-                <SelectItem key={session.id} value={session.id.toString()}>
-                  {session.name} ({session.year})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div>
+        <h1 className="text-3xl font-bold">Statistiques Détaillées</h1>
+        <p className="text-muted-foreground">
+          Session: {statisticsDetail.sessionName} ({statisticsDetail.sessionYear})
+        </p>
       </div>
       
       <StatisticsChart data={statisticsDetail} />
       
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle>Détails des Candidatures</CardTitle>
+          <div className="w-64">
+            <Select value={sessionId?.toString()} onValueChange={(value) => setSessionId(Number(value))}>
+              <SelectTrigger>
+                <SelectValue placeholder="Changer de session" />
+              </SelectTrigger>
+              <SelectContent>
+                {sessions?.map((session) => (
+                  <SelectItem key={session.id} value={session.id.toString()}>
+                    {session.name} ({session.year})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </CardHeader>
         <CardContent>
           <DataTable 
