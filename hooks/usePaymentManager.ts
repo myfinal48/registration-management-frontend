@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
-import paymentService from '@/services/paymentService';
+import { paymentService } from '@/services/paymentService';
 import { PaymentCacheKeys } from '@/lib/const';
 import { PaymentDTO, PaymentDetailDTO, CreateSessionResponse } from '@/types';
 
@@ -23,14 +23,14 @@ export const usePaymentManager = () => {
 
   const paymentHistoryQuery = useQuery({
     queryKey: PaymentCacheKeys.History,
-    queryFn: paymentService.getPaymentHistory,
+    queryFn: paymentService.getHistory,
     enabled: isAuthenticated,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   const currentPaymentQuery = useQuery({
     queryKey: PaymentCacheKeys.Current,
-    queryFn: paymentService.getCurrentPayment,
+    queryFn: paymentService.getCurrent,
     enabled: isAuthenticated,
     retry: false,
     refetchInterval: (data) => {
@@ -41,7 +41,7 @@ export const usePaymentManager = () => {
 
   const paymentStatusQuery = useQuery({
     queryKey: PaymentCacheKeys.Status,
-    queryFn: paymentService.checkPaymentStatus,
+    queryFn: paymentService.getStatus,
     enabled: isAuthenticated,
     retry: false,
   });
@@ -50,8 +50,8 @@ export const usePaymentManager = () => {
   const createPaymentSessionMutation = useMutation({
     mutationFn: (amount?: number) => {
       return amount 
-        ? paymentService.createPaymentSessionWithAmount(amount)
-        : paymentService.createPaymentSession();
+        ? paymentService.createSessionWithAmount(amount)
+        : paymentService.createSession();
     },
     onSuccess: (data: CreateSessionResponse) => {
       console.log('Payment session created:', data);
@@ -79,7 +79,7 @@ export const usePaymentManager = () => {
   });
 
   const checkPaymentStatusMutation = useMutation({
-    mutationFn: paymentService.checkPaymentStatus,
+    mutationFn: paymentService.getStatus,
     onSuccess: () => {
       // Invalider toutes les queries liées au paiement
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
@@ -92,7 +92,7 @@ export const usePaymentManager = () => {
   });
 
   const triggerStripeWebhookMutation = useMutation({
-    mutationFn: (sessionId: string) => paymentService.triggerStripeWebhook(sessionId),
+    mutationFn: (sessionId: string) => paymentService.triggerWebhook(sessionId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Current });
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
@@ -104,7 +104,7 @@ export const usePaymentManager = () => {
   });
 
   const getPaymentDetailsMutation = useMutation({
-    mutationFn: (paymentId: number) => paymentService.getPaymentDetails(paymentId),
+    mutationFn: (paymentId: number) => paymentService.getDetails(paymentId),
     onError: () => {
       toast.error('Erreur lors de la récupération des détails');
     },

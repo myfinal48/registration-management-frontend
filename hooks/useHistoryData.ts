@@ -3,13 +3,13 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/axios';
-import paymentService from '@/services/paymentService';
+import { paymentService } from '@/services/paymentService';
 import { PaymentCacheKeys } from '@/lib/const';
 
 export const useHistoryData = () => {
   const { data: paymentHistory, isLoading: isLoadingHistory } = useQuery({
     queryKey: PaymentCacheKeys.History,
-    queryFn: paymentService.getPaymentHistory,
+    queryFn: paymentService.getHistory,
   });
 
   const { data: sessions, isLoading: isLoadingSessions } = useQuery({

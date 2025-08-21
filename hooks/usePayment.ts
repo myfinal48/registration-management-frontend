@@ -3,7 +3,7 @@
 
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
-import paymentService from '@/services/paymentService';
+import { paymentService } from '@/services/paymentService';
 import { PaymentDTO, PaymentDetailDTO, RegistrationFee } from '@/types';
 import { PaymentCacheKeys } from '@/lib/const';
 import { queryClient } from '@/providers/query.provider';
@@ -22,21 +22,21 @@ export const usePayment = () => {
   // Récupérer l'historique des paiements
   const { data: paymentHistory, isLoading: isLoadingHistory } = useQuery({
     queryKey: PaymentCacheKeys.History,
-    queryFn: paymentService.getPaymentHistory,
+    queryFn: paymentService.getHistory,
     enabled: isAuthenticated,
   });
 
   // Récupérer le paiement actuel
   const { data: currentPayment, isLoading: isLoadingCurrentPayment } = useQuery({
     queryKey: PaymentCacheKeys.Current,
-    queryFn: paymentService.getCurrentPayment,
+    queryFn: paymentService.getCurrent,
     enabled: isAuthenticated,
     retry: false,
   });
 
   // Vérifier le statut du paiement
   const checkPaymentStatus = useMutation({
-    mutationFn: paymentService.checkPaymentStatus,
+    mutationFn: paymentService.getStatus,
     onSuccess: () => {
       // Invalider toutes les queries liées au paiement
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
@@ -46,7 +46,7 @@ export const usePayment = () => {
 
   // Déclencher le webhook Stripe
   const triggerStripeWebhook = useMutation({
-    mutationFn: (sessionId: string) => paymentService.triggerStripeWebhook(sessionId),
+    mutationFn: (sessionId: string) => paymentService.triggerWebhook(sessionId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Current });
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
@@ -57,8 +57,8 @@ export const usePayment = () => {
   const createPaymentSession = useMutation({
     mutationFn: (amount?: number) => {
       return amount 
-        ? paymentService.createPaymentSessionWithAmount(amount)
-        : paymentService.createPaymentSession();
+        ? paymentService.createSessionWithAmount(amount)
+        : paymentService.createSession();
     },
     onSuccess: (data) => {
       console.log('Payment session created:', data);
@@ -85,7 +85,7 @@ export const usePayment = () => {
 
   // Récupérer les détails d'un paiement
   const getPaymentDetails = useMutation({
-    mutationFn: (paymentId: number) => paymentService.getPaymentDetails(paymentId),
+    mutationFn: (paymentId: number) => paymentService.getDetails(paymentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
     },
