@@ -119,3 +119,13 @@ export const REGISTRATION_PROGRESS_STEPS = [
 ] as const;
 
 export type RegistrationProgressStep = typeof REGISTRATION_PROGRESS_STEPS[number];
+
+
+export const StatisticsCacheKeys = Object.freeze({
+  Base: ["statistics"],
+  Session: (sessionId: number) => ["statistics", "session", sessionId],
+  Detail: (sessionId: number) => ["statistics", "detail", sessionId],
+  Export: (sessionId: number, type: string) => ["statistics", "export", sessionId, type],
+});
+
+

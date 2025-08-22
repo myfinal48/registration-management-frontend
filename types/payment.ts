@@ -1,4 +1,5 @@
 
+
 export interface PaymentDTO {
   id: number;
   stripeSessionId: string;
@@ -81,3 +82,11 @@ export interface PaymentHistoryResponse {
   page: number;
   limit: number;
 }
+
+export enum PaymentStatus {
+    COMPLETED = "COMPLETED",
+    CANCELLED = "CANCELLED",
+    PENDING = "PENDING",
+    NOT_PAID = "NOT_PAID"
+}
+

@@ -47,6 +47,14 @@ export const navigationConfig: NavigationItem[] = [
     icon: Calendar,
     roles: [UserRoles.ADMIN],
   },
+
+  {
+    title: "Statistiques",
+    href: "/dashboard/statistics",
+    icon: BarChart3,
+    roles: [UserRoles.ADMIN],
+  },
+
   {
     title: "Utilisateurs",
     href: "/dashboard/users",
@@ -93,8 +101,14 @@ export const navigationConfig: NavigationItem[] = [
     icon: MessageCircle,
     roles: [UserRoles.AGENT],
   },
-  // Financial
 
+
+   {
+      title: "Statistiques",
+      href: "/dashboard/statistics",
+      icon: BarChart3,
+      roles: [UserRoles.FINANCIAL],
+    },
   {
     title: "Transactions en attente",
     href: "/dashboard/pending-transactions",
