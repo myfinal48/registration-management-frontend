@@ -13,15 +13,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 
-export function formatCurrency(amount: number, currency: string = 'XAF'): string {
-  const formatter = new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: currency,
-    minimumFractionDigits: 0,
-  });
-  
-  return formatter.format(amount);
-}
+
 
 
 export function formatDateTime(dateString: string): string {
