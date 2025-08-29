@@ -82,11 +82,7 @@ export const PaymentCacheKeys = Object.freeze({
     Details: (id: number) => ["payment", "details", id],
 });
 
-export const StatisticsCacheKeys = Object.freeze({
-    Base: ["statistics"],
-    Session: (sessionId: number) => ["statistics", "session", sessionId],
-    ActiveSession: ["statistics", "active-session"],
-});
+
 
 
 
@@ -124,6 +120,7 @@ export type RegistrationProgressStep = typeof REGISTRATION_PROGRESS_STEPS[number
 export const StatisticsCacheKeys = Object.freeze({
   Base: ["statistics"],
   Session: (sessionId: number) => ["statistics", "session", sessionId],
+  ActiveSession: ["statistics", "active-session"],
   Detail: (sessionId: number) => ["statistics", "detail", sessionId],
   Export: (sessionId: number, type: string) => ["statistics", "export", sessionId, type],
 });
