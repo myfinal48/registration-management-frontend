@@ -24,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CreditCard, Search } from "lucide-react";
-//import { useApplicationStatus } from "@/hooks/useApplicationStatus";
 import {useMyApplications} from "@/hooks/useApplication"
 import { SubmitButton } from "@/components/global/submit-button";
 import { usePayment } from "@/hooks/usePayment";

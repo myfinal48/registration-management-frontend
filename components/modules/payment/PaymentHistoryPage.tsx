@@ -12,6 +12,7 @@ import { Eye, Loader2 } from "lucide-react";
 import { usePaymentManager } from "@/hooks/usePaymentManager";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PaymentDTO, PaymentDetailDTO } from "@/types";
+import { toast } from "sonner";
 
 const STATUS_CONFIG = {
   COMPLETED: {
@@ -39,16 +40,16 @@ export function PaymentHistoryPage() {
 
   const handleViewDetails = (paymentId: number) => {
     setSelectedPaymentId(paymentId);
-    getPaymentDetails(paymentId);
-    
-    // Simuler l'ouverture du dialog avec les détails
-    // En réalité, vous devriez gérer cela avec le state de la mutation
-    setTimeout(() => {
-      if (paymentDetails) {
-        setCurrentDetails(paymentDetails);
+    getPaymentDetails(paymentId, {
+      onSuccess: (details) => {
+        setCurrentDetails(details);
         setIsDetailsOpen(true);
+      },
+      onError: (error) => {
+        
+        toast.error("Erreur lors de la récupération des détails du paiement");
       }
-    }, 100);
+    });
   };
 
   const getStatusConfig = (status: string) => {
