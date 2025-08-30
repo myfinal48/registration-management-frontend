@@ -1,3 +1,4 @@
+
 import { type UserRole, UserRoles } from "@/types"
 import {
   LayoutDashboard,
@@ -6,7 +7,7 @@ import {
   BarChart3,
   Settings,
   FileText,
-  Receipt,
+  History,
   MessageCircle,
   Shield,
 } from "lucide-react"
@@ -53,6 +54,7 @@ export const navigationConfig: NavigationItem[] = [
     icon: BarChart3,
     roles: [UserRoles.ADMIN],
   },
+
   {
     title: "Utilisateurs",
     href: "/dashboard/users",
@@ -73,9 +75,9 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.CANDIDATE],
   },
   {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
+    title: "Historique",
+    href: "/dashboard/history",
+    icon: History,
     roles: [UserRoles.CANDIDATE],
   },
   {
@@ -100,6 +102,7 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.AGENT],
   },
 
+
    {
       title: "Statistiques",
       href: "/dashboard/statistics",
@@ -119,6 +122,7 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.FINANCIAL],
   },
 
+
   // Settings (all roles)
   {
     title: "Paramètres",
@@ -131,4 +135,3 @@ export const navigationConfig: NavigationItem[] = [
 export function getNavigationForRole(role: UserRole): NavigationItem[] {
   return navigationConfig.filter((item) => item.roles.includes(role))
 }
-
