@@ -35,7 +35,7 @@ const getStatusConfig = (status: string) => {
   };
 };
 
-export const columns: ColumnDef<PaymentDTO>[] = [
+export const createColumns = (onViewDetails: (payment: PaymentDTO) => void): ColumnDef<PaymentDTO>[] => [
   {
     accessorKey: "id",
     header: "ID",
@@ -121,7 +121,7 @@ export const columns: ColumnDef<PaymentDTO>[] = [
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onViewDetails(payment)}>
               <Eye className="mr-2 h-4 w-4" />
               Voir détails
             </DropdownMenuItem>
@@ -135,3 +135,6 @@ export const columns: ColumnDef<PaymentDTO>[] = [
     },
   },
 ];
+
+// Export par défaut pour compatibilité
+export const columns = createColumns(() => {});
