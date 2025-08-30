@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +14,8 @@ import { DataTable } from "./data-table";
 import { createColumns } from "./columns";
 
 export function HistoryModule() {
-  const { paymentHistory, isLoading } = useHistoryData();
+  const { paymentHistory, sessions, majors, applications, isLoading } = useHistoryData();
+  const { data: session } = useSession();
   const [selectedPayment, setSelectedPayment] = useState<PaymentDTO | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
@@ -32,7 +34,24 @@ export function HistoryModule() {
     return STATUS_CONFIG[normalizedStatus] || { className: "bg-gray-100 text-gray-800", text: status };
   };
 
-  const columns = createColumns(handleViewDetails);
+  const getCurrentApplication = () => {
+    if (!applications || applications.length === 0) return null;
+    return applications[0];
+  };
+
+  const getPrimaryMajor = () => {
+    const application = getCurrentApplication();
+    if (!application || !majors) return null;
+    return majors.find((major: any) => major.id === application.primaryMajorId);
+  };
+
+  const getCurrentSession = () => {
+    const application = getCurrentApplication();
+    if (!application || !sessions) return null;
+    return sessions.find((session: any) => session.id === application.sessionId);
+  };
+
+  const columns = createColumns(handleViewDetails, applications);
 
   if (isLoading) {
     return (
@@ -128,6 +147,68 @@ export function HistoryModule() {
                   )}
                 </div>
               </div>
+
+              <Separator />
+              <div className="space-y-2">
+                <h4 className="font-medium">Informations du candidat</h4>
+                <div className="grid grid-cols-1 gap-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>Nom complet:</span>
+                    <span>
+                      {getCurrentApplication()?.user?.firstName && getCurrentApplication()?.user?.lastName
+                        ? `${getCurrentApplication()?.user?.firstName} ${getCurrentApplication()?.user?.lastName}`
+                        : session?.user?.firstName && session?.user?.lastName
+                        ? `${session.user.firstName} ${session.user.lastName}`
+                        : 'Non disponible'
+                      }
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Email:</span>
+                    <span>
+                      {getCurrentApplication()?.user?.email || session?.user?.email || 'Non disponible'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {getPrimaryMajor() && (
+                <>
+                  <Separator />
+                  <div className="space-y-2">
+                    <h4 className="font-medium">Filière choisie</h4>
+                    <div className="grid grid-cols-1 gap-2 text-sm">
+                      <div className="flex justify-between">
+                        <span>Filière principale:</span>
+                        <span>{getPrimaryMajor()?.name} ({getPrimaryMajor()?.code})</span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {getCurrentSession() && (
+                <>
+                  <Separator />
+                  <div className="space-y-2">
+                    <h4 className="font-medium">Session d'inscription</h4>
+                    <div className="grid grid-cols-1 gap-2 text-sm">
+                      <div className="flex justify-between">
+                        <span>Nom de la session:</span>
+                        <span>{getCurrentSession()?.name}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Année:</span>
+                        <span>{getCurrentSession()?.year}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Frais d'inscription:</span>
+                        <span>{formatCurrency(getCurrentSession()?.registrationFee, 'XAF')}</span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </DialogContent>
         </Dialog>

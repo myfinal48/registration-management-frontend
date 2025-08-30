@@ -4,7 +4,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ArrowUpDown, Eye, MoreHorizontal, Download } from "lucide-react";
+import { ArrowUpDown, Eye, MoreHorizontal } from "lucide-react";
 import { PaymentDTO } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
@@ -35,11 +35,23 @@ const getStatusConfig = (status: string) => {
   };
 };
 
-export const createColumns = (onViewDetails: (payment: PaymentDTO) => void): ColumnDef<PaymentDTO>[] => [
+export const createColumns = (onViewDetails: (payment: PaymentDTO) => void, applications?: any[]): ColumnDef<PaymentDTO>[] => [
   {
     accessorKey: "id",
     header: "ID",
     cell: ({ row }) => <span className="font-medium">#{row.getValue("id")}</span>,
+  },
+  {
+    id: "candidateName",
+    header: "Candidat",
+    cell: ({ row }) => {
+      const payment = row.original;
+      const application = applications?.find(app => app.id === payment.id) || applications?.[0];
+      const candidateName = application?.user ? 
+        `${application.user.firstName} ${application.user.lastName}` : 
+        'Candidat inconnu';
+      return <span className="font-medium">{candidateName}</span>;
+    },
   },
   {
     accessorKey: "amount",
@@ -124,10 +136,6 @@ export const createColumns = (onViewDetails: (payment: PaymentDTO) => void): Col
             <DropdownMenuItem onClick={() => onViewDetails(payment)}>
               <Eye className="mr-2 h-4 w-4" />
               Voir détails
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Download className="mr-2 h-4 w-4" />
-              Télécharger facture
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
