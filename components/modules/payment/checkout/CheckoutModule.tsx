@@ -3,7 +3,8 @@
 
 import { PaymentButton } from "@/components/modules/payment";
 import { usePayment } from "@/hooks/usePayment";
-import { useApplicationStatus } from "@/hooks/useApplicationStatus";
+import { useMyApplications } from "@/hooks/useApplication";
+import { getApplicationStatus, getCurrentApplication } from "@/lib/applicationUtils";
 import { formatCurrency } from "@/lib/utils";
 import { Loader2, AlertCircle } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -13,7 +14,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export function CheckoutModule() {
   const { data: session } = useSession();
   const { registrationFee, isLoadingFee } = usePayment();
-  const { isApproved, isLoading: isLoadingStatus } = useApplicationStatus();
+  const { data: applications, isLoading: isLoadingStatus } = useMyApplications();
+  const currentApplication = getCurrentApplication(applications);
+  const { isApproved } = getApplicationStatus(currentApplication);
   
   const currency = registrationFee?.currency || "XAF";
   const amount = registrationFee?.amount || 0;

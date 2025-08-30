@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button"
 import { Users, FileText, Receipt, BarChart3, Settings, History } from "lucide-react"
 import Link from "next/link"
 import { usePaymentManager } from "@/hooks/usePaymentManager"
-import { useApplicationStatus } from "@/hooks/useApplicationStatus"
+import { useMyApplications } from "@/hooks/useApplication"
 import { PaymentButton, PaymentSuccessDetails } from "@/components/modules/payment"
 import { formatCurrency } from "@/lib/utils"
+import { getApplicationStatus, getCurrentApplication } from "@/lib/applicationUtils"
 
 export function CandidateDashboard() {
     const { registrationFee, isLoadingFee, currentPayment, hasCompletedPayment, hasPendingPayment } = usePaymentManager();
-    const { isApproved } = useApplicationStatus();
+    const { data: applications } = useMyApplications();
+    const currentApplication = getCurrentApplication(applications);
+    const { isApproved } = getApplicationStatus(currentApplication);
     
     const amount = registrationFee?.amount || 0;
     const currency = registrationFee?.currency || "XAF";
