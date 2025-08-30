@@ -26,7 +26,10 @@ import { Badge } from "@/components/ui/badge";
 import { CreditCard, Search } from "lucide-react";
 //import { useApplicationStatus } from "@/hooks/useApplicationStatus";
 import {useMyApplications} from "@/hooks/useApplication"
-import { PaymentButton } from "./PaymentButton";
+import { SubmitButton } from "@/components/global/submit-button";
+import { usePayment } from "@/hooks/usePayment";
+import { formatCurrency } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface PaymentTableData {
   session: string;
@@ -39,6 +42,37 @@ interface PaymentTableData {
 
 interface PaymentDataTableProps {
   data: PaymentTableData[];
+}
+
+function PaymentButtonInline() {
+  const { registrationFee, createPaymentSessionWithAmount, isRedirecting } = usePayment();
+  
+  const paymentAmount = registrationFee?.amount;
+  const currency = registrationFee?.currency || "XAF";
+  const isLoading = isRedirecting || createPaymentSessionWithAmount.isPending;
+
+  const handlePayment = () => {
+    if (!paymentAmount) {
+      toast.error("Montant de paiement non disponible");
+      return;
+    }
+    createPaymentSessionWithAmount.mutate(paymentAmount);
+  };
+
+  return (
+    <SubmitButton
+      onClick={handlePayment}
+      loading={isLoading}
+      disabled={!paymentAmount}
+      label="Payer"
+      loadingText="Redirection..."
+      size="sm"
+      className="w-auto"
+    >
+      <CreditCard className="mr-1 h-3 w-3" />
+      Payer
+    </SubmitButton>
+  );
 }
 
 export function PaymentDataTable({ data }: PaymentDataTableProps) {
@@ -102,7 +136,7 @@ export function PaymentDataTable({ data }: PaymentDataTableProps) {
         return (
           <div className="flex gap-2">
             {!isPaid && isApproved ? (
-              <PaymentButton />
+              <PaymentButtonInline />
             ) : isPaid ? (
               <Badge className="bg-green-100 text-green-800">
                 Payé

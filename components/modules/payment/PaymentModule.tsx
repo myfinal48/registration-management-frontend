@@ -3,7 +3,11 @@
 
 import { Loader2, AlertCircle } from "lucide-react";
 import { PaymentStatusCard } from "./PaymentStatusCard";
-import { PaymentButton } from "./PaymentButton";
+import { SubmitButton } from "@/components/global/submit-button";
+import { usePayment } from "@/hooks/usePayment";
+import { CreditCard } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
+import { toast } from "sonner";
 import { PaymentSuccessDetails } from "./PaymentSuccessDetails";
 import { usePaymentData } from "@/hooks/usePaymentData";
 import { usePaymentManager } from "@/hooks/usePaymentManager";
@@ -11,6 +15,36 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+
+function PaymentButtonReplacement() {
+  const { registrationFee, createPaymentSessionWithAmount, isRedirecting } = usePayment();
+  
+  const paymentAmount = registrationFee?.amount;
+  const currency = registrationFee?.currency || "XAF";
+  const isLoading = isRedirecting || createPaymentSessionWithAmount.isPending;
+
+  const handlePayment = () => {
+    if (!paymentAmount) {
+      toast.error("Montant de paiement non disponible");
+      return;
+    }
+    createPaymentSessionWithAmount.mutate(paymentAmount);
+  };
+
+  return (
+    <SubmitButton
+      onClick={handlePayment}
+      loading={isLoading}
+      disabled={!paymentAmount}
+      label={paymentAmount ? `Payer ${formatCurrency(paymentAmount, currency)}` : "Payer"}
+      loadingText="Redirection..."
+      className="w-full"
+    >
+      <CreditCard className="mr-2 h-4 w-4" />
+      {paymentAmount ? `Payer ${formatCurrency(paymentAmount, currency)}` : "Payer"}
+    </SubmitButton>
+  );
+}
 
 export function PaymentModule() {
   const { isApproved, isLoading: isLoadingData } = usePaymentData();
@@ -89,7 +123,7 @@ export function PaymentModule() {
                         </ul>
                       </div>
                       
-                      <PaymentButton />
+                      <PaymentButtonReplacement />
                     </>
                   )}
                 </div>
