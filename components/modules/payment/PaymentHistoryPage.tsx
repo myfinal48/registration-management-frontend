@@ -46,7 +46,7 @@ export function PaymentHistoryPage() {
         setIsDetailsOpen(true);
       },
       onError: (error) => {
-        
+        console.error('Erreur lors de la récupération des détails:', error);
         toast.error("Erreur lors de la récupération des détails du paiement");
       }
     });
