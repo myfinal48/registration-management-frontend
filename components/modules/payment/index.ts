@@ -7,7 +7,7 @@ export * from './PaymentStatus';
 export * from './PaymentStatusCard';
 export * from './PaymentSuccessDetails';
 export * from './PaymentStatusChecker';
-export * from './PaymentButton';
+
 export * from './PaymentModule';
 export * from './PaymentDataTable';
 export * from './PaymentRefreshButton';
