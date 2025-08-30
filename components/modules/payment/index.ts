@@ -13,5 +13,5 @@ export * from './PaymentDataTable';
 export * from './PaymentRefreshButton';
 export * from './checkout/CheckoutModule';
 export * from './success/PaymentSuccessModule';
-export * from './cancell/PaymentCancelModule';
+export * from './cancel/PaymentCancelModule';
 
