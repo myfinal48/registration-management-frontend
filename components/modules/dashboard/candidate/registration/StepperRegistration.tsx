@@ -61,6 +61,9 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
     if (progressArray && progressArray[stepIndex] === StepStatus.VALIDATED) {
       return { icon: LockKeyhole, className: "text-green-500 fill-green-500", label: "Complétée" };
     }
+    if (progressArray && progressArray[stepIndex] === StepStatus.IN_PROGRESS) {
+      return { icon: Unlock, className: "text-orange-500", label: "En cours" };
+    }
     if (currentStep === stepNumber) {
       return { icon: Unlock, className: "text-blue-500", label: "En cours" };
     }

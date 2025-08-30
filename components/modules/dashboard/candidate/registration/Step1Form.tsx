@@ -8,14 +8,14 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2, Edit, ChevronRight } from "lucide-react"
 import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
 import { HttpStatus, isHttpError } from "@/lib/http-status";
 import type { Step1Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 // Liste des nationalités autorisées alignée sur Step1Data (types/registration.ts)
@@ -68,6 +68,7 @@ function extractErrorMessage(error: unknown): string {
 }
 
 export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
+  const [isEditMode, setIsEditMode] = useState(false);
   const { data: stepData, isLoading } = useRegistrationStep(1);
 
   const initialData: Partial<Step1FormValues> | undefined = useMemo(() => {
@@ -107,6 +108,11 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   useEffect(() => {
     if (initialData) {
       form.reset(initialData);
+      // Si on a des données existantes, on commence en mode lecture
+      setIsEditMode(false);
+    } else {
+      // Si pas de données, on commence en mode édition
+      setIsEditMode(true);
     }
   }, [initialData, form]);
 
@@ -127,7 +133,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                         applicationData.applicationStatus === 'IN_PROGRESS' || 
                         applicationData.applicationStatus === 'REJECTED';
   
-  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending || !canModifySteps;
+  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending || !canModifySteps || (!isEditMode && isUpdate);
 
   if (isLoading) {
     return <LoadingContent />;
@@ -350,10 +356,49 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 )}
               />
             </div>
-            <div className="w-full flex justify-end mt-8 gap-4">
-              <Button type="submit" disabled={isFormDisabled}>
-                {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
-              </Button>
+            <div className="w-full flex justify-between mt-8 gap-4">
+              {/* Boutons de navigation par défaut */}
+              {!isEditMode && isUpdate && (
+                <>
+                  <div></div> {/* Spacer pour aligner le bouton suivant à droite */}
+                  <div className="flex gap-4">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setIsEditMode(true)}
+                      disabled={!canModifySteps}
+                    >
+                      <Edit className="mr-2 h-4 w-4" />
+                      Modifier
+                    </Button>
+                    <Button type="button" onClick={onNext}>
+                      <ChevronRight className="mr-2 h-4 w-4" />
+                      Suivant
+                    </Button>
+                  </div>
+                </>
+              )}
+              
+              {/* Boutons d'édition */}
+              {(isEditMode || !isUpdate) && (
+                <>
+                  {isEditMode && isUpdate && (
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => {
+                        form.reset(initialData);
+                        setIsEditMode(false);
+                      }}
+                    >
+                      Annuler
+                    </Button>
+                  )}
+                  <Button type="submit" disabled={isFormDisabled}>
+                    {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+                  </Button>
+                </>
+              )}
             </div>
           </form>
         </Form>

@@ -8,14 +8,16 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import type { StepStatus, Step3Data } from "@/types/registration"
+import { StepStatus } from "@/types/registration"
 import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
 import { HttpStatus, isHttpError } from "@/lib/http-status";
+import type { Step3Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Edit, ChevronRight, ChevronLeft } from "lucide-react";
 
 const diplomaCountries = [
   "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
@@ -64,6 +66,7 @@ function extractErrorMessage(error: unknown): string {
 }
 
 export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) {
+  const [isEditMode, setIsEditMode] = useState(false);
   const { data: stepData, isLoading } = useRegistrationStep(3);
 
   const initialData: Partial<Step3FormValues> | undefined = useMemo(() => {
@@ -98,6 +101,9 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
   useEffect(() => {
     if (initialData) {
       form.reset(initialData);
+      setIsEditMode(false);
+    } else {
+      setIsEditMode(true);
     }
   }, [initialData, form]);
 
@@ -114,7 +120,7 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                         applicationData.applicationStatus === 'IN_PROGRESS' || 
                         applicationData.applicationStatus === 'REJECTED';
   
-  const isFormDisabled = form.formState.isSubmitting || saveStep3.isPending || updateStep3.isPending || !canModifySteps;
+  const isFormDisabled = form.formState.isSubmitting || saveStep3.isPending || updateStep3.isPending || !canModifySteps || (!isEditMode && isUpdate);
 
   const onSubmit = async (data: Step3FormValues) => {
     const payload: Step3Data = { ...data };
@@ -314,12 +320,57 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
               />
             </div>
             <div className="w-full flex justify-between mt-4">
-              <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>
-                Précédent
-              </Button>
-              <Button type="submit" disabled={isFormDisabled}>
-                {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
-              </Button>
+              {/* Mode lecture avec données existantes */}
+              {!isEditMode && isUpdate && (
+                <>
+                  <Button type="button" variant="outline" onClick={onPrevious}>
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    Précédent
+                  </Button>
+                  <div className="flex gap-4">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setIsEditMode(true)}
+                      disabled={!canModifySteps}
+                    >
+                      <Edit className="mr-2 h-4 w-4" />
+                      Modifier
+                    </Button>
+                    <Button type="button" onClick={onComplete}>
+                      <ChevronRight className="mr-2 h-4 w-4" />
+                      Suivant
+                    </Button>
+                  </div>
+                </>
+              )}
+              
+              {/* Mode édition */}
+              {(isEditMode || !isUpdate) && (
+                <>
+                  <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    Précédent
+                  </Button>
+                  <div className="flex gap-4">
+                    {isEditMode && isUpdate && (
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => {
+                          form.reset(initialData);
+                          setIsEditMode(false);
+                        }}
+                      >
+                        Annuler
+                      </Button>
+                    )}
+                    <Button type="submit" disabled={isFormDisabled}>
+                      {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           </form>
         </Form>
