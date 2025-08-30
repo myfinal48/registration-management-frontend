@@ -76,7 +76,7 @@ export const navigationConfig: NavigationItem[] = [
   },
   {
     title: "Historique",
-    href: "/history",
+    href: "/dashboard/history",
     icon: History,
     roles: [UserRoles.CANDIDATE],
   },

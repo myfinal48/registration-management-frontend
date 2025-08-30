@@ -1,5 +1,5 @@
 import { HistoryModule } from "@/components/modules/history";
 
-export default function HistoryPage() {
+export default function CandidateHistoryPage() {
   return <HistoryModule />;
 }
