@@ -6,7 +6,7 @@ interface PaymentConfirmationModuleProps {
   sessionId?: string;
 }
 
-export function PaymentConfirmationModule({ sessionId }: PaymentConfirmationModuleProps) {
+export function PaymentConfirmationModule({ sessionId }: Readonly<PaymentConfirmationModuleProps>) {
   return (
     <div>
       <div className="mb-8">

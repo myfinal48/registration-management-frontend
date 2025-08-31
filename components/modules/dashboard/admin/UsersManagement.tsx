@@ -92,7 +92,8 @@ export function UsersManagement() {
     try {
       if (editMode && selectedUser) {
         // Edition
-        const { password, confirmPassword, ...updateData } = values; // confirmPassword n'est jamais envoyé
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { password, confirmPassword, ...updateData } = values;
         console.log("Calling updateUser.mutateAsync", { id: selectedUser.id, updateData });
         await updateUser.mutateAsync({ id: selectedUser.id, data: updateData });
         toast.success("Utilisateur modifié !");
@@ -102,6 +103,7 @@ export function UsersManagement() {
           toast.error("Le mot de passe est requis pour la création");
           return;
         }
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { confirmPassword, ...createData } = values;
         console.log("Calling createUser.mutateAsync", { data: createData });
         await createUser.mutateAsync({ data: createData as RegisterRequest });
@@ -163,7 +165,7 @@ export function UsersManagement() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nom d'utilisateur</FormLabel>
+                    <FormLabel>Nom d&apos;utilisateur</FormLabel>
                     <FormControl>
                       <Input {...field} disabled={form.formState.isSubmitting} />
                     </FormControl>
@@ -314,7 +316,7 @@ export function UsersManagement() {
       <Dialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Supprimer l'utilisateur ?</DialogTitle>
+            <DialogTitle>Supprimer l&apos;utilisateur ?</DialogTitle>
           </DialogHeader>
           <div>Cette action est irréversible. Voulez-vous vraiment supprimer cet utilisateur ?</div>
           <DialogFooter>

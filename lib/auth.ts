@@ -100,12 +100,12 @@ export const authOptions = {
             // `user` is available on the first sign-in (when `authorize` returns a user object)
             if (user) {
                 console.log("NextAuth JWT Callback: User object received:", user);
-                token.accessToken = (user as any).accessToken; // Ensure type is correct
-                token.role = (user as any).role?.toUpperCase();
-                token.id = (user as any).id;
-                token.email = (user as any).email; // Ensure email is passed to token
-                token.firstName = (user as any).firstName;
-                token.lastName = (user as any).lastName;
+                token.accessToken = (user as { accessToken?: string }).accessToken;
+                token.role = (user as { role?: string }).role?.toUpperCase();
+                token.id = (user as { id?: string | number }).id;
+                token.email = (user as { email?: string }).email;
+                token.firstName = (user as { firstName?: string }).firstName;
+                token.lastName = (user as { lastName?: string }).lastName;
             } else {
                 console.log("NextAuth JWT Callback: No user object, returning existing token.");
             }

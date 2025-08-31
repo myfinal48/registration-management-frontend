@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -13,7 +13,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 
 export function PaymentSuccessDetails() {
   const [isOpen, setIsOpen] = useState(false);
-  const { currentPayment, isLoadingCurrentPayment, refreshPaymentData } = usePaymentManager();
+  const { currentPayment, refreshPaymentData } = usePaymentManager();
 
   if (!currentPayment || currentPayment.status !== 'COMPLETED') {
     return null;

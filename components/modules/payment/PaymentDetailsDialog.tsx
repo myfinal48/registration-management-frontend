@@ -6,8 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { PaymentDetailDTO } from "@/types";
-import { CalendarIcon, CreditCard, User } from "lucide-react";
+import { PaymentDetailDTO } from "@/types/payment";
 
 interface PaymentDetailsDialogProps {
   isOpen: boolean;
@@ -15,7 +14,7 @@ interface PaymentDetailsDialogProps {
   payment: PaymentDetailDTO;
 }
 
-export function PaymentDetailsDialog({ isOpen, onClose, payment }: PaymentDetailsDialogProps) {
+export function PaymentDetailsDialog({ isOpen, onClose, payment }: Readonly<PaymentDetailsDialogProps>) {
   const getStatusBadgeClass = (status: string) => {
     switch (status) {
       case "COMPLETED":

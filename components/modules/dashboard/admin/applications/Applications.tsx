@@ -1,13 +1,13 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { toast } from "sonner"
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 import {
   FileText,
   CheckCircle,
@@ -16,11 +16,11 @@ import {
   DollarSign,
   Search,
   Users,
-} from "lucide-react"
-import { ApplicationsDataTable } from "./Applications-data-table"
-import { AgentReassignmentModal } from "./Agent-reassignment-modal"
-import { ApplicationDetailModal } from "./Application-detail-modal"
-import type { Application } from "@/types/application"
+} from "lucide-react";
+import { ApplicationsDataTable } from "./Applications-data-table";
+import { AgentReassignmentModal } from "./Agent-reassignment-modal";
+import { ApplicationDetailModal } from "./Application-detail-modal";
+import { Application, ApplicationStatus } from "@/types/application";
 import {
   useAllApplications,
   useApproveApplication,
@@ -95,7 +95,7 @@ export function AdminDashboard() {
     if (rejectModal.applicationId) {
       await validateApplicationMutation.mutateAsync({ 
         id: rejectModal.applicationId, 
-        status: 'REJECTED',
+        status: ApplicationStatus.REJECTED,
         comment: rejectReason || "Aucune raison spécifiée" 
       })
       setRejectModal({ isOpen: false, applicationId: null })
@@ -182,7 +182,7 @@ export function AdminDashboard() {
       setRejectModal({ isOpen: true, applicationId })
       setRejectReason(comment || "")
     } else {
-      await validateApplicationMutation.mutateAsync({ id: applicationId, status, comment })
+      await validateApplicationMutation.mutateAsync({ id: applicationId, status: ApplicationStatus.APPROVED, comment })
     }
   }
 

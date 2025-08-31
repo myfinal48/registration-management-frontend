@@ -25,7 +25,7 @@ const appealSchema = z.object({
 
 type FormValues = z.infer<typeof appealSchema>;
 
-export function SubmitAppealForm({ applicationId }: { applicationId: number }) {
+export function SubmitAppealForm({ applicationId }: Readonly<{ applicationId: number }>) {
   const submitAppeal = useSubmitAppeal();
   const { data: documents } = useApplicationDocuments(applicationId);
   
@@ -59,8 +59,9 @@ export function SubmitAppealForm({ applicationId }: { applicationId: number }) {
         toast.success("Recours soumis avec succès !");
         form.reset();
       },
-      onError: (error: any) => {
-        toast.error(error?.response?.data?.message || "Erreur lors de la soumission du recours");
+      onError: (error: unknown) => {
+        const errorMessage = error instanceof Error ? error.message : "Erreur lors de la soumission du recours";
+        toast.error(errorMessage);
       },
     });
   };

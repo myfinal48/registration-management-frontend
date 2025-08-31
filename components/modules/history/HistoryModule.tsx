@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useHistoryData } from "@/hooks/useHistoryData";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { PaymentDTO } from "@/types";
+import { PaymentDTO } from "@/types/payment";
 import { DataTable } from "./data-table";
 import { createColumns } from "./columns";
 
@@ -42,16 +42,16 @@ export function HistoryModule() {
   const getPrimaryMajor = () => {
     const application = getCurrentApplication();
     if (!application || !majors) return null;
-    return majors.find((major: any) => major.id === application.primaryMajorId);
+    return majors.find((major: { id: number; name: string }) => major.id === application.primaryMajorId);
   };
 
   const getCurrentSession = () => {
     const application = getCurrentApplication();
     if (!application || !sessions) return null;
-    return sessions.find((session: any) => session.id === application.sessionId);
+    return sessions.find((session: { id: number; name: string }) => session.id === application.sessionId);
   };
 
-  const columns = createColumns(handleViewDetails, applications);
+  const columns = createColumns(handleViewDetails);
 
   if (isLoading) {
     return (
@@ -82,7 +82,7 @@ export function HistoryModule() {
       <div>
         <h1 className="text-3xl font-bold">Historique des paiements</h1>
         <p className="text-muted-foreground">
-          Consultez l'historique complet de vos transactions de paiement
+          Consultez l&apos;historique complet de vos transactions de paiement
         </p>
       </div>
       
@@ -191,7 +191,7 @@ export function HistoryModule() {
                 <>
                   <Separator />
                   <div className="space-y-2">
-                    <h4 className="font-medium">Session d'inscription</h4>
+                    <h4 className="font-medium">Session d&apos;inscription</h4>
                     <div className="grid grid-cols-1 gap-2 text-sm">
                       <div className="flex justify-between">
                         <span>Nom de la session:</span>
@@ -202,7 +202,7 @@ export function HistoryModule() {
                         <span>{getCurrentSession()?.year}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Frais d'inscription:</span>
+                        <span>Frais d&apos;inscription:</span>
                         <span>{formatCurrency(getCurrentSession()?.registrationFee, 'XAF')}</span>
                       </div>
                     </div>

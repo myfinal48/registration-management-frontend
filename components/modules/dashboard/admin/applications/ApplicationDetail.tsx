@@ -43,12 +43,16 @@ const stepIdToStatusMap: { [key: number]: string } = {
   4: 'REJECTED',
 };
 
-const applicationStatusConfig = {
-  SUBMITTED: { label: "Soumise", icon: FileText, color: "bg-blue-100 text-blue-800" },
-  IN_PROGRESS: { label: "En cours", icon: Clock, color: "bg-yellow-100 text-yellow-800" },
-  APPROVED: { label: "Approuvée", icon: CheckCircle, color: "bg-green-100 text-green-800" },
-  REJECTED: { label: "Rejetée", icon: XCircle, color: "bg-red-100 text-red-800" },
-  PAID: { label: "Payée", icon: CheckCircle, color: "bg-emerald-100 text-emerald-800" }
+import { ApplicationStatus } from "@/types";
+import { LucideIcon } from "lucide-react";
+
+const applicationStatusConfig: Record<ApplicationStatus, { label: string; icon: LucideIcon; color: string }> = {
+  [ApplicationStatus.SUBMITTED]: { label: "Soumise", icon: FileText, color: "bg-blue-100 text-blue-800" },
+  [ApplicationStatus.IN_PROGRESS]: { label: "En cours", icon: Clock, color: "bg-yellow-100 text-yellow-800" },
+  [ApplicationStatus.APPROVED]: { label: "Approuvée", icon: CheckCircle, color: "bg-green-100 text-green-800" },
+  [ApplicationStatus.REJECTED]: { label: "Rejetée", icon: XCircle, color: "bg-red-100 text-red-800" },
+  [ApplicationStatus.PENDING_PAYMENT]: { label: "En attente de paiement", icon: Clock, color: "bg-orange-100 text-orange-800" },
+  [ApplicationStatus.PAID]: { label: "Payée", icon: CheckCircle, color: "bg-emerald-100 text-emerald-800" }
 };
 
 

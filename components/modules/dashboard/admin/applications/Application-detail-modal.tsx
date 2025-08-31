@@ -1,23 +1,23 @@
-"use client"
+"use client";
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Progress } from "@/components/ui/progress"
-import { Separator } from "@/components/ui/separator"
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 import {
   RotateCcw,
   RefreshCw,
   Trash2,
   Send,
-} from "lucide-react"
-import type { Application } from "@/types/application"
-import { formatDate, getStatusColor, getStepStatusColor } from "@/lib/utils"
+} from "lucide-react";
+import type { Application } from "@/types/application";
+import { formatDate, getStatusColor, getStepStatusColor } from "@/lib/utils";
 
-import type { User } from "@/types/user"
-import type { Major } from "@/types/major"
-import type { Session } from "@/types/session"
-import { StepStatus } from "@/types/registration"
+import type { User } from "@/types/user";
+import type { Major } from "@/types/major";
+import type { Session } from "@/types/session";
+import { StepStatus } from "@/types/registration";
 
 
 

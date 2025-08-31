@@ -30,7 +30,7 @@ export interface ApiError {
 export interface ApiResponse {
   success: boolean;
   message: string;
-  data?: any;
+  data?: unknown;
 }
 
 export interface Session {
@@ -60,4 +60,3 @@ export * from "./document"
 export * from "./appeal"
 export * from "./session"
 export * from "./statistics"
-export *from "./payment"

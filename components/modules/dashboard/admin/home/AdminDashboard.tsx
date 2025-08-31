@@ -49,7 +49,6 @@ export function AdminDashboard() {
         }
     }, [sessions]);
 
-    const isLoading = isLoadingUsers || isLoadingMajors || isLoadingSessions || isLoadingPayments;
 
     return (
         <div className="space-y-6">

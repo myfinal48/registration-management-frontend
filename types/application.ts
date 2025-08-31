@@ -1,3 +1,6 @@
+
+import { User } from "./user";
+
 export enum ApplicationStatus {
   IN_PROGRESS = "IN_PROGRESS",
   SUBMITTED = "SUBMITTED",
@@ -102,14 +105,6 @@ export type MajorStatusUpdateDTO = {
   isActive: boolean;
 };
 
-export interface User {
-  id: number
-  firstName: string
-  lastName: string
-  email: string
-  role: string
-}
-
 export interface Session {
   id: number
   name: string
@@ -137,13 +132,12 @@ export interface Application {
   userId: number
   assignedAgentId?: number | null
   sessionId: number
-  applicationStatus: "IN_PROGRESS" | "SUBMITTED" | "APPROVED" | "REJECTED" | "PAID"
+  applicationStatus: ApplicationStatus
   submissionDate?: string | null
   primaryMajorId?: number | null
   secondaryMajorId?: number | null
   stepIds: number[]
   appealIds: number[]
-  // Optional nested objects for populated relations
   user?: User
   assignedAgent?: User
   session?: Session

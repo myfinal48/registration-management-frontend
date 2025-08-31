@@ -3,11 +3,11 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { paymentService } from '@/services/paymentService';
 import { PaymentCacheKeys } from '@/lib/const';
-import { PaymentDTO, PaymentDetailDTO, CreateSessionResponse } from '@/types';
+import { PaymentDTO, CreateSessionResponse } from '@/types';
 
 export const usePaymentManager = () => {
   const { status } = useSession();
@@ -33,9 +33,8 @@ export const usePaymentManager = () => {
     queryFn: paymentService.getCurrent,
     enabled: isAuthenticated,
     retry: false,
-    refetchInterval: (data) => {
-      // Auto-refresh si le paiement est en attente
-      return data?.status === 'PENDING' ? 10000 : false; // 10 secondes
+    refetchInterval: (query) => {
+      return query.state.data?.status === 'PENDING' ? 10000 : false;
     },
   });
 
@@ -64,9 +63,9 @@ export const usePaymentManager = () => {
         toast.error('URL de paiement invalide');
       }
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Payment session error:', error);
-      const errorMessage = error?.message || '';
+      const errorMessage = (error as Error)?.message || '';
       
       if (errorMessage.includes('Query did not return a unique result')) {
         toast.error("Plusieurs paiements détectés. Veuillez contacter l'administration.");
@@ -111,7 +110,7 @@ export const usePaymentManager = () => {
   });
 
   // Helper functions
-  const refreshPaymentData = () => {
+  const refreshPaymentData = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
     queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Current });
     queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Status });
@@ -120,10 +119,11 @@ export const usePaymentManager = () => {
     void currentPaymentQuery.refetch();
     void paymentStatusQuery.refetch();
     void paymentHistoryQuery.refetch();
-  };
+  }, [queryClient, currentPaymentQuery, paymentStatusQuery, paymentHistoryQuery]);
 
   // Vérifier le statut depuis plusieurs sources pour plus de fiabilité
   const paymentStatusFromQuery = paymentStatusQuery.data;
+  
   const currentPaymentStatus = currentPaymentQuery.data?.status;
   
   const hasCompletedPayment = 
@@ -147,15 +147,10 @@ export const usePaymentManager = () => {
 
   // Rafraîchir les données quand l'utilisateur revient sur la page
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden && isAuthenticated) {
-        refreshPaymentData();
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [isAuthenticated]);
+    if (isAuthenticated && paymentStatusQuery.data === 'COMPLETED') {
+      refreshPaymentData();
+    }
+  }, [isAuthenticated, paymentStatusQuery.data, refreshPaymentData]);
 
   return {
     // Data

@@ -38,7 +38,7 @@ export function PaymentSuccessModule() {
 
     const timer = setTimeout(verifyPayment, 1000);
     return () => clearTimeout(timer);
-  }, [sessionId, checkPaymentStatus, triggerStripeWebhook]);
+  }, [sessionId, checkPaymentStatus, triggerStripeWebhook, router]);
 
   if (isVerifying) {
     return (

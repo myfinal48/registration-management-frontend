@@ -125,4 +125,12 @@ export const StatisticsCacheKeys = Object.freeze({
   Export: (sessionId: number, type: string) => ["statistics", "export", sessionId, type],
 });
 
+export const AppealCacheKeys = Object.freeze({
+  Base: ["appeals"],
+  All: ["appeals"],
+  ById: (id: number) => ["appeal", id],
+  ByApplication: (applicationId: number) => ["appeals", "application", applicationId],
+  Mine: ["appeals", "mine"],
+});
+
 

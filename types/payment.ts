@@ -31,23 +31,6 @@ export interface RegistrationFee {
   currency: string;
 }
 
-export interface Session {
-  id: number;
-  name: string;
-  year: string;
-  startDate: string;
-  endDate: string;
-  registrationFee: number;
-}
-
-export interface Major {
-  id: number;
-  name: string;
-  description: string;
-  code: string;
-  active: boolean;
-}
-
 export interface PaymentTableData {
   session: string;
   year: string;
