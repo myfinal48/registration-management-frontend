@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ArrowUpDown, Eye, MoreHorizontal } from "lucide-react";
-import { PaymentDTO } from "@/types";
+import { PaymentDTO } from "@/types/payment";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 const STATUS_CONFIG = {
@@ -35,7 +35,7 @@ const getStatusConfig = (status: string) => {
   };
 };
 
-export const createColumns = (onViewDetails: (payment: PaymentDTO) => void, applications?: any[]): ColumnDef<PaymentDTO>[] => [
+export const createColumns = (onViewDetails: (payment: PaymentDTO) => void): ColumnDef<PaymentDTO>[] => [
   {
     accessorKey: "id",
     header: "ID",
@@ -44,12 +44,8 @@ export const createColumns = (onViewDetails: (payment: PaymentDTO) => void, appl
   {
     id: "candidateName",
     header: "Candidat",
-    cell: ({ row }) => {
-      const payment = row.original;
-      const application = applications?.find(app => app.id === payment.id) || applications?.[0];
-      const candidateName = application?.user ? 
-        `${application.user.firstName} ${application.user.lastName}` : 
-        'Candidat inconnu';
+    cell: () => {
+      const candidateName = 'Candidat inconnu';
       return <span className="font-medium">{candidateName}</span>;
     },
   },

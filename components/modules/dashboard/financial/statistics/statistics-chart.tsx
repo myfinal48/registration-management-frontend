@@ -46,7 +46,7 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
-export function StatisticsChart({ data }: StatisticsChartProps) {
+export function StatisticsChart({ data }: Readonly<StatisticsChartProps>) {
   const [chartType, setChartType] = React.useState("overview")
 
   const overviewData = [
@@ -102,7 +102,7 @@ export function StatisticsChart({ data }: StatisticsChartProps) {
           </SelectTrigger>
           <SelectContent className="rounded-xl">
             <SelectItem value="overview" className="rounded-lg">
-              Vue d'ensemble
+              Vue d&apos;ensemble
             </SelectItem>
             <SelectItem value="amounts" className="rounded-lg">
               Montants

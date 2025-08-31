@@ -3,7 +3,6 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { usePayment } from "@/hooks/usePayment";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -47,7 +46,7 @@ export function PaymentStatusChecker() {
           <CardContent className="p-3 text-center">
             <p className="text-sm text-muted-foreground mb-2">Cliquez sur le bouton pour vérifier le statut</p>
             <p className="text-xs text-muted-foreground">
-              Utilise l'endpoint <code>/api/v1/payment/status</code>
+              Utilise l&apos;endpoint <code>/api/v1/payment/status</code>
             </p>
           </CardContent>
         </Card>

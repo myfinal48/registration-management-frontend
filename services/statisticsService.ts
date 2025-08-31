@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/axios";
-import { StatisticsDetail, RefreshStatistics, ApplicationDetail } from "@/types";
+import { StatisticsDetail } from "@/types";
 
 const BASE_URL = '/stats';
 

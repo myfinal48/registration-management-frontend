@@ -33,7 +33,7 @@ const STATUS_CONFIG = {
 };
 
 export function PaymentHistoryPage() {
-  const { paymentHistory, isLoadingHistory, getPaymentDetails, isGettingDetails, paymentDetails } = usePaymentManager();
+  const { paymentHistory, isLoadingHistory, getPaymentDetails, isGettingDetails } = usePaymentManager();
   const [selectedPaymentId, setSelectedPaymentId] = useState<number | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [currentDetails, setCurrentDetails] = useState<PaymentDetailDTO | null>(null);
@@ -90,7 +90,7 @@ export function PaymentHistoryPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Historique des paiements</h1>
         <p className="text-muted-foreground">
-          Consultez l'historique de tous vos paiements effectués
+          Consultez l&apos;historique de tous vos paiements effectués
         </p>
       </div>
       

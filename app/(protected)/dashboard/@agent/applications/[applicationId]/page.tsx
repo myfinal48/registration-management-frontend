@@ -1,5 +1,10 @@
 import { AgentApplication } from "@/components/modules/dashboard/agent/application";
 
-export default function AgentApplicationPage({ params }: Readonly<{ params: { applicationId: string } }>) {
-    return <AgentApplication applicationId={params.applicationId} />;
+interface PageProps {
+  params: Promise<{ applicationId: string }>;
+}
+
+export default async function AgentApplicationPage({ params }: Readonly<PageProps>) {
+    const { applicationId } = await params;
+    return <AgentApplication applicationId={applicationId} />;
 }

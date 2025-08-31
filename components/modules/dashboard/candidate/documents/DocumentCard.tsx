@@ -15,11 +15,11 @@ const createUploadSchema = (acceptedTypes: string[], maxSizeMB: number = 5) => {
   
   return z.object({
     file: z
-      .any()
-      .refine((file) => file && file.length > 0, "Un fichier est requis")
+      .unknown()
+      .refine((file) => file && (file as FileList).length > 0, "Un fichier est requis")
       .refine((file) => {
-        if (!file || file.length === 0) return false;
-        const fileType = file[0].type;
+        if (!file || (file as FileList).length === 0) return false;
+        const fileType = (file as FileList)[0].type;
         return acceptedTypes.some(type => {
           if (type === '.pdf') return fileType === 'application/pdf';
           if (type === '.jpg' || type === '.jpeg') return fileType === 'image/jpeg';
@@ -28,21 +28,20 @@ const createUploadSchema = (acceptedTypes: string[], maxSizeMB: number = 5) => {
         });
       }, `Type de fichier non supporté. Types acceptés: ${acceptedTypes.join(', ')}`)
       .refine((file) => {
-        if (!file || file.length === 0) return false;
-        return file[0].size <= maxSizeBytes;
+        if (!file || (file as FileList).length === 0) return false;
+        return (file as FileList)[0].size <= maxSizeBytes;
       }, `La taille du fichier ne doit pas dépasser ${maxSizeMB}MB`),
   });
 };
 
 interface DocumentCardProps {
-  type: DocumentType;
-  label: string;
-  userDoc?: UploadedDocument;
-  applicationId: number;
-  onUploadSuccess?: () => void;
+  readonly type: DocumentType;
+  readonly label: string;
+  readonly userDoc?: UploadedDocument;
+  readonly applicationId: number;
+  readonly onUploadSuccess?: () => void;
 }
 
-// Helper pour extraire le message d'erreur de manière type-safe
 function extractErrorMessage(error: unknown, fallback = "Une erreur est survenue") {
   if (
     typeof error === "object" &&
@@ -62,7 +61,7 @@ export function DocumentCard({
   userDoc,
   applicationId,
   onUploadSuccess,
-}: DocumentCardProps) {
+}: Readonly<DocumentCardProps>) {
   const uploadMutation = useUploadDocument(applicationId);
   const deleteMutation = useDeleteDocument(applicationId);
   const downloadMutation = useDownloadDocument();
@@ -87,7 +86,7 @@ export function DocumentCard({
 
   const onSubmit = (values: FormValues) => {
     uploadMutation.mutate(
-      { file: values.file[0], type },
+      { file: (values.file as FileList)[0], type },
       {
         onSuccess: () => {
           form.reset();
@@ -188,8 +187,8 @@ export function DocumentCard({
             size="sm"
             onClick={async () => {
               try {
-                const blob = await downloadMutation.mutateAsync(userDoc.id);
-                const url = window.URL.createObjectURL(blob);
+                const response = await downloadMutation.mutateAsync({ id: userDoc.id, fileName: userDoc.fileName });
+                const url = window.URL.createObjectURL(response.blob);
                 const a = document.createElement("a");
                 a.href = url;
                 a.download = userDoc.fileName;

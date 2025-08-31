@@ -39,13 +39,13 @@ export function RegisterForm() {
   async function onSubmit(data: z.infer<typeof RegisterSchema>) {
     setLoading(true)
     try {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { confirmPassword, ...submitData } = data;
       await createCandidate.mutateAsync({ data: submitData })
       toast.success("Compte créé avec succès !")
-      // Redirige vers /login avec les credentials préremplis
       router.push(`/login?email=${encodeURIComponent(data.email)}&password=${encodeURIComponent(data.password)}`)
-    } catch (error: any) {
-      toast.error("Erreur lors de la création du compte", { description: error?.message || undefined })
+    } catch (error: unknown) {
+      toast.error("Erreur lors de la création du compte", { description: (error as Error)?.message || undefined })
     } finally {
       setLoading(false)
     }
@@ -67,7 +67,7 @@ export function RegisterForm() {
                   name="username"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nom d'utilisateur</FormLabel>
+                      <FormLabel>Nom d&apos;utilisateur</FormLabel>
                       <FormControl>
                         <Input placeholder="Votre nom d'utilisateur" {...field} disabled={loading} className="h-11" />
                       </FormControl>
@@ -117,7 +117,6 @@ export function RegisterForm() {
                     </FormItem>
                   )}
                 />
-                {/* Champ de confirmation du mot de passe, affiché seulement si un mot de passe est saisi */}
                 {form.watch("password") && (
                   <FormField
                     control={form.control}

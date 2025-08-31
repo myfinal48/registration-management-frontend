@@ -48,7 +48,7 @@ export function LoginForm() {
     const password = searchParams.get("password");
     if (email) form.setValue("email", email);
     if (password) form.setValue("password", password);
-  }, [searchParams]);
+  }, [searchParams, form]);
 
     const fillTestAccount = (email: string, password: string) => {
         form.setValue("email", email)
@@ -172,30 +172,35 @@ export function LoginForm() {
   // Ajoute un effet pour détecter la fermeture du popup sans connexion
   useEffect(() => {
     if (!oauthLoading) return;
-    let popupRef: Window | null = null;
     let interval: NodeJS.Timeout | null = null;
     // On patch openOAuth2Popup pour garder une référence au popup
     const originalOpenOAuth2Popup = openOAuth2Popup;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).__lastOAuth2Popup = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).openOAuth2Popup = (provider: string) => {
       const result = originalOpenOAuth2Popup(provider);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (window as any).__lastOAuth2Popup = result.popup;
       return result;
     };
     // Démarre l'intervalle de surveillance
     interval = setInterval(() => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const popup = (window as any).__lastOAuth2Popup as Window | null;
       if (popup?.closed) {
         setOauthLoading(null);
         toast.dismiss();
         toast.error("Connexion annulée ou non terminée.");
         clearInterval(interval!);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).__lastOAuth2Popup = null;
       }
     }, 400);
     // Nettoyage
     return () => {
       if (interval) clearInterval(interval);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (window as any).openOAuth2Popup = originalOpenOAuth2Popup;
     };
   }, [oauthLoading]);

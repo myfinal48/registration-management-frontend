@@ -2,12 +2,11 @@ import { useRegistrationProgress, useCompleteStep4 } from "./useRegistration";
 import { useSessions } from "./useSessions";
 import { useMyApplicationBySession } from "./useApplication";
 import { useApplicationDocuments } from "./useDocuments";
-import { StepStatus, DocumentType } from "@/types";
+import { StepStatus, DocumentType, StepRegistrationDTO } from "@/types";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, UseMutationResult } from "@tanstack/react-query";
 import { DocumentCacheKeys } from "@/lib/const";
-import { UseMutationResult } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 
 interface UseStepperRegistrationReturn {
@@ -27,7 +26,7 @@ interface UseStepperRegistrationReturn {
   canProceedToRecap: () => boolean;
   percent: number;
   canSubmit: boolean;
-  completeStep4: UseMutationResult<StepRegistration, AxiosError, void, unknown>;
+  completeStep4: UseMutationResult<StepRegistrationDTO, AxiosError, void, unknown>;
   progressArray: StepStatus[];
 }
 

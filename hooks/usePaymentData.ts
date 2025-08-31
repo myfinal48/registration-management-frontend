@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMyApplications } from './useApplication';
 import { formatCurrency } from '@/lib/utils';
 import { PaymentCacheKeys } from '@/lib/const';
-import paymentService from '@/services/paymentService';
+import { paymentService } from '@/services/paymentService';
 import { apiClient } from '@/lib/axios';
 import { Session, Major, PaymentDTO, PaymentTableData } from '@/types';
 
@@ -26,13 +26,13 @@ export const usePaymentData = () => {
 
   const { data: paymentHistory, isLoading: isLoadingHistory } = useQuery({
     queryKey: PaymentCacheKeys.History,
-    queryFn: paymentService.getPaymentHistory,
+    queryFn: paymentService.getHistory,
     retry: false,
   });
 
   const { data: paymentStatus, isLoading: isLoadingStatus } = useQuery({
     queryKey: PaymentCacheKeys.Status,
-    queryFn: paymentService.checkPaymentStatus,
+    queryFn: paymentService.getStatus,
     retry: false,
   });
 
@@ -40,7 +40,7 @@ export const usePaymentData = () => {
 
   const tableData: PaymentTableData[] = sessions?.map((session: Session) => {
     const activeMajor = majors?.find((major: Major) => major.active);
-    const hasPayment = paymentHistory?.some((payment: PaymentDTO) => {
+    const hasPayment = Array.isArray(paymentHistory) && paymentHistory.some((payment: PaymentDTO) => {
       const normalizedStatus = payment.status?.toUpperCase();
       return normalizedStatus === "COMPLETED" || normalizedStatus === "PAID";
     });

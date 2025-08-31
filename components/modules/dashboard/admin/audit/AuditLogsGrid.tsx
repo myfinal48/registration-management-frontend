@@ -152,7 +152,7 @@ export function AuditLogsGrid({ auditLogs }: { auditLogs: AuditLog[] }) {
     getPaginationRowModel: getPaginationRowModel(),
     globalFilterFn: (row, columnId, filterValue) => {
       // Simple global filter: check if any cell includes the filter value
-      return Object.values(row.original).some((value) =>
+      return Object.values(row.original).some((value: unknown) =>
         String(value).toLowerCase().includes(String(filterValue).toLowerCase())
       )
     },

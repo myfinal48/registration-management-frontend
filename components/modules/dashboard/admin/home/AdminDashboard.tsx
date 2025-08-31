@@ -1,5 +1,5 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, FileText, Calendar, Receipt, BarChart3, Settings } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Users, FileText, Calendar, Receipt, BarChart3, Settings } from "lucide-react";
 
 export function AdminDashboard() {
     return (

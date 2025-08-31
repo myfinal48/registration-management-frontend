@@ -37,6 +37,7 @@ interface DataTableProps<TData, TValue> {
   data: TData[]
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const globalFilterFn = (row: Row<any>, columnId: string, value: string) => {
   const search = value.toLowerCase()
   const searchableValue = Object.values(row.original)
@@ -49,7 +50,7 @@ const globalFilterFn = (row: Row<any>, columnId: string, value: string) => {
 export function DataTable<TData, TValue>({
   columns,
   data,
-}: DataTableProps<TData, TValue>) {
+}: Readonly<DataTableProps<TData, TValue>>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})

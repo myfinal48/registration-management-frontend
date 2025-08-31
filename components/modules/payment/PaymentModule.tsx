@@ -14,7 +14,6 @@ import { usePaymentManager } from "@/hooks/usePaymentManager";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 
 function PaymentButtonReplacement() {
   const { registrationFee, createPaymentSessionWithAmount, isRedirecting } = usePayment();
@@ -69,9 +68,9 @@ export function PaymentModule() {
   return (
     <div className="space-y-6">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">Paiement des frais d'inscription</h1>
+        <h1 className="text-3xl font-bold">Paiement des frais d&apos;inscription</h1>
         <p className="text-muted-foreground">
-          Consultez vos informations de paiement et effectuez le règlement des frais d'inscription
+          Consultez vos informations de paiement et effectuez le règlement des frais d&apos;inscription
         </p>
       </div>
 
@@ -80,7 +79,7 @@ export function PaymentModule() {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Paiement non disponible</AlertTitle>
           <AlertDescription>
-            Vous devez soumettre une candidature et qu'elle soit approuvée pour pouvoir procéder au paiement.
+            Vous devez soumettre une candidature et qu&apos;elle soit approuvée pour pouvoir procéder au paiement.
           </AlertDescription>
         </Alert>
       )}
@@ -107,7 +106,7 @@ export function PaymentModule() {
                       <AlertCircle className="h-4 w-4" />
                       <AlertTitle>Paiement en cours</AlertTitle>
                       <AlertDescription>
-                        Un paiement est déjà en cours de traitement. Veuillez patienter ou contacter l'administration si le problème persiste.
+                        Un paiement est déjà en cours de traitement. Veuillez patienter ou contacter l&apos;administration si le problème persiste.
                       </AlertDescription>
                     </Alert>
                   )}
@@ -119,7 +118,7 @@ export function PaymentModule() {
                         <ul className="text-sm text-blue-800 space-y-1">
                           <li>• Le paiement se fait via Stripe (carte bancaire sécurisée)</li>
                           <li>• Vous recevrez une confirmation par email après le paiement</li>
-                          <li>• En cas de problème, contactez l'administration</li>
+                          <li>• En cas de problème, contactez l&apos;administration</li>
                         </ul>
                       </div>
                       
@@ -140,7 +139,7 @@ export function PaymentModule() {
                 <Alert className="bg-green-50 border-green-200">
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
-                    Votre paiement a été effectué avec succès. Aucun paiement supplémentaire n'est requis.
+                    Votre paiement a été effectué avec succès. Aucun paiement supplémentaire n&apos;est requis.
                   </AlertDescription>
                 </Alert>
                 <PaymentSuccessDetails />

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePayment } from "@/hooks/usePayment";
 import { usePaymentData } from "@/hooks/usePaymentData";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { PaymentDTO } from "@/types";
+import { PaymentDTO, PaymentDetailDTO } from "@/types/payment";
 import { Eye, Loader2, Search } from "lucide-react";
 import { PaymentDetailsDialog } from "./PaymentDetailsDialog";
 
@@ -46,7 +46,7 @@ export function PaymentHistory() {
   const { tableData, paymentHistory, isLoading } = usePaymentData();
   const [selectedPaymentId, setSelectedPaymentId] = useState<number | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [paymentDetails, setPaymentDetails] = useState<any>(null);
+  const [paymentDetails, setPaymentDetails] = useState<PaymentDetailDTO | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   const handleViewDetails = (paymentId: number) => {
@@ -91,7 +91,7 @@ export function PaymentHistory() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Historique des paiements</h1>
         <p className="text-muted-foreground">
-          Consultez l'historique de tous vos paiements
+          Consultez l&apos;historique de tous vos paiements
         </p>
       </div>
       
@@ -161,7 +161,7 @@ export function PaymentHistory() {
                 </Table>
               </div>
               
-              {paymentHistory && paymentHistory.length > 0 && (
+              {Array.isArray(paymentHistory) && paymentHistory.length > 0 && (
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-4">Détails des paiements</h3>
                   <div className="overflow-x-auto">

@@ -1,11 +1,12 @@
 import { PaymentConfirmationModule } from "@/components/modules/payment/confirmation/PaymentConfirmationModule";
 
 interface PaymentConfirmationPageProps {
-  searchParams: {
+  searchParams: Promise<{
     session_id?: string;
-  };
+  }>;
 }
 
-export default function PaymentConfirmationPage({ searchParams }: PaymentConfirmationPageProps) {
-  return <PaymentConfirmationModule sessionId={searchParams.session_id} />;
+export default async function PaymentConfirmationPage({ searchParams }: Readonly<PaymentConfirmationPageProps>) {
+  const { session_id } = await searchParams;
+  return <PaymentConfirmationModule sessionId={session_id} />;
 }

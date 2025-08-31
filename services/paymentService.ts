@@ -89,7 +89,7 @@ export const paymentService = {
   },
 
   // POST /api/v1/payment/webhook/stripe
-  triggerWebhook: async (sessionId: string): Promise<any> => {
+  triggerWebhook: async (sessionId: string): Promise<unknown> => {
     const response = await apiClient.post(`${BASE_URL}/webhook/stripe?session_id=${sessionId}`);
     return response.data;
   },

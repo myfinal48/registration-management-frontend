@@ -7,9 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CheckCircle, Clock, AlertCircle, CreditCard, RefreshCw } from "lucide-react";
-import { usePayment } from "@/hooks/usePayment";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { PaymentDTO } from "@/types";
+import { PaymentDTO } from "@/types/payment";
 
 interface PaymentStatusCardProps {
   payment?: PaymentDTO | null;

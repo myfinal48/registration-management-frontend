@@ -5,26 +5,12 @@ import {statisticServices} from '@/services/statisticsService';
 import {StatisticsCacheKeys} from '@/lib/const';
 import { ApiError } from '@/types';
 import { downloadBlob } from '@/lib/export-utils';
-import { queryClient } from "@/providers";
 
 export const useStatistics = ({ sessionId }: { sessionId?: number }) => {
   const getStatisticsDetail = useQuery({
     queryKey: StatisticsCacheKeys.Session(sessionId!),
     queryFn: () => statisticServices.getStatisticsDetail(sessionId!),
     enabled: !!sessionId,
-  });
-
-  const refreshStatistics = useMutation({
-    mutationFn: (id: number) => statisticServices.refreshStatistics(id),
-    onSuccess: (data, id) => {
-      queryClient.invalidateQueries({ queryKey: StatisticsCacheKeys.Session(id) });
-      toast.success('Statistiques mises à jour');
-    },
-    onError: (error: ApiError) => {
-      toast.error('Erreur lors de la mise à jour', {
-        description: error.response?.data?.message ?? 'Impossible de rafraîchir les statistiques'
-      });
-    },
   });
 
   const exportComplete = useMutation({
@@ -55,7 +41,6 @@ export const useStatistics = ({ sessionId }: { sessionId?: number }) => {
 
   return {
     getStatisticsDetail,
-    refreshStatistics,
     exportComplete,
     exportDetails
   };

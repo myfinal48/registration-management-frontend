@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePayment } from "@/hooks/usePayment";
 import { formatCurrency } from "@/lib/utils";
-import { RegistrationFee } from "@/types";
 import { Loader2 } from "lucide-react";
 
 interface PaymentSummaryProps {
@@ -14,7 +13,7 @@ interface PaymentSummaryProps {
 }
 
 export function PaymentSummary({ applicationStatus = "PENDING", onProceedToPayment }: PaymentSummaryProps) {
-  const { registrationFee, isLoadingFee, isRedirecting, createPaymentSession } = usePayment();
+  const { registrationFee, isLoadingFee, isRedirecting } = usePayment();
 
   const handleProceedToPayment = () => {
     if (applicationStatus !== "APPROVED") {
@@ -30,7 +29,7 @@ export function PaymentSummary({ applicationStatus = "PENDING", onProceedToPayme
     <Card className="w-full max-w-md mx-auto">
       <CardHeader>
         <CardTitle>Récapitulatif de paiement</CardTitle>
-        <CardDescription>Frais d'inscription à régler pour finaliser votre candidature</CardDescription>
+        <CardDescription>Frais d&apos;inscription à régler pour finaliser votre candidature</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {isLoadingFee ? (
@@ -40,7 +39,7 @@ export function PaymentSummary({ applicationStatus = "PENDING", onProceedToPayme
         ) : (
           <>
             <div className="flex justify-between items-center">
-              <span className="text-sm font-medium">Frais d'inscriptions</span>
+              <span className="text-sm font-medium">Frais d&apos;inscriptions</span>
               <span className="font-semibold">
                 {registrationFee ? formatCurrency(registrationFee.amount, registrationFee.currency) : "Chargement..."}
               </span>
@@ -65,7 +64,7 @@ export function PaymentSummary({ applicationStatus = "PENDING", onProceedToPayme
                   <span className="text-sm">
                     {applicationStatus === "APPROVED" 
                       ? "Approuvée - Prêt pour le paiement" 
-                      : "En attente d'approbation"}
+                      : "En attente d&apos;approbation"}
                   </span>
                 </div>
               </CardContent>

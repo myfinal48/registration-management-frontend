@@ -20,14 +20,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CreditCard, Search } from "lucide-react";
-import {useMyApplications} from "@/hooks/useApplication"
 import { SubmitButton } from "@/components/global/submit-button";
 import { usePayment } from "@/hooks/usePayment";
-import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 
 interface PaymentTableData {
@@ -47,7 +44,6 @@ function PaymentButtonInline() {
   const { registrationFee, createPaymentSessionWithAmount, isRedirecting } = usePayment();
   
   const paymentAmount = registrationFee?.amount;
-  const currency = registrationFee?.currency || "XAF";
   const isLoading = isRedirecting || createPaymentSessionWithAmount.isPending;
 
   const handlePayment = () => {

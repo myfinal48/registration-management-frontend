@@ -7,22 +7,27 @@ import { Button } from "@/components/ui/button";
 import { Loader2, CheckCircle, Clock, AlertCircle } from "lucide-react";
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
-import paymentService from "@/services/paymentService";
+import { paymentService } from "@/services/paymentService";
 import { PaymentCacheKeys } from '@/lib/const';
 import type { PaymentDTO } from "@/types/payment";
 
-export function PaymentStatus() {
+interface PaymentStatusProps {
+  sessionId?: string;
+  redirectPath?: string;
+}
+
+export function PaymentStatus({ sessionId, redirectPath }: Readonly<PaymentStatusProps>) {
+  void sessionId;
+  void redirectPath;
   const { status } = useSession();
   const isAuthenticated = status === 'authenticated';
 
-  const { data: payment, isLoading: loading, error, refetch } = useQuery({
+  const { data: payment, isLoading: loading, error, refetch } = useQuery<PaymentDTO | null>({
     queryKey: PaymentCacheKeys.Current,
-    queryFn: paymentService.checkExistingPayment,
+    queryFn: paymentService.getCurrent,
     enabled: isAuthenticated,
     retry: false,
-    refetchInterval: (data) => {
-      return data?.status === 'PENDING' ? 5000 : false;
-    },
+    refetchInterval: 5000,
   });
 
   const getStatusIcon = (status: string) => {
@@ -148,8 +153,8 @@ export function PaymentStatus() {
         {payment.status === 'PENDING' && (
           <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
             <p className="text-sm text-yellow-800">
-              Votre session de paiement est en attente. Si vous n'avez pas terminé le processus, 
-              veuillez contacter l'administration.
+              Votre session de paiement est en attente. Si vous n&apos;avez pas terminé le processus, 
+              veuillez contacter l&apos;administration.
             </p>
           </div>
         )}

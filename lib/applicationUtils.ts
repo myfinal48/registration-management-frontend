@@ -13,7 +13,7 @@ export function getApplicationStatus(application: Application | undefined) {
   return {
     isApproved: application.applicationStatus === 'APPROVED',
     isSubmitted: application.applicationStatus === 'SUBMITTED',
-    isPending: application.applicationStatus === 'PENDING',
+    isPending: application.applicationStatus === 'PENDING_PAYMENT',
     isRejected: application.applicationStatus === 'REJECTED',
   };
 }
