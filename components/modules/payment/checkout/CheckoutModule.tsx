@@ -1,7 +1,9 @@
 
 "use client";
 
-import { PaymentButton } from "@/components/modules/payment";
+import { SubmitButton } from "@/components/global/submit-button";
+import { CreditCard } from "lucide-react";
+import { toast } from "sonner";
 import { usePayment } from "@/hooks/usePayment";
 import { useMyApplications } from "@/hooks/useApplication";
 import { getApplicationStatus, getCurrentApplication } from "@/lib/applicationUtils";
@@ -10,6 +12,39 @@ import { Loader2, AlertCircle } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface PaymentButtonReplacementProps {
+  amount: number;
+}
+
+function PaymentButtonReplacement({ amount }: PaymentButtonReplacementProps) {
+  const { registrationFee, createPaymentSessionWithAmount, isRedirecting } = usePayment();
+  
+  const currency = registrationFee?.currency || "XAF";
+  const isLoading = isRedirecting || createPaymentSessionWithAmount.isPending;
+
+  const handlePayment = () => {
+    if (!amount) {
+      toast.error("Montant de paiement non disponible");
+      return;
+    }
+    createPaymentSessionWithAmount.mutate(amount);
+  };
+
+  return (
+    <SubmitButton
+      onClick={handlePayment}
+      loading={isLoading}
+      disabled={!amount}
+      label={`Payer ${formatCurrency(amount, currency)}`}
+      loadingText="Redirection..."
+      className="w-full"
+    >
+      <CreditCard className="mr-2 h-4 w-4" />
+      Payer {formatCurrency(amount, currency)}
+    </SubmitButton>
+  );
+}
 
 export function CheckoutModule() {
   const { data: session } = useSession();
@@ -35,7 +70,7 @@ export function CheckoutModule() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Finaliser le paiement</h1>
         <p className="text-muted-foreground">
-          Procédez au paiement des frais d'inscription
+          {"Procédez au paiement des frais d'inscription"}
         </p>
       </div>
 
@@ -44,7 +79,7 @@ export function CheckoutModule() {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Paiement non disponible</AlertTitle>
           <AlertDescription>
-            Vous devez soumettre une candidature et qu'elle soit approuvée pour pouvoir procéder au paiement.
+            {"Vous devez soumettre une candidature et qu'elle soit approuvée pour pouvoir procéder au paiement."}
           </AlertDescription>
         </Alert>
       )}
@@ -66,7 +101,7 @@ export function CheckoutModule() {
           
           <div className="border-t pt-4">
             <div className="flex justify-between items-center">
-              <span className="text-sm font-medium">Frais d'inscription</span>
+              <span className="text-sm font-medium">{"Frais d'inscription"}</span>
               <span className="font-semibold">{formatCurrency(amount, currency)}</span>
             </div>
           </div>
@@ -79,7 +114,7 @@ export function CheckoutModule() {
           </div>
 
           <div className="mt-6">
-            <PaymentButton amount={amount} />
+            <PaymentButtonReplacement amount={amount} />
           </div>
         </CardContent>
       </Card>

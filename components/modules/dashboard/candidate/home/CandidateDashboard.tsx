@@ -2,22 +2,66 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Users, FileText, Receipt, BarChart3, Settings, History } from "lucide-react"
+import { FileText, Receipt, BarChart3, History } from "lucide-react"
 import Link from "next/link"
 import { usePaymentManager } from "@/hooks/usePaymentManager"
 import { useMyApplications } from "@/hooks/useApplication"
-import { PaymentButton, PaymentSuccessDetails } from "@/components/modules/payment"
 import { formatCurrency } from "@/lib/utils"
 import { getApplicationStatus, getCurrentApplication } from "@/lib/applicationUtils"
+import { PaymentSuccessDetails } from "@/components/modules/payment"
+import { SubmitButton } from "@/components/global/submit-button"
+import { CreditCard } from "lucide-react"
+import { usePayment } from "@/hooks/usePayment"
+import { toast } from "sonner"
+
+function PaymentButtonReplacement() {
+  const { registrationFee, createPaymentSessionWithAmount, isRedirecting } = usePayment();
+  
+  const paymentAmount = registrationFee?.amount;
+  const currency = registrationFee?.currency || "XAF";
+  const isLoading = isRedirecting || createPaymentSessionWithAmount.isPending;
+
+  const handlePayment = () => {
+    if (!paymentAmount) {
+      toast.error("Montant de paiement non disponible");
+      return;
+    }
+    createPaymentSessionWithAmount.mutate(paymentAmount);
+  };
+
+  return (
+    <SubmitButton
+      onClick={handlePayment}
+      loading={isLoading}
+      disabled={!paymentAmount}
+      label={paymentAmount ? `Payer ${formatCurrency(paymentAmount, currency)}` : "Payer"}
+      loadingText="Redirection..."
+      className="w-full"
+    >
+      <CreditCard className="mr-2 h-4 w-4" />
+      {paymentAmount ? `Payer ${formatCurrency(paymentAmount, currency)}` : "Payer"}
+    </SubmitButton>
+  );
+}
 
 export function CandidateDashboard() {
-    const { registrationFee, isLoadingFee, currentPayment, hasCompletedPayment, hasPendingPayment } = usePaymentManager();
+    const { registrationFee, isLoadingFee, hasCompletedPayment, hasPendingPayment } = usePaymentManager();
     const { data: applications } = useMyApplications();
     const currentApplication = getCurrentApplication(applications);
     const { isApproved } = getApplicationStatus(currentApplication);
     
     const amount = registrationFee?.amount || 0;
     const currency = registrationFee?.currency || "XAF";
+    
+    const getStatusText = (status: string | undefined) => {
+        switch (status) {
+            case 'APPROVED': return 'Approuvé';
+            case 'SUBMITTED': return 'Soumis';
+            case 'PENDING': return 'En attente';
+            case 'REJECTED': return 'Rejeté';
+            default: return 'Non soumis';
+        }
+    };
     
     return (
         <div className="space-y-6">
@@ -26,14 +70,14 @@ export function CandidateDashboard() {
                 <p className="text-muted-foreground">Suivez vos dossiers, téléversez vos documents et consultez l&apos;avancement de votre candidature.</p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Mes dossiers</CardTitle>
                         <FileText className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">2</div>
+                        <div className="text-2xl font-bold">{applications?.length || 0}</div>
                         <p className="text-xs text-muted-foreground">Actifs</p>
                     </CardContent>
                 </Card>
@@ -43,7 +87,7 @@ export function CandidateDashboard() {
                         <BarChart3 className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">En cours</div>
+                        <div className="text-2xl font-bold">{getStatusText(currentApplication?.applicationStatus)}</div>
                         <p className="text-xs text-muted-foreground">Dernière mise à jour : aujourd&apos;hui</p>
                     </CardContent>
                 </Card>
@@ -62,22 +106,12 @@ export function CandidateDashboard() {
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Profil</CardTitle>
-                        <Users className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">Complet</div>
-                        <p className="text-xs text-muted-foreground">Toutes les infos renseignées</p>
-                    </CardContent>
-                </Card>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 mt-6">
+            <div className="grid gap-8 md:grid-cols-1 mt-8">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Frais d'inscription</CardTitle>
+                        <CardTitle>{"Frais d'inscription"}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="flex justify-between items-center">
@@ -101,10 +135,7 @@ export function CandidateDashboard() {
                         
                         <div className="pt-4 flex flex-col gap-2">
                             {!hasCompletedPayment && isApproved && (
-                                <PaymentButton 
-                                    amount={amount}
-                                    disabled={!isApproved || hasCompletedPayment}
-                                />
+                                <PaymentButtonReplacement />
                             )}
                             {!isApproved && (
                                 <p className="text-xs text-muted-foreground text-center">
@@ -129,16 +160,6 @@ export function CandidateDashboard() {
                     </CardContent>
                 </Card>
                 
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Notifications</CardTitle>
-                        <Settings className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">3</div>
-                        <p className="text-xs text-muted-foreground">Non lues</p>
-                    </CardContent>
-                </Card>
             </div>
         </div>
     )

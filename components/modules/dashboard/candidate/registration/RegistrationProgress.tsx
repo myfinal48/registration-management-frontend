@@ -18,19 +18,10 @@ export function RegistrationProgressComponent({ progress, currentStep }: Readonl
       return 0;
     }
     
-    let percent = 0;
+    const validatedSteps = progress.filter(status => status === StepStatus.VALIDATED).length;
+    const totalSteps = steps.length;
     
-    for (let i = 0; i < 4; i++) {
-      if (progress[i] === StepStatus.IN_PROGRESS || progress[i] === StepStatus.VALIDATED) {
-        percent += 20;
-      }
-    }
-    
-    if (progress[4] === StepStatus.IN_PROGRESS || progress[4] === StepStatus.VALIDATED) {
-      percent += 20;
-    }
-    
-    return Math.min(percent, 100);
+    return Math.round((validatedSteps / totalSteps) * 100);
   };
   
   const progressPercentage = calculateProgressPercentage();
