@@ -44,6 +44,7 @@ const applicationStatusConfig: { [key: string]: { label: string; icon: React.Ele
   IN_PROGRESS: { label: "En cours", icon: Clock, color: "bg-yellow-100 text-yellow-800" },
   APPROVED: { label: "Approuvée", icon: CheckCircle, color: "bg-green-100 text-green-800" },
   REJECTED: { label: "Rejetée", icon: XCircle, color: "bg-red-100 text-red-800" },
+  PENDING_PAYMENT: { label: "Paiement en attente", icon: Clock, color: "bg-purple-100 text-purple-800" },
   PAID: { label: "Payée", icon: CheckCircle, color: "bg-emerald-100 text-emerald-800" },
 }
 
@@ -249,30 +250,15 @@ const getColumns = ({
     id: "progress",
     header: "Progression",
     cell: ({ row }: { row: Row<Application> }) => {
-      const getStepStatus = (stepNumber: number, application: Application) => {
-        if (application.applicationStatus === "SUBMITTED") {
-          return "VALIDATED"
-        } else if (application.applicationStatus === "IN_PROGRESS") {
-          if (stepNumber <= 2) return "VALIDATED"
-          if (stepNumber === 3) return "IN_PROGRESS"
-          return "NOT_STARTED"
-        } else if (application.applicationStatus === "APPROVED" || application.applicationStatus === "PAID") {
-          return "VALIDATED"
-        }
-        return "NOT_STARTED"
-      }
-      
       const calculateProgress = (application: Application) => {
-        const totalSteps = 4
-        let completedSteps = 0
-        
-        for (let i = 1; i <= totalSteps; i++) {
-          if (getStepStatus(i, application) === "VALIDATED") completedSteps++
+        if (!application.steps || application.steps.length === 0) {
+          return 0;
         }
-        
-        return Math.round((completedSteps / totalSteps) * 100)
-      }
-      
+        const total = application.steps.length;
+        const validated = application.steps.filter((s) => s.status === "VALIDATED").length;
+        return Math.round((validated / total) * 100);
+      };
+
       const progress = calculateProgress(row.original)
       return (
         <div className="flex items-center gap-2">

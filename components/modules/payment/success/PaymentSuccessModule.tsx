@@ -62,12 +62,13 @@ export function PaymentSuccessModule() {
         </CardHeader>
         <CardContent className="text-center space-y-4">
           <p>Votre paiement a été traité avec succès.</p>
-          <p className="text-sm text-muted-foreground">
-            Session ID: {sessionId}
+          <p className="text-xs text-muted-foreground break-all leading-relaxed">
+            <span className="font-medium">Session ID:</span>{" "}
+            <span className="font-mono break-all">{sessionId}</span>
           </p>
           <div className="space-y-2">
             <Button 
-              onClick={() => router.push("/payment")} 
+              onClick={() => router.push(`/payment/confirmation?session_id=${sessionId}`)} 
               className="w-full"
             >
               Voir le statut de paiement

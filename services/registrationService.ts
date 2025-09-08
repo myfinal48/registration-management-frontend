@@ -27,18 +27,8 @@ export const registrationService = {
   },
 
   // Mettre à jour une étape
-  async updateStep1(data: Step1Data): Promise<StepRegistration> {
-    const response = await apiClient.put(`${BASE_URL}/1`, data)
-    return response.data
-  },
-
-  async updateStep2(data: Step2Data): Promise<StepRegistration> {
-    const response = await apiClient.put(`${BASE_URL}/2`, data)
-    return response.data
-  },
-
-  async updateStep3(data: Step3Data): Promise<StepRegistration> {
-    const response = await apiClient.put(`${BASE_URL}/3`, data)
+  async updateStep(stepNumber: number, data: unknown): Promise<StepRegistration> {
+    const response = await apiClient.put(`${BASE_URL}/${stepNumber}`, data)
     return response.data
   },
 

@@ -24,7 +24,7 @@ const userSchema = z.object({
   firstName: z.string().min(1, "Prénom requis"),
   lastName: z.string().min(1, "Nom requis"),
   role: z.nativeEnum(UserRoles),
-  password: z.string().min(6, "Mot de passe requis").optional(), // only for create
+  password: z.union([z.string().length(0), z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères")]).optional().transform(value => value === "" ? undefined : value),
   confirmPassword: z.string().optional(),
 }).refine((data) => {
   // Si password est défini, confirmPassword doit être égal à password
@@ -51,6 +51,7 @@ export function UsersManagement() {
 
   const form = useForm<UserFormType>({
     resolver: zodResolver(userSchema),
+    mode: "onChange",
     defaultValues: {
       username: "",
       email: "",
@@ -87,32 +88,42 @@ export function UsersManagement() {
   };
 
   // Soumission du formulaire
-  const onSubmit = async (values: UserFormType) => {
-    console.log("onSubmit called", { values, editMode, selectedUser });
+  const onSubmit = (values: UserFormType) => {
     try {
       if (editMode && selectedUser) {
-        // Edition
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { password, confirmPassword, ...updateData } = values;
-        console.log("Calling updateUser.mutateAsync", { id: selectedUser.id, updateData });
-        await updateUser.mutateAsync({ id: selectedUser.id, data: updateData });
-        toast.success("Utilisateur modifié !");
+        updateUser.mutate(
+          { id: selectedUser.id, data: updateData },
+          {
+            onSuccess: () => {
+              toast.success("Utilisateur modifié avec succès !");
+              setOpen(false);
+              form.reset();
+            },
+          }
+        );
       } else {
-        // Création
         if (!values.password) {
           toast.error("Le mot de passe est requis pour la création");
           return;
         }
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { confirmPassword, ...createData } = values;
-        console.log("Calling createUser.mutateAsync", { data: createData });
-        await createUser.mutateAsync({ data: createData as RegisterRequest });
-        toast.success("Utilisateur créé !");
+        createUser.mutate(
+          { data: createData as RegisterRequest },
+          {
+            onSuccess: () => {
+              toast.success("Utilisateur créé avec succès !");
+              setOpen(false);
+              form.reset();
+            },
+          }
+        );
       }
-      setOpen(false);
     } catch (error) {
-      // Error handling is already in the hooks, but can add more specific logic here if needed
-      console.error("Form submission error:", error);
+      console.error("Erreur de soumission:", error);
+      toast.error("Une erreur inattendue s'est produite");
     }
   };
 
@@ -300,10 +311,19 @@ export function UsersManagement() {
                 </>
               )}
               <DialogFooter>
-                <SubmitButton type="submit" loading={form.formState.isSubmitting}>
+                <SubmitButton 
+                  type="submit" 
+                  loading={editMode ? updateUser.isPending : createUser.isPending}
+                  disabled={editMode ? updateUser.isPending : createUser.isPending}
+                >
                   {editMode ? "Enregistrer" : "Créer"}
                 </SubmitButton>
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setOpen(false)}
+                  disabled={editMode ? updateUser.isPending : createUser.isPending}
+                >
                   Annuler
                 </Button>
               </DialogFooter>

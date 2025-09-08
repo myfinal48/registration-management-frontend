@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { StepStatus } from "@/types/registration"
-import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
+import { useSaveStep3, useUpdateStep, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
 import { HttpStatus, isHttpError } from "@/lib/http-status";
@@ -66,8 +66,17 @@ function extractErrorMessage(error: unknown): string {
 }
 
 export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) {
-  const [isEditMode, setIsEditMode] = useState(false);
   const { data: stepData, isLoading } = useRegistrationStep(3);
+  const isStepRejected = stepData?.status === 'REJECTED';
+
+  // Forcer le mode édition si l'étape est refusée, sinon commencer en mode non-édition
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  useEffect(() => {
+    if (isStepRejected) {
+      setIsEditMode(true);
+    }
+  }, [isStepRejected]);
 
   const initialData: Partial<Step3FormValues> | undefined = useMemo(() => {
     if (stepData && stepData.dataObject) {
@@ -108,7 +117,7 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
   }, [initialData, form]);
 
   const saveStep3 = useSaveStep3();
-  const updateStep3 = useUpdateStep3();
+  const updateStep = useUpdateStep(3);
 
   const isUpdate = Boolean(stepData && stepData.dataObject);
   
@@ -118,13 +127,18 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
   const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
   const canModifySteps = !applicationData || 
                         applicationData.applicationStatus === 'IN_PROGRESS' || 
-                        applicationData.applicationStatus === 'REJECTED';
+                        applicationData.applicationStatus === 'REJECTED' ||
+                        isStepRejected;
   
-  const isFormDisabled = form.formState.isSubmitting || saveStep3.isPending || updateStep3.isPending || !canModifySteps || (!isEditMode && isUpdate);
+  const { isSubmitting, isDirty } = form.formState;
+  const isMutationPending = saveStep3.isPending || updateStep.isPending;
+
+  const isFormDisabled = isSubmitting || isMutationPending || !canModifySteps || (!isEditMode && isUpdate);
+  const isSubmitDisabled = isFormDisabled || (isUpdate && !isDirty);
 
   const onSubmit = async (data: Step3FormValues) => {
     const payload: Step3Data = { ...data };
-    const mutation = isUpdate ? updateStep3 : saveStep3;
+    const mutation = isUpdate ? updateStep : saveStep3;
     
     mutation.mutate(payload, {
       onSuccess: () => {
@@ -170,7 +184,7 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
   };
 
   const retryWithUpdate = (payload: Step3Data) => {
-    updateStep3.mutate(payload, {
+    updateStep.mutate(payload, {
       onSuccess: () => {
         toast.success("Parcours scolaire mis à jour avec succès !");
         onComplete();
@@ -365,8 +379,8 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                         Annuler
                       </Button>
                     )}
-                    <Button type="submit" disabled={isFormDisabled}>
-                      {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+                    <Button type="submit" disabled={isSubmitDisabled}>
+                      {isMutationPending ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
                     </Button>
                   </div>
                 </>

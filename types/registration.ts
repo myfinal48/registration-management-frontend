@@ -70,6 +70,8 @@ export interface StepRegistration {
   dataObject: Record<string, unknown> // Peut contenir Step1Data, Step2Data, etc.
   applicationId: number
   validationComment?: string
+  validatedAt?: string
+  validatedBy?: number
 }
 
 // Interface pour les données parsées

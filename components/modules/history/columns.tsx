@@ -35,7 +35,10 @@ const getStatusConfig = (status: string) => {
   };
 };
 
-export const createColumns = (onViewDetails: (payment: PaymentDTO) => void): ColumnDef<PaymentDTO>[] => [
+export const createColumns = (
+  onViewDetails: (payment: PaymentDTO) => void,
+  getCandidateName: (payment: PaymentDTO) => string
+): ColumnDef<PaymentDTO>[] => [
   {
     accessorKey: "id",
     header: "ID",
@@ -44,8 +47,9 @@ export const createColumns = (onViewDetails: (payment: PaymentDTO) => void): Col
   {
     id: "candidateName",
     header: "Candidat",
-    cell: () => {
-      const candidateName = 'Candidat inconnu';
+    cell: ({ row }) => {
+      const payment = row.original;
+      const candidateName = getCandidateName(payment);
       return <span className="font-medium">{candidateName}</span>;
     },
   },
@@ -141,4 +145,4 @@ export const createColumns = (onViewDetails: (payment: PaymentDTO) => void): Col
 ];
 
 // Export par défaut pour compatibilité
-export const columns = createColumns(() => {});
+export const columns = createColumns(() => {}, () => "Candidat");

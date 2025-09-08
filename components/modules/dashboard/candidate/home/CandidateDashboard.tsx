@@ -59,6 +59,8 @@ export function CandidateDashboard() {
             case 'SUBMITTED': return 'Soumis';
             case 'PENDING': return 'En attente';
             case 'REJECTED': return 'Rejeté';
+            case 'IN_PROGRESS': return 'En cours';
+            case 'PAID': return 'Payé';
             default: return 'Non soumis';
         }
     };
@@ -151,7 +153,7 @@ export function CandidateDashboard() {
                                 </div>
                             )}
                             <Button asChild variant="outline" className="w-full">
-                                <Link href="/history">
+                                <Link href="/dashboard/history">
                                     <History className="mr-2 h-4 w-4" />
                                     Historique
                                 </Link>

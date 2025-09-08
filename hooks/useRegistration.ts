@@ -55,10 +55,20 @@ export function useStepsByIds(stepIds: number[] | undefined) {
     queryKey: RegistrationCacheKeys.StepsByIds(stepIds ?? []),
     queryFn: async () => {
       if (!stepIds || stepIds.length === 0) return [];
-      const steps = await Promise.all(stepIds.map((id) => registrationService.getStepById(id)));
-      return steps;
+      const results = await Promise.allSettled(stepIds.map((id) => registrationService.getStepById(id)));
+      
+      const successfulSteps = results
+        .filter((result): result is PromiseFulfilledResult<StepRegistration> => result.status === 'fulfilled')
+        .map(result => result.value);
+
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          console.error(`Failed to fetch step with ID ${stepIds[index]}:`, result.reason);
+        }
+      });
+
+      return successfulSteps;
     },
-    enabled: !!stepIds && stepIds.length > 0,
   });
 }
 
@@ -69,6 +79,8 @@ export function useValidateStep(stepIds: number[] = []) {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.StepById(data.id) });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.StepsByIds(stepIds) });
+      // Also refresh overall progress so step status (including step 4) is reflected
+      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
     },
   });
 }
@@ -88,11 +100,9 @@ export function useSaveStep1() {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 1 enregistrée avec succès");
     },
-    onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la sauvegarde";
-      toast.error(message);
+    onError: (_error: AxiosError) => {
+      // Let caller handle error to avoid duplicate toasts
     },
   })
 }
@@ -104,11 +114,9 @@ export function useSaveStep2() {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 2 enregistrée avec succès");
     },
-    onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la sauvegarde";
-      toast.error(message);
+    onError: (_error: AxiosError) => {
+      // Let caller handle error to avoid duplicate toasts
     },
   })
 }
@@ -120,11 +128,9 @@ export function useSaveStep3() {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 3 enregistrée avec succès");
     },
-    onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la sauvegarde";
-      toast.error(message);
+    onError: (_error: AxiosError) => {
+      // Let caller handle error to avoid duplicate toasts
     },
   })
 }
@@ -136,84 +142,26 @@ export function useCompleteStep4() {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 4 complétée avec succès");
     },
-    onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la complétion de l'étape 4";
-      toast.error(message);
+    onError: (_error: AxiosError) => {
+      // Let caller handle error to avoid duplicate toasts
     },
   })
 }
 
 
-export function useUpdateStep1() {
+export function useUpdateStep(stepNumber: number) {
   return useMutation({
-    mutationFn: registrationService.updateStep1,
+    mutationFn: (data: unknown) => registrationService.updateStep(stepNumber, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 1 mise à jour avec succès");
     },
-    onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la mise à jour";
-
-
-      if (error.response?.status === 403) {
-        toast.error("Cette étape ne peut plus être modifiée car elle est déjà validée ou l'application est soumise")
-      } else if (error.response?.status === 409) {
-        toast.error("Étape déjà validée et ne peut pas être modifiée")
-      } else {
-        toast.error(message)
-      }
+    onError: (_error: AxiosError) => {
+      // Let caller handle error to avoid duplicate toasts
     },
-  })
-}
-
-export function useUpdateStep2() {
-  return useMutation({
-    mutationFn: registrationService.updateStep2,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
-      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
-      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 2 mise à jour avec succès");
-    },
-    onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la mise à jour";
-
-      if (error.response?.status === 403) {
-        toast.error("Cette étape ne peut plus être modifiée car elle est déjà validée ou l'application est soumise")
-      } else if (error.response?.status === 409) {
-        toast.error("Étape déjà validée et ne peut pas être modifiée")
-      } else {
-        toast.error(message)
-      }
-    },
-  })
-}
-
-export function useUpdateStep3() {
-  return useMutation({
-    mutationFn: registrationService.updateStep3,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Base });
-      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
-      queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      toast.success("Étape 3 mise à jour avec succès");
-    },
-    onError: (error: AxiosError) => {
-      const message = (error.response?.data as ApiErrorResponse)?.message ?? "Erreur lors de la mise à jour";
-
-      if (error.response?.status === 403) {
-        toast.error("Cette étape ne peut plus être modifiée car elle est déjà validée ou l'application est soumise")
-      } else if (error.response?.status === 409) {
-        toast.error("Étape déjà validée et ne peut pas être modifiée")
-      } else {
-        toast.error(message)
-      }
-    },
-  })
+  });
 }
 
 export function useSubmissionStatus() {

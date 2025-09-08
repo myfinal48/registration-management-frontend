@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/axios";
 import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress, ApplicationValidationDTO } from "@/types";
+import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress, ApplicationValidationDTO, StepStatusDTO } from "@/types";
 
 const BASE_URL = "/applications";
 
@@ -24,14 +24,12 @@ export const applicationService = {
     if (sort) params.sort = sort;
     params.full = "true"; // Toujours demander les détails complets
     params.includeSteps = "true"; // Inclure les données des étapes
-    
-    console.log('Calling API with params:', params);
+
     const { data } = await apiClient.get<Application[]>(BASE_URL, { params });
-    console.log('API response:', data);
     return data;
   },
   async getApplicationById(id: number): Promise<Application> {
-    const { data } = await apiClient.get<Application>(`${BASE_URL}/${id}`);
+    const { data } = await apiClient.get<Application>(`${BASE_URL}/${id}`, { params: { includeSteps: "true", full: "true" } });
     return data;
   },
   async getApplicationStatuses(): Promise<string[]> {
@@ -39,7 +37,7 @@ export const applicationService = {
     return data;
   },
   async getAssignedApplications(): Promise<Application[]> {
-    const { data } = await apiClient.get<Application[]>(`${BASE_URL}/assigned`);
+    const { data } = await apiClient.get<Application[]>(`${BASE_URL}/assigned`, { params: { includeSteps: "true", full: "true" } });
     return data;
   },
   async submitApplication(id: number, primaryMajorId: number, secondaryMajorId?: number | null): Promise<ApplicationSubmissionResponseDTO> {

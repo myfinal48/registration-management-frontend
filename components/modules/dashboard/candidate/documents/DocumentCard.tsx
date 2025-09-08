@@ -123,45 +123,56 @@ export function DocumentCard({
 
   const isProcessing = uploadMutation.isPending || deleteMutation.isPending;
   const isValidated = userDoc?.status === DocumentStatus.VALIDATED;
+  const isPendingStatus = userDoc?.status === DocumentStatus.PENDING;
 
   return (
-    <div className="bg-white rounded-lg shadow p-6 flex flex-col items-center w-full max-w-md">
-      <UploadCloud className="text-blue-500 mb-2" size={32} />
+    <div className="bg-card text-card-foreground rounded-lg shadow p-6 flex flex-col items-center w-full max-w-md">
+      <UploadCloud className="text-primary mb-2" size={32} />
       <div className="font-semibold text-lg mb-1">{label}</div>
       <Badge variant={statusBadgeVariant} className="mb-2">{statusLabel}</Badge>
       {userDoc ? (
-        <div className="text-xs text-green-700 mb-2">Document déjà téléversé : <span className="font-semibold">{userDoc.fileName}</span></div>
+        <div className="text-xs text-green-600 dark:text-green-500 mb-2">Document déjà téléversé : <span className="font-semibold">{userDoc.fileName}</span></div>
       ) : (
-        <div className="text-xs text-gray-400 mb-2">Aucun document téléversé</div>
+        <div className="text-xs text-muted-foreground mb-2">Aucun document téléversé</div>
       )}
       {userDoc?.status === DocumentStatus.REJECTED && userDoc.validationComment && (
-        <div className="text-xs text-red-600 mb-2">Raison du rejet : {userDoc.validationComment}</div>
+        <div className="text-xs text-destructive mb-2">Raison du rejet : {userDoc.validationComment}</div>
       )}
-      <Form {...form}>
-        <form className="flex flex-col gap-2 w-full" onSubmit={form.handleSubmit(onSubmit)}>
-          <FormField
-            control={form.control}
-            name="file"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Fichier</FormLabel>
-                <FormControl>
-                  <Input
-                    type="file"
-                    accept={acceptType}
-                    onChange={(e) => field.onChange(e.target.files)}
-                    disabled={isProcessing}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <Button type="submit" disabled={isProcessing} className="w-full">
-            {userDoc ? "Remplacer" : "Téléverser"}
-          </Button>
-        </form>
-      </Form>
+      {isValidated ? (
+        <div className="w-full mt-2 text-sm text-muted-foreground text-center">
+          Ce document a été validé. Le téléversement n'est plus autorisé.
+        </div>
+      ) : isPendingStatus ? (
+        <div className="w-full mt-2 text-sm text-muted-foreground text-center">
+          Ce document est en attente de validation. Le téléversement n'est pas autorisé pour le moment.
+        </div>
+      ) : (
+        <Form {...form}>
+          <form className="flex flex-col gap-2 w-full" onSubmit={form.handleSubmit(onSubmit)}>
+            <FormField
+              control={form.control}
+              name="file"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Fichier</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="file"
+                      accept={acceptType}
+                      onChange={(e) => field.onChange(e.target.files)}
+                      disabled={isProcessing}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button type="submit" disabled={isProcessing} className="w-full">
+              {userDoc ? "Remplacer" : "Téléverser"}
+            </Button>
+          </form>
+        </Form>
+      )}
       {userDoc && (
         <div className="flex gap-2 mt-2">
           {!isValidated && (

@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { X, Search, Filter, Calendar } from "lucide-react"
+import { UserCombobox } from "./UserCombobox"
 import type { AuditLogFilters } from "@/types/audit"
 import { ActionType } from "@/types/audit"
 import { UserRoles } from "@/types"
@@ -127,10 +128,13 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 control={form.control}
                 name="userId"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>ID Utilisateur</FormLabel>
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Utilisateur</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="ID utilisateur" {...field} />
+                      <UserCombobox
+                        value={field.value || ""}
+                        onChange={field.onChange}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -233,7 +237,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* Date To */}
               <FormField
                 control={form.control}
                 name="to"
@@ -252,7 +255,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
               />
             </div>
 
-            {/* Search Button */}
             <div className="flex gap-2">
               <Button type="submit" disabled={isLoading} className="flex-1">
                 <Search className="mr-2 h-4 w-4" />

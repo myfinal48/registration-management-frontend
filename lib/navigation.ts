@@ -48,12 +48,6 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.ADMIN],
   },
 
-  {
-    title: "Statistiques",
-    href: "/dashboard/statistics",
-    icon: BarChart3,
-    roles: [UserRoles.ADMIN],
-  },
 
   {
     title: "Utilisateurs",
@@ -75,15 +69,15 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.CANDIDATE],
   },
   {
-    title: "Historique",
-    href: "/dashboard/history",
-    icon: History,
+    title: "Mes candidatures",
+    href: "/dashboard/applications",
+    icon: FileText,
     roles: [UserRoles.CANDIDATE],
   },
   {
-    title: "Notifications",
-    href: "/dashboard/notifications",
-    icon: MessageCircle,
+    title: "Historique",
+    href: "/dashboard/history",
+    icon: History,
     roles: [UserRoles.CANDIDATE],
   },
 
@@ -95,12 +89,6 @@ export const navigationConfig: NavigationItem[] = [
     icon: BarChart3,
     roles: [UserRoles.AGENT],
   },
-  {
-    title: "Commentaires",
-    href: "/dashboard/comments",
-    icon: MessageCircle,
-    roles: [UserRoles.AGENT],
-  },
 
 
    {
@@ -109,27 +97,8 @@ export const navigationConfig: NavigationItem[] = [
       icon: BarChart3,
       roles: [UserRoles.FINANCIAL],
     },
-  {
-    title: "Transactions en attente",
-    href: "/dashboard/pending-transactions",
-    icon: BarChart3,
-    roles: [UserRoles.FINANCIAL],
-  },
-  {
-    title: "Sessions",
-    href: "/dashboard/sessions",
-    icon: Calendar,
-    roles: [UserRoles.FINANCIAL],
-  },
 
 
-  // Settings (all roles)
-  {
-    title: "Paramètres",
-    href: "/dashboard/settings",
-    icon: Settings,
-    roles: [UserRoles.ADMIN, UserRoles.CANDIDATE, UserRoles.AGENT, UserRoles.FINANCIAL],
-  },
 ]
 
 export function getNavigationForRole(role: UserRole): NavigationItem[] {

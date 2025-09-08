@@ -89,7 +89,6 @@ export function PaymentModule() {
           <PaymentStatusCard 
             payment={currentPayment}
             isLoading={isLoadingPayment}
-            onRefresh={refreshPaymentData}
           />
           
           <Separator />

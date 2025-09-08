@@ -41,12 +41,7 @@ export const authOptions = {
                     // --- Handle OAuth2 callback directly via token/user credentials ---
                     // If token and user are provided, it means this is an OAuth2 login flow
                     if (token && user) {
-                        console.log("NextAuth Credentials Provider: Handling OAuth2 callback.");
-                        console.log("Received token (first 10 chars):", token.substring(0, 10) + "...");
-                        console.log("Received user string:", user);
-
                         const parsedUser = JSON.parse(user); // Parse the user object string
-                        console.log("Parsed user object:", parsedUser);
 
                         // For OAuth2, we assume the token is already valid from our backend
                         // and the user object contains all necessary details.
@@ -63,7 +58,6 @@ export const authOptions = {
 
                     // --- Standard credentials login (if no token/user from OAuth2) ---
                     // This block will be executed for traditional email/password logins
-                    console.log("NextAuth Credentials Provider: Handling standard login.");
                     const res = await fetch(`${getEnv().apiUrl}/auth/login`, {
                         method: "POST",
                         body: JSON.stringify({ email, password }),
@@ -99,15 +93,12 @@ export const authOptions = {
         async jwt({token, user}) {
             // `user` is available on the first sign-in (when `authorize` returns a user object)
             if (user) {
-                console.log("NextAuth JWT Callback: User object received:", user);
                 token.accessToken = (user as { accessToken?: string }).accessToken;
                 token.role = (user as { role?: string }).role?.toUpperCase();
                 token.id = (user as { id?: string | number }).id;
                 token.email = (user as { email?: string }).email;
                 token.firstName = (user as { firstName?: string }).firstName;
                 token.lastName = (user as { lastName?: string }).lastName;
-            } else {
-                console.log("NextAuth JWT Callback: No user object, returning existing token.");
             }
             // If the token has expired, NextAuth might try to refresh it or redirect to login.
             // For now, we rely on `maxAge` and the backend's JWT validity.
@@ -125,7 +116,6 @@ export const authOptions = {
                 session.user.lastName = token.lastName as string;
             }
             session.accessToken = token.accessToken as string; // Make accessToken available in session
-            console.log("NextAuth Session Callback: Session updated:", session);
             return session;
         },
     },

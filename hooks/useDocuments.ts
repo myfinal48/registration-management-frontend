@@ -30,6 +30,8 @@ export function useUploadDocument(applicationId?: number) {
     onSuccess: () => {
       if (applicationId) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
+        // Keep agent's application details in sync
+        queryClient.invalidateQueries({ queryKey: ['applicationDetails', applicationId] });
       }
       queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.User });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
@@ -47,6 +49,8 @@ export function useDeleteDocument(applicationId?: number) {
     onSuccess: () => {
       if (applicationId) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
+        // Keep agent's application details in sync
+        queryClient.invalidateQueries({ queryKey: ['applicationDetails', applicationId] });
       }
       queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.User });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
@@ -65,6 +69,8 @@ export function useValidateDocument(applicationId?: number) {
     onSuccess: () => {
       if (applicationId) {
         queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
+        // Keep agent's application details (which includes documents) in sync
+        queryClient.invalidateQueries({ queryKey: ['applicationDetails', applicationId] });
       }
       queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.User });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });

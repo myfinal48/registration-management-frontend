@@ -58,36 +58,34 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   const onPrimaryMajorChange = (id: number) => setPrimaryMajorId(id);
   const onSecondaryMajorChange = (id: number | undefined) => setSecondaryMajorId(id);
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!applicationId) {
       toast.error("ID de candidature manquant.");
       return;
     }
-    
     if (!primaryMajorId) {
       toast.error("Veuillez sélectionner une filière principale.");
       return;
     }
 
-    try {
-      const res = await submitMutation.mutateAsync({ 
-        id: applicationId, 
-        primaryMajorId, 
-        secondaryMajorId 
-      });
-      
-      setLastResponse(res);
-      
-      if (res.readyForSubmission) {
-        toast.success(res.message || "Candidature soumise avec succès !");
-      } else {
-        toast.error(res.message || "Impossible de soumettre la candidature.");
+    submitMutation.mutate(
+      { id: applicationId, primaryMajorId, secondaryMajorId },
+      {
+        onSuccess: (res) => {
+          setLastResponse(res);
+          if (res.readyForSubmission) {
+            toast.success(res.message || "Candidature soumise avec succès !");
+          } else {
+            toast.error(res.message || "Impossible de soumettre la candidature.");
+          }
+        },
+        onError: (error) => {
+          console.error('Erreur lors de la soumission:', error);
+          const errorMessage = extractErrorMessage(error);
+          toast.error(errorMessage);
+        },
       }
-    } catch (error: unknown) {
-      console.error('Erreur lors de la soumission:', error);
-      const errorMessage = extractErrorMessage(error);
-      toast.error(errorMessage);
-    }
+    );
   };
 
   // Helper pour extraire le message d'erreur de manière type-safe
@@ -127,7 +125,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
           <div className="mb-4">
             <div className="font-semibold mb-1">Informations personnelles</div>
             {step1 ? (
-              <ul className="text-sm text-gray-700">
+              <ul className="text-sm text-muted-foreground">
                 <li><b>Nom :</b> {step1.lastName}</li>
                 <li><b>Prénoms :</b> {formatFirstNames(step1.firstNames)}</li>
                 <li><b>Genre :</b> {step1.gender}</li>
@@ -135,12 +133,12 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
                 <li><b>Nationalité :</b> {step1.nationality}</li>
                 <li><b>Type de pièce :</b> {step1.idType}</li>
               </ul>
-            ) : <span className="text-gray-400">Non renseigné</span>}
+            ) : <span className="text-muted-foreground">Non renseigné</span>}
           </div>
           <div className="mb-4">
             <div className="font-semibold mb-1">Coordonnées</div>
             {step2 ? (
-              <ul className="text-sm text-gray-700">
+              <ul className="text-sm text-muted-foreground">
                 <li><b>Téléphone :</b> {step2.phone}</li>
                 <li><b>Email :</b> {step2.email}</li>
                 <li><b>Adresse :</b> {step2.address}</li>
@@ -148,19 +146,19 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
                 <li><b>Ville :</b> {step2.city}</li>
                 <li><b>Quartier :</b> {step2.district}</li>
               </ul>
-            ) : <span className="text-gray-400">Non renseigné</span>}
+            ) : <span className="text-muted-foreground">Non renseigné</span>}
           </div>
           <div className="mb-4">
             <div className="font-semibold mb-1">Parcours scolaire</div>
             {step3 ? (
-              <ul className="text-sm text-gray-700">
+              <ul className="text-sm text-muted-foreground">
                 <li><b>École précédente :</b> {step3.previousSchool}</li>
                 <li><b>Niveau d&apos;éducation :</b> {step3.educationLevel}</li>
                 <li><b>Année d&apos;obtention :</b> {step3.graduationYear}</li>
                 <li><b>Mention :</b> {step3.honors}</li>
                 <li><b>Pays du diplôme :</b> {step3.diplomaCountry}</li>
               </ul>
-            ) : <span className="text-gray-400">Non renseigné</span>}
+            ) : <span className="text-muted-foreground">Non renseigné</span>}
           </div>
           <div className="mb-4">
   <div className="font-semibold mb-1">Documents</div>
@@ -187,7 +185,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
         </div>
       ))
     ) : (
-      <div className="text-gray-400 col-span-3">Aucun document déposé</div>
+      <div className="text-muted-foreground col-span-3">Aucun document déposé</div>
     )}
   </div>
 </div>
@@ -200,49 +198,50 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
                   value={primaryMajorId !== undefined ? String(primaryMajorId) : ""}
                   onValueChange={val => onPrimaryMajorChange(Number(val))}
                   required
+                  disabled={isAlreadySubmitted}
                 >
                   <SelectTrigger id="primary-major" className="w-full">
                     <SelectValue placeholder="Sélectionner une filière principale" />
                   </SelectTrigger>
                   <SelectContent>
                     {majors.map((major) => (
-                      <SelectItem key={major.id} value={String(major.id)}>{major.name}</SelectItem>
+                      <SelectItem key={major.id} value={String(major.id)} disabled={major.id === secondaryMajorId}>{major.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label htmlFor="secondary-major" className="block font-medium mb-1">Filière secondaire (optionnelle)</label>
-                <Select
-                  value={secondaryMajorId !== undefined ? String(secondaryMajorId) : "none"}
-                  onValueChange={val => onSecondaryMajorChange(val === "none" ? undefined : Number(val))}
-                >
-                  <SelectTrigger id="secondary-major" className="w-full">
-                    <SelectValue placeholder="Aucune" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Aucune</SelectItem>
-                    {majors.map((major) => (
-                      <SelectItem key={major.id} value={String(major.id)}>{major.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {majors.length > 1 && (
+                <div>
+                  <label htmlFor="secondary-major" className="block font-medium mb-1">Filière secondaire (optionnelle)</label>
+                  <Select
+                    value={secondaryMajorId !== undefined ? String(secondaryMajorId) : "none"}
+                    onValueChange={val => onSecondaryMajorChange(val === "none" ? undefined : Number(val))}
+                    disabled={isAlreadySubmitted}
+                  >
+                    <SelectTrigger id="secondary-major" className="w-full">
+                      <SelectValue placeholder="Aucune" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Aucune</SelectItem>
+                      {majors.map((major) => (
+                        <SelectItem key={major.id} value={String(major.id)} disabled={major.id === primaryMajorId}>{major.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
           </div>
           <div className="flex justify-between mt-6 flex-col sm:flex-row gap-4">
             <Button variant="outline" onClick={onPrevious} type="button">Retour</Button>
             <div className="flex flex-col items-end w-full sm:w-auto">
-              {isSubmissionDisabled && !isAlreadySubmitted && (
-                <div className="mb-2 text-sm text-red-600 text-right max-w-md">
-                  {!primaryMajorId 
-                    ? 'Veuillez sélectionner une filière principale pour pouvoir soumettre.'
-                    : 'Veuillez compléter toutes les conditions requises.'
-                  }
+              {!primaryMajorId && !isAlreadySubmitted && (
+                <div className="mb-2 text-sm text-destructive text-right max-w-md">
+                  Veuillez sélectionner une filière principale pour pouvoir soumettre.
                 </div>
               )}
               {isAlreadySubmitted && (
-                <div className="mb-2 text-sm text-green-600 text-right max-w-md">
+                <div className="mb-2 text-sm text-green-600 dark:text-green-500 text-right max-w-md">
                   Candidature déjà soumise avec succès !
                 </div>
               )}
@@ -258,9 +257,9 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
               {lastResponse && !lastResponse.readyForSubmission && (
                 <div className="mt-2 text-sm">
                   {lastResponse.message && (
-                    <div className="text-red-500 mb-2">{lastResponse.message}</div>
+                    <div className="text-destructive mb-2">{lastResponse.message}</div>
                   )}
-                  <div className="text-gray-600">
+                  <div className="text-muted-foreground">
                     {lastResponse.steps && lastResponse.steps.length > 0 && (
                       <div>Étapes manquantes : {lastResponse.steps.map(s => s.name).join(", ")}</div>
                     )}

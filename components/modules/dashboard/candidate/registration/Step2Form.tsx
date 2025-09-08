@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { StepStatus } from "@/types/registration"
-import { useSaveStep2, useUpdateStep2, useRegistrationStep } from "@/hooks/useRegistration";
+import { useSaveStep2, useUpdateStep, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
 import { HttpStatus, isHttpError } from "@/lib/http-status";
@@ -59,8 +59,17 @@ function extractErrorMessage(error: unknown): string {
 }
 
 export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
-  const [isEditMode, setIsEditMode] = useState(false);
   const { data: stepData, isLoading } = useRegistrationStep(2);
+  const isStepRejected = stepData?.status === 'REJECTED';
+
+  // Forcer le mode édition si l'étape est refusée, sinon commencer en mode non-édition
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  useEffect(() => {
+    if (isStepRejected) {
+      setIsEditMode(true);
+    }
+  }, [isStepRejected]);
 
   const initialData: Partial<Step2FormValues> | undefined = useMemo(() => {
     if (stepData && stepData.dataObject) {
@@ -102,7 +111,7 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
   }, [initialData, form]);
 
   const saveStep2 = useSaveStep2();
-  const updateStep2 = useUpdateStep2();
+  const updateStep = useUpdateStep(2);
 
   const isUpdate = Boolean(stepData && stepData.dataObject);
   
@@ -112,13 +121,18 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
   const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
   const canModifySteps = !applicationData || 
                         applicationData.applicationStatus === 'IN_PROGRESS' || 
-                        applicationData.applicationStatus === 'REJECTED';
+                        applicationData.applicationStatus === 'REJECTED' ||
+                        isStepRejected;
   
-  const isFormDisabled = form.formState.isSubmitting || saveStep2.isPending || updateStep2.isPending || !canModifySteps || (!isEditMode && isUpdate);
+  const { isSubmitting, isDirty } = form.formState;
+  const isMutationPending = saveStep2.isPending || updateStep.isPending;
+
+  const isFormDisabled = isSubmitting || isMutationPending || !canModifySteps || (!isEditMode && isUpdate);
+  const isSubmitDisabled = isFormDisabled || (isUpdate && !isDirty);
 
   const onSubmit = async (data: Step2FormValues) => {
     const payload: Step2Data = { ...data };
-    const mutation = isUpdate ? updateStep2 : saveStep2;
+    const mutation = isUpdate ? updateStep : saveStep2;
     
     mutation.mutate(payload, {
       onSuccess: () => {
@@ -164,7 +178,7 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
   };
 
   const retryWithUpdate = (payload: Step2Data) => {
-    updateStep2.mutate(payload, {
+    updateStep.mutate(payload, {
       onSuccess: () => {
         toast.success("Coordonnées mises à jour avec succès !");
         onNext();
@@ -348,8 +362,8 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
                         Annuler
                       </Button>
                     )}
-                    <Button type="submit" disabled={isFormDisabled}>
-                      {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+                    <Button type="submit" disabled={isSubmitDisabled}>
+                      {isMutationPending ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
                     </Button>
                   </div>
                 </>

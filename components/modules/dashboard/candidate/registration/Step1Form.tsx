@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Plus, Trash2, Edit, ChevronRight } from "lucide-react"
-import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
+import { useSaveStep1, useUpdateStep, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
 import { HttpStatus, isHttpError } from "@/lib/http-status";
@@ -68,8 +68,17 @@ function extractErrorMessage(error: unknown): string {
 }
 
 export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
-  const [isEditMode, setIsEditMode] = useState(false);
   const { data: stepData, isLoading } = useRegistrationStep(1);
+  const isStepRejected = stepData?.status === 'REJECTED';
+
+  // Forcer le mode édition si l'étape est refusée, sinon commencer en mode non-édition
+  const [isEditMode, setIsEditMode] = useState(false); // Initialiser à false pour éviter un rendu incohérent
+
+  useEffect(() => {
+    if (isStepRejected) {
+      setIsEditMode(true);
+    }
+  }, [isStepRejected]);
 
   const initialData: Partial<Step1FormValues> | undefined = useMemo(() => {
     if (stepData && stepData.dataObject) {
@@ -122,7 +131,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   })
 
   const saveStep1 = useSaveStep1();
-  const updateStep1 = useUpdateStep1();
+  const updateStep = useUpdateStep(1);
 
   const isUpdate = Boolean(stepData && stepData.dataObject);
 
@@ -131,9 +140,14 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
   const canModifySteps = !applicationData || 
                         applicationData.applicationStatus === 'IN_PROGRESS' || 
-                        applicationData.applicationStatus === 'REJECTED';
+                        applicationData.applicationStatus === 'REJECTED' ||
+                        isStepRejected;
   
-  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending || !canModifySteps || (!isEditMode && isUpdate);
+  const { isSubmitting, isDirty } = form.formState;
+  const isMutationPending = saveStep1.isPending || updateStep.isPending;
+
+  const isFormDisabled = isSubmitting || isMutationPending || !canModifySteps || (!isEditMode && isUpdate);
+  const isSubmitDisabled = isFormDisabled || (isUpdate && !isDirty);
 
   if (isLoading) {
     return <LoadingContent />;
@@ -149,7 +163,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
       idType: data.idType,
     };
     
-    const mutation = isUpdate ? updateStep1 : saveStep1;
+    const mutation = isUpdate ? updateStep : saveStep1;
     mutation.mutate(payload, {
       onSuccess: () => {
         toast.success(isUpdate ? "Informations mises à jour avec succès !" : "Informations enregistrées !");
@@ -194,7 +208,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   };
 
   const retryWithUpdate = (payload: Step1Data) => {
-    updateStep1.mutate(payload, {
+    updateStep.mutate(payload, {
       onSuccess: () => {
         toast.success("Informations mises à jour avec succès !");
         onNext();
@@ -394,8 +408,8 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                       Annuler
                     </Button>
                   )}
-                  <Button type="submit" disabled={isFormDisabled}>
-                    {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+                  <Button type="submit" disabled={isSubmitDisabled}>
+                    {isMutationPending ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
                   </Button>
                 </>
               )}

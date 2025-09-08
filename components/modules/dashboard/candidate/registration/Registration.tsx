@@ -137,17 +137,17 @@ export function Registration() {
               {majors.length > 0 ? (
                 <div className="grid gap-4">
                   {majors.map((major) => (
-                    <div key={major.id} className="p-4 border rounded-lg hover:bg-gray-50">
+                    <div key={major.id} className="p-4 border rounded-lg hover:bg-accent transition-colors">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <h3 className="font-semibold text-lg">{major.name}</h3>
                           {major.code && (
-                            <Badge variant="outline" className="mt-1">
+                            <Badge variant="outline" className="mt-1 bg-background">
                               {major.code}
                             </Badge>
                           )}
                           {major.description && (
-                            <p className="text-sm text-gray-600 mt-2">{major.description}</p>
+                            <p className="text-sm text-muted-foreground mt-2">{major.description}</p>
                           )}
                         </div>
                       </div>

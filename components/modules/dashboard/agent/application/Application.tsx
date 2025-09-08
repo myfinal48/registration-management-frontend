@@ -13,13 +13,14 @@ import {
   StepRegistration,
 } from "@/types";
 import { Badge } from "@/components/ui/badge";
-import { useApplicationDocuments, useDownloadDocument } from "@/hooks/useDocuments";
+import { useApplicationDocuments, useDownloadDocument, useValidateDocument } from "@/hooks/useDocuments";
 import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon, CheckIcon, XIcon, Download, TriangleAlert } from "lucide-react";
 import { ApplicationValidationDialog } from "@/components/modules/dashboard/agent/applications";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/global";
 import { StepValidationDialog, StepDisplay } from "@/components/modules/dashboard/agent/application";
+import { useApplicationDetails } from "@/hooks/useApplication";
 
 interface AgentApplicationProps {
   applicationId: string;
@@ -31,19 +32,21 @@ export function AgentApplication({
   const router = useRouter();
   const id = Number(applicationId);
   const {
-    data: application,
+    data: applicationDetails,
     isLoading: appLoading,
     isError: appError,
-  } = useApplicationById(id);
+  } = useApplicationDetails(id);
 
-  const stepIds = application?.stepIds;
-  const primaryId = application?.primaryMajorId ?? 0;
-  const secondaryId = application?.secondaryMajorId ?? 0;
-  const { data: primaryMaj } = useMajor(primaryId);
-  const { data: secondaryMaj } = useMajor(secondaryId);
-  const { data: documents = [], isLoading: docsLoading } =
-    useApplicationDocuments(application?.id);
+  const application = applicationDetails?.application;
+  const user = applicationDetails?.user;
+  const stepDetails = applicationDetails?.steps || [];
+  const documents = applicationDetails?.documents || [];
+  const primaryMaj = applicationDetails?.primaryMajor;
+  const secondaryMaj = applicationDetails?.secondaryMajor;
+
+  const stepIds = stepDetails.map(s => s.id);
   const downloadMutation = useDownloadDocument();
+  const validateDocumentMutation = useValidateDocument(id);
   const validateStepMutation = useValidateStep(stepIds);
   const validateApplicationMutation = useValidateApplication();
   const [dialogState, setDialogState] = React.useState<{ open: boolean; action: "approve" | "reject" | null }>({ open: false, action: null });
@@ -61,12 +64,18 @@ export function AgentApplication({
   } = useStepsByIds(stepIds);
 
   const renderContent = () => {
-    if (appLoading || stepsLoading) {
+    if (appLoading) {
       return <Skeleton className="h-40 w-full" />;
     }
-    if (appError || stepsError || !application || !steps) {
+    if (appError || !application) {
       return (
-        <EmptyState title="Erreur lors du chargement des données" icon={TriangleAlert} description="Une erreur est survenue lors du chargement des données." />
+        <EmptyState title="Erreur de chargement" icon={TriangleAlert} description="Impossible de charger les détails de la candidature." />
+      );
+    }
+
+    if (stepsError || !steps) {
+      return (
+        <EmptyState title="Erreur de chargement" icon={TriangleAlert} description="Impossible de charger les étapes de la candidature." />
       );
     }
 
@@ -128,55 +137,89 @@ export function AgentApplication({
     return (
       <>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {sortedSteps.filter(s => s.stepNumber < 4).map(step => (
-            <Card key={step.id} className="p-4">
-              <CardHeader className="p-0"><CardTitle className="text-lg">{stepTitles[step.stepNumber] || `Étape ${step.stepNumber}`}</CardTitle></CardHeader>
-              <CardContent className="flex-grow p-0"><StepDisplay step={step} /></CardContent>
-              <StepMeta num={step.stepNumber} />
-            </Card>
-          ))}
-
-          {stepsMap.has(4) && (
-            <Card className="md:col-span-2 lg:col-span-3 p-4">
-              <CardHeader className="p-0"><CardTitle className="text-lg">Étape 4 – Documents</CardTitle></CardHeader>
-              <CardContent className="flex-grow p-0">
-                {docsLoading ? <Skeleton className="h-24 w-full" /> : documents.length === 0 ? <p className="text-sm text-muted-foreground">Aucun document trouvé.</p> : (
-                  <ul className="space-y-2">
-                    {documents.map(doc => (
-                      <li key={doc.id} className="flex items-center justify-between rounded-md border p-3">
-                        <div className="flex flex-col">
-                          <p className="font-medium text-sm">{doc.fileName}</p>
-                          <p className="text-xs text-muted-foreground">{doc.type}</p>
-                        </div>
-                        <Button size="icon" variant="outline" onClick={() => downloadMutation.mutate({ id: doc.id, fileName: doc.fileName })} disabled={downloadMutation.isPending} className="cursor-pointer">
-                          <Download className="h-4 w-4" />
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-              <StepMeta num={4} />
-            </Card>
-          )}
-
-          {(
-            <Card className="md:col-span-2 lg:col-span-3 p-4 gap-2">
-              <CardHeader className="p-0 mb-0">
-                <CardTitle className="text-lg">Étape 5 – Choix des filières</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0 space-y-4">
-                <div className="flex flex-col gap-1">
-                  <span className="text-sm font-medium text-muted-foreground">Filière principale</span>
-                  <span className="text-sm">{primaryMaj?.name ?? "Non spécifiée"}</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-sm font-medium text-muted-foreground">Filière secondaire</span>
-                  <span className="text-sm">{secondaryMaj?.name ?? "Non spécifiée"}</span>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          {sortedSteps.map(step => {
+            if (step.stepNumber < 4) {
+              return (
+                <Card key={step.id} className="p-4">
+                  <CardHeader className="p-0"><CardTitle className="text-lg">{stepTitles[step.stepNumber] || `Étape ${step.stepNumber}`}</CardTitle></CardHeader>
+                  <CardContent className="flex-grow p-0"><StepDisplay step={step} /></CardContent>
+                  <StepMeta num={step.stepNumber} />
+                </Card>
+              );
+            }
+            if (step.stepNumber === 4) {
+              return (
+                <Card key={step.id} className="md:col-span-2 lg:col-span-3 p-4">
+                  <CardHeader className="p-0"><CardTitle className="text-lg">Étape 4 – Documents</CardTitle></CardHeader>
+                  <CardContent className="flex-grow p-0">
+                    {documents.length === 0 ? <p className="text-sm text-muted-foreground">Aucun document trouvé.</p> : (
+                      <ul className="space-y-2">
+                        {documents.map(doc => {
+                          const docStatus = (doc as any).status as string | undefined;
+                          return (
+                            <li key={doc.id} className="flex items-center justify-between rounded-md border p-3">
+                              <div className="flex flex-col">
+                                <p className="font-medium text-sm">{doc.fileName}</p>
+                                <p className="text-xs text-muted-foreground">{(doc as any).documentType ?? (doc as any).type}</p>
+                                {docStatus && (
+                                  <p className="text-[11px] mt-1">
+                                    Statut: <span className="font-medium">{docStatus}</span>{(doc as any).validationComment ? ` — ${(doc as any).validationComment}` : ""}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Button size="icon" variant="outline" onClick={() => downloadMutation.mutate({ id: doc.id, fileName: doc.fileName })} disabled={downloadMutation.isPending} className="cursor-pointer">
+                                  <Download className="h-4 w-4" />
+                                </Button>
+                                {docStatus !== 'VALIDATED' && (
+                                  <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={validateDocumentMutation.isPending}
+                                    onClick={() => validateDocumentMutation.mutate({ id: doc.id, status: "VALIDATED" })}>
+                                    <CheckIcon className="mr-1 h-3 w-3" /> Valider
+                                  </Button>
+                                )}
+                                {docStatus !== 'REJECTED' && (
+                                  <Button size="sm" variant="outline" className="h-7 px-2 text-xs text-red-600 hover:text-red-700" disabled={validateDocumentMutation.isPending}
+                                    onClick={() => {
+                                      const comment = window.prompt("Raison du rejet (obligatoire)");
+                                      if (comment && comment.trim().length > 0) {
+                                        validateDocumentMutation.mutate({ id: doc.id, status: "REJECTED", comment });
+                                      }
+                                    }}>
+                                    <XIcon className="mr-1 h-3 w-3" /> Rejeter
+                                  </Button>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </CardContent>
+                  <StepMeta num={4} />
+                </Card>
+              );
+            }
+            if (step.stepNumber === 5) {
+              return (
+                <Card key={step.id} className="md:col-span-2 lg:col-span-3 p-4 gap-2">
+                  <CardHeader className="p-0 mb-0">
+                    <CardTitle className="text-lg">Étape 5 – Choix des filières</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0 space-y-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-sm font-medium text-muted-foreground">Filière principale</span>
+                      <span className="text-sm">{primaryMaj?.name ?? "Non spécifiée"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-sm font-medium text-muted-foreground">Filière secondaire</span>
+                      <span className="text-sm">{secondaryMaj?.name ?? "Non spécifiée"}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            }
+            return null;
+          })}
         </div>
 
         <Card className="mt-8 rounded-lg p-4 gap-2">

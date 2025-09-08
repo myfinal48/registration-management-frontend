@@ -5,8 +5,6 @@ import { toast } from 'sonner';
 import { UserRole, User, RegisterRequest, UpdateUserRequest, ApiError } from '@/types';
 import { UsersCacheKeys } from "@/lib/const"
 
-// single user
-
 export const useUser = ({ userId }: {
   userId?: User['id']
 }) => {
@@ -64,7 +62,6 @@ export const useUser = ({ userId }: {
 }
 
 
-// all users
 
 export const useUsers = (filters?: { role?: UserRole }) => {
   const getUsers = useQuery({
