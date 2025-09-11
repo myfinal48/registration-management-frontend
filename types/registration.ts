@@ -25,7 +25,7 @@ export type Step3Data = {
   previousSchool: string;
   educationLevel: "Baccalauréat" | "BTS/DUT" | "Licence" | "Master" | "Doctorat" | "Autre";
   graduationYear: string;
-  honors: "Très bien" | "Bien" | "Assez bien" | "Passable" | "Sans mention" | "Autre";
+  honors: "Excellent"|"Très bien" | "Bien" | "Assez bien" | "Passable" | "Sans mention" | "Autre";
   diplomaCountry: "Cameroun" | "Tchad" | "Centre-Afrique" | "Guinée" | "Gabon" | "RDC" | 
     "Libéria" | "Sao-tomé" | "Nigéria" | "Gunée-Equatoriale" | "Congo" | "Maroc" | 
     "Algérie" | "Tunisie" | "Sénégal" | "Côte d'Ivoire" | "Comore" | "Autre";

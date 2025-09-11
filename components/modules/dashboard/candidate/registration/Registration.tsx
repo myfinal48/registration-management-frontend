@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Badge } from "@/components/ui/badge";
 import { useSession } from "next-auth/react";
 import { useSessions } from "@/hooks/useSessions";
-import { useMajors } from "@/hooks/useMajors";
+import { useActiveMajors } from "@/hooks/useMajors";
 import { StepperRegistration } from "./StepperRegistration";
 import { useCreateApplication, useMyApplicationBySession } from "@/hooks/useApplication";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -30,7 +30,7 @@ function extractErrorMessage(error: unknown): string {
 export function Registration() {
   const { getActiveSessions } = useSessions();
   const sessionData = useSession();
-  const { data: majors = [] } = useMajors();
+  const { data: majors = [] } = useActiveMajors();
   const [showMajorsModal, setShowMajorsModal] = useState(false);
   
   const activeSessions = getActiveSessions?.data;

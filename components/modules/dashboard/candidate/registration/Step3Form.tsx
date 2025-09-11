@@ -18,12 +18,8 @@ import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Edit, ChevronRight, ChevronLeft } from "lucide-react";
+import { stepsCountries as diplomaCountries } from "@/lib/constants"
 
-const diplomaCountries = [
-  "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
-  "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Comore",
-  "Maroc", "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Autre"
-] as const;
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise").max(200, "Nom d'école trop long"),
@@ -38,7 +34,7 @@ const step3Schema = z.object({
       return yearNum >= 1950 && yearNum <= currentYear;
     }, "Année d'obtention invalide"),
   honors: z.enum([
-    "Très bien", "Bien", "Assez bien", "Passable", "Sans mention", "Autre"
+    "Excellent","Très bien", "Bien", "Assez bien", "Passable", "Sans mention", "Autre"
   ]),
   diplomaCountry: z.enum(diplomaCountries),
 })
@@ -283,6 +279,7 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                        <SelectItem value="Excellent">Excellent</SelectItem>
                         <SelectItem value="Très bien">Très bien</SelectItem>
                         <SelectItem value="Bien">Bien</SelectItem>
                         <SelectItem value="Assez bien">Assez bien</SelectItem>

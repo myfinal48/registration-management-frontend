@@ -18,12 +18,9 @@ import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Edit, ChevronRight, ChevronLeft } from "lucide-react";
+import { stepsCountries } from "@/lib/constants"
 
-const step2Countries = [
-  "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
-  "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Comore",
-  "Maroc", "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Autre"
-] as const;
+
 
 const step2Schema = z.object({
   phone: z.string()
@@ -31,7 +28,7 @@ const step2Schema = z.object({
     .regex(/^[+]?[0-9\s\-\(\)]{8,15}$/, "Format de téléphone invalide"),
   email: z.string().email("Email invalide"),
   address: z.string().min(1, "Adresse requise").max(200, "Adresse trop longue"),
-  country: z.enum(step2Countries),
+  country: z.enum(stepsCountries),
   city: z.string().min(1, "Ville requise").max(100, "Nom de ville trop long"),
   district: z.string().min(1, "Quartier requis").max(100, "Nom de quartier trop long"),
 })
@@ -77,7 +74,7 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
         const data = stepData.dataObject as Step2Data;
         return {
           ...data,
-          country: (step2Countries as readonly string[]).includes(data.country)
+          country: (stepsCountries as readonly string[]).includes(data.country)
             ? (data.country as Step2FormValues["country"])
             : "Autre",
         };
