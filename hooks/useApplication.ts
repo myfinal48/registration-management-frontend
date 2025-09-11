@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "@/lib/axios";
+
 import { applicationService } from "@/lib/applicationService";
 import type { Application, ApplicationValidationDTO, ApplicationDetailsDTO, CreateApplicationRequestDTO, ApplicationSubmissionResponseDTO } from "@/types";
 import { ApplicationCacheKeys, RegistrationCacheKeys } from "@/lib/const";
@@ -262,6 +262,18 @@ export function useValidateApplication() {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.ById(variables.id) });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.Assigned });
+      // Keep agent/candidate details pages in sync immediately
+      queryClient.setQueryData(['applicationDetails', variables.id], (prev: ApplicationDetailsDTO | undefined) => {
+        if (!prev) return prev;
+        return { ...prev, application: { ...prev.application, applicationStatus: variables.status } };
+      });
+      queryClient.setQueryData(['myApplicationDetails', variables.id], (prev: ApplicationDetailsDTO | undefined) => {
+        if (!prev) return prev;
+        return { ...prev, application: { ...prev.application, applicationStatus: variables.status } };
+      });
+      queryClient.invalidateQueries({ queryKey: ['applicationDetails', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['myApplicationDetails', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.MyApplications });
     },
     onError: (err: AxiosError<{ message?: string }>) => {
       toast.error(err?.response?.data?.message || "Erreur lors de la validation de la candidature");

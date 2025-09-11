@@ -2,7 +2,7 @@ import { useRegistrationProgress, useCompleteStep4, useRegistrationStep } from "
 import { useSessions } from "./useSessions";
 import { useMyApplicationBySession } from "./useApplication";
 import { useApplicationDocuments } from "./useDocuments";
-import { StepStatus, DocumentType, StepRegistrationDTO } from "@/types";
+import { StepStatus, DocumentType, StepRegistrationDTO, type UploadedDocumentDTO } from "@/types";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient, UseMutationResult } from "@tanstack/react-query";
@@ -118,9 +118,9 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
   const buildStep4Snapshot = (): Step4Snapshot => {
     const stepHasData = (data: unknown) => !!(data && typeof data === 'object' && Object.keys(data as Record<string, unknown>).length > 0);
     const requiredSet = new Set(REQUIRED_DOCUMENTS.map(String));
-    const requiredDocsValues = documents
-      .filter(d => requiredSet.has(String(d.type)))
-      .map(d => `${String(d.type)}:${(d as any).fileName ?? ''}`)
+    const requiredDocsValues = (documents as UploadedDocumentDTO[])
+      .filter((d) => requiredSet.has(String(d.type)))
+      .map((d) => `${String(d.type)}:${d.fileName ?? ''}`)
       .sort();
     return {
       step1Ready: stepHasData(step1Data?.dataObject),
@@ -189,11 +189,30 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
 
   const canProceedToNextStep = (currentStepNumber: number) => {
     if (!progress) return false;
-    
-    const currentStepStatus = progress[currentStepNumber - 1];
-    return currentStepStatus === StepStatus.IN_PROGRESS || currentStepStatus === StepStatus.VALIDATED;
-  };
 
+    const currentStepStatus = progress[currentStepNumber - 1];
+    // Allow moving forward if the step is in progress or already validated
+    if (currentStepStatus === StepStatus.IN_PROGRESS || currentStepStatus === StepStatus.VALIDATED) return true;
+
+    // If the current step was rejected, allow proceeding when user has provided data for the step.
+    // This avoids flashing an error toast before backend updates the progress back to IN_PROGRESS.
+    const hasDataForStep = (stepNumber: number) => {
+      const dataObject = stepNumber === 1
+        ? step1Data?.dataObject
+        : stepNumber === 2
+        ? step2Data?.dataObject
+        : stepNumber === 3
+        ? step3Data?.dataObject
+        : undefined;
+      return !!(dataObject && typeof dataObject === 'object' && Object.keys(dataObject as Record<string, unknown>).length > 0);
+    };
+
+    if (currentStepStatus === StepStatus.REJECTED && currentStepNumber >= 1 && currentStepNumber <= 3) {
+      return hasDataForStep(currentStepNumber);
+    }
+
+    return false;
+  };
 
   const REQUIRED_DOCUMENTS = [
     DocumentType.CNI_RECTO,

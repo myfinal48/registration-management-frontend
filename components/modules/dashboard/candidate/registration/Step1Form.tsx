@@ -18,7 +18,6 @@ import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-// Liste des nationalités autorisées alignée sur Step1Data (types/registration.ts)
 const step1Nationalities = [
   "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
   "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Maroc",
@@ -53,7 +52,6 @@ interface Step1FormProps {
   status?: string | null
 }
 
-// Helper pour extraire le message d'erreur de manière type-safe
 function extractErrorMessage(error: unknown): string {
   if (
     typeof error === "object" &&
@@ -71,7 +69,6 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(1);
   const isStepRejected = stepData?.status === 'REJECTED';
 
-  // Forcer le mode édition si l'étape est refusée, sinon commencer en mode non-édition
   const [isEditMode, setIsEditMode] = useState(false); // Initialiser à false pour éviter un rendu incohérent
 
   useEffect(() => {
@@ -117,10 +114,8 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   useEffect(() => {
     if (initialData) {
       form.reset(initialData);
-      // Si on a des données existantes, on commence en mode lecture
       setIsEditMode(false);
     } else {
-      // Si pas de données, on commence en mode édition
       setIsEditMode(true);
     }
   }, [initialData, form]);
@@ -250,7 +245,6 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                   </FormItem>
                 )}
               />
-              {/* Prénoms dynamiques */}
               <FormLabel>Prénom(s) *</FormLabel>
               {fields.map((f, idx) => (
                 <FormField
@@ -281,7 +275,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sexe *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -316,7 +310,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Nationalité *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner votre nationalité" />
@@ -353,7 +347,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type de pièce d&apos;identité *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -371,10 +365,9 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
               />
             </div>
             <div className="w-full flex justify-between mt-8 gap-4">
-              {/* Boutons de navigation par défaut */}
               {!isEditMode && isUpdate && (
                 <>
-                  <div></div> {/* Spacer pour aligner le bouton suivant à droite */}
+                  <div></div>
                   <div className="flex gap-4">
                     <Button 
                       type="button" 
@@ -393,7 +386,6 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 </>
               )}
               
-              {/* Boutons d'édition */}
               {(isEditMode || !isUpdate) && (
                 <>
                   {isEditMode && isUpdate && (

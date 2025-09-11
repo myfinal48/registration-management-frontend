@@ -20,12 +20,33 @@ import { toast } from "sonner";
 import { Edit, ChevronRight, ChevronLeft } from "lucide-react";
 import { stepsCountries as diplomaCountries } from "@/lib/constants"
 
+// Normalize strings to handle accents and case differences
+const normalize = (str: string) => 
+  str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+// Find matching option in array using normalization
+function findMatchingOption<T extends readonly string[]>(
+  backendValue: string, 
+  options: T, 
+  fallback: T[number]
+): T[number] {
+  const normalizedBackend = normalize(backendValue);
+  const match = options.find(option => normalize(option) === normalizedBackend);
+  return match || fallback;
+}
+
+// Central option tables used across schema, mapping and UI
+const HONORS_OPTIONS = [
+  "Excellent","Très bien", "Bien", "Assez bien", "Passable", "Sans mention", "Autre"
+] as const;
+
+const EDUCATION_LEVELS = [
+  "Baccalauréat", "BTS/DUT", "Licence", "Master", "Doctorat", "Autre"
+] as const;
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise").max(200, "Nom d'école trop long"),
-  educationLevel: z.enum([
-    "Baccalauréat", "BTS/DUT", "Licence", "Master", "Doctorat", "Autre"
-  ]),
+  educationLevel: z.enum(EDUCATION_LEVELS),
   graduationYear: z.string()
     .regex(/^\d{4}$/, "Année d'obtention invalide (AAAA)")
     .refine((year) => {
@@ -33,9 +54,7 @@ const step3Schema = z.object({
       const currentYear = new Date().getFullYear();
       return yearNum >= 1950 && yearNum <= currentYear;
     }, "Année d'obtention invalide"),
-  honors: z.enum([
-    "Excellent","Très bien", "Bien", "Assez bien", "Passable", "Sans mention", "Autre"
-  ]),
+  honors: z.enum(HONORS_OPTIONS),
   diplomaCountry: z.enum(diplomaCountries),
 })
 
@@ -78,12 +97,14 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
     if (stepData && stepData.dataObject) {
       try {
         const data = stepData.dataObject as Step3Data;
-        return {
+        
+        const mappedData = {
           ...data,
-          diplomaCountry: (diplomaCountries as readonly string[]).includes(data.diplomaCountry)
-            ? (data.diplomaCountry as Step3FormValues["diplomaCountry"])
-            : "Autre",
+          diplomaCountry: findMatchingOption(data.diplomaCountry, diplomaCountries, "Autre") as Step3FormValues["diplomaCountry"],
+          honors: findMatchingOption(data.honors, HONORS_OPTIONS, "Sans mention") as Step3FormValues["honors"],
+          educationLevel: findMatchingOption(data.educationLevel, EDUCATION_LEVELS, "Baccalauréat") as Step3FormValues["educationLevel"],
         };
+        return mappedData;
       } catch (error) {
         console.error('Erreur lors de la transformation des données initiales:', error as Error);
         toast.error('Erreur lors du chargement des données sauvegardées');
@@ -91,26 +112,24 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
     }
     return undefined;
   }, [stepData]);
+  const defaultValues = useMemo<Step3FormValues>(() => ({
+    previousSchool: initialData?.previousSchool ?? "",
+    educationLevel: (initialData?.educationLevel as Step3FormValues["educationLevel"]) ?? "Baccalauréat",
+    graduationYear: initialData?.graduationYear ?? "",
+    honors: (initialData?.honors as Step3FormValues["honors"]) ?? "Sans mention",
+    diplomaCountry: (initialData?.diplomaCountry as Step3FormValues["diplomaCountry"]) ?? "Cameroun",
+  }), [initialData]);
+
   const form = useForm<Step3FormValues>({
     resolver: zodResolver(step3Schema),
-    defaultValues: {
-      previousSchool: "",
-      educationLevel: "Baccalauréat",
-      graduationYear: "",
-      honors: "Sans mention",
-      diplomaCountry: "Cameroun",
-    },
-    mode: "onTouched"
+    values: defaultValues,
+    mode: "onTouched",
   })
 
   useEffect(() => {
-    if (initialData) {
-      form.reset(initialData);
-      setIsEditMode(false);
-    } else {
-      setIsEditMode(true);
-    }
-  }, [initialData, form]);
+    // Toggle edit mode based on presence of saved data (no reset needed since values are controlled)
+    setIsEditMode(!initialData ? true : false);
+  }, [initialData]);
 
   const saveStep3 = useSaveStep3();
   const updateStep = useUpdateStep(3);
@@ -210,7 +229,7 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Form {...form}>
+        <Form {...form} key={`step3-form-${stepData?.version ?? 'v0'}`}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-row flex-wrap gap-6 items-start">
             <div className="flex flex-col gap-6 min-w-[250px] flex-1">
               <FormField
@@ -232,34 +251,18 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Niveau d&apos;éducation *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un niveau" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Baccalauréat">Baccalauréat</SelectItem>
-                        <SelectItem value="BTS/DUT">BTS/DUT</SelectItem>
-                        <SelectItem value="Licence">Licence</SelectItem>
-                        <SelectItem value="Master">Master</SelectItem>
-                        <SelectItem value="Doctorat">Doctorat</SelectItem>
-                        <SelectItem value="Autre">Autre</SelectItem>
+                        {EDUCATION_LEVELS.map(opt => (
+                          <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="graduationYear"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Année d&apos;obtention *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="2023" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -272,20 +275,16 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Mention *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner une mention" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Excellent">Excellent</SelectItem>
-                        <SelectItem value="Très bien">Très bien</SelectItem>
-                        <SelectItem value="Bien">Bien</SelectItem>
-                        <SelectItem value="Assez bien">Assez bien</SelectItem>
-                        <SelectItem value="Passable">Passable</SelectItem>
-                        <SelectItem value="Sans mention">Sans mention</SelectItem>
-                        <SelectItem value="Autre">Autre</SelectItem>
+                        {HONORS_OPTIONS.map(opt => (
+                          <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -298,31 +297,16 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pays du diplôme *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un pays" />
                         </SelectTrigger>
                       </FormControl>
-                     <SelectContent>
-                         <SelectItem value="Cameroun">Cameroun</SelectItem>
-                        <SelectItem value="Tchad">Tchad</SelectItem>
-                        <SelectItem value="Centre-Afrique">Centre Afrique</SelectItem>
-                        <SelectItem value="Guinée">Guinée</SelectItem>
-                        <SelectItem value="Gabon">Gabon</SelectItem>
-                        <SelectItem value="RDC">RDC</SelectItem>
-                        <SelectItem value="Libéria">Liberia</SelectItem>
-                        <SelectItem value="Sao-tomé">Sao tomé</SelectItem>
-                        <SelectItem value="Nigéria">Nigéria</SelectItem>
-                        <SelectItem value="Gunée-Equatoriale">Gunée Equatoriale</SelectItem>
-                        <SelectItem value="Congo">Congo</SelectItem>
-                        <SelectItem value="Comore">Comore</SelectItem>
-                        <SelectItem value="Maroc">Maroc</SelectItem>
-                        <SelectItem value="Algérie">Algérie</SelectItem>
-                        <SelectItem value="Tunisie">Tunisie</SelectItem>
-                        <SelectItem value="Sénégal">Sénégal</SelectItem>
-                        <SelectItem value="Côte d'Ivoire">Côte d&apos;Ivoire</SelectItem>
-                        <SelectItem value="Autre">Autre</SelectItem>
+                      <SelectContent>
+                        {diplomaCountries.map(country => (
+                          <SelectItem key={country} value={country}>{country}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />

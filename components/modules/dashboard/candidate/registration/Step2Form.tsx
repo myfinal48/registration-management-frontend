@@ -59,7 +59,6 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(2);
   const isStepRejected = stepData?.status === 'REJECTED';
 
-  // Forcer le mode édition si l'étape est refusée, sinon commencer en mode non-édition
   const [isEditMode, setIsEditMode] = useState(false);
 
   useEffect(() => {
@@ -72,11 +71,16 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
     if (stepData && stepData.dataObject) {
       try {
         const data = stepData.dataObject as Step2Data;
+        const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        const findMatch = <T extends readonly string[]>(value: string, options: T, fallback: T[number]) => {
+          const nv = normalize(value);
+          const match = options.find(opt => normalize(opt) === nv);
+          return (match || fallback) as T[number];
+        };
+
         return {
           ...data,
-          country: (stepsCountries as readonly string[]).includes(data.country)
-            ? (data.country as Step2FormValues["country"])
-            : "Autre",
+          country: findMatch(data.country, stepsCountries, "Autre") as Step2FormValues["country"],
         };
       } catch (error) {
         console.error('Erreur lors de la transformation des données initiales:', error as Error);
@@ -85,33 +89,29 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
     }
     return undefined;
   }, [stepData]);
+  const defaultValues = useMemo<Step2FormValues>(() => ({
+    phone: initialData?.phone ?? "",
+    email: initialData?.email ?? "",
+    address: initialData?.address ?? "",
+    country: (initialData?.country as Step2FormValues["country"]) ?? "Cameroun",
+    city: initialData?.city ?? "",
+    district: initialData?.district ?? "",
+  }), [initialData]);
+
   const form = useForm<Step2FormValues>({
     resolver: zodResolver(step2Schema),
-    defaultValues: {
-      phone: "",
-      email: "",
-      address: "",
-      country: "Cameroun",
-      city: "",
-      district: "",
-    },
+    values: defaultValues,
     mode: "onTouched"
   })
 
   useEffect(() => {
-    if (initialData) {
-      form.reset(initialData);
-      setIsEditMode(false);
-    } else {
-      setIsEditMode(true);
-    }
-  }, [initialData, form]);
+    setIsEditMode(!initialData ? true : false);
+  }, [initialData]);
 
   const saveStep2 = useSaveStep2();
   const updateStep = useUpdateStep(2);
 
   const isUpdate = Boolean(stepData && stepData.dataObject);
-  
 
   const { getActiveSessions } = useSessions();
   const activeSession = getActiveSessions?.data?.[0];
@@ -255,31 +255,16 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pays *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un pays" />
                         </SelectTrigger>
                       </FormControl>
-                     <SelectContent>
-                         <SelectItem value="Cameroun">Cameroun</SelectItem>
-                        <SelectItem value="Tchad">Tchad</SelectItem>
-                        <SelectItem value="Centre-Afrique">Centre Afrique</SelectItem>
-                        <SelectItem value="Guinée">Guinée</SelectItem>
-                        <SelectItem value="Gabon">Gabon</SelectItem>
-                        <SelectItem value="RDC">RDC</SelectItem>
-                        <SelectItem value="Libéria">Liberia</SelectItem>
-                        <SelectItem value="Sao-tomé">Sao tomé</SelectItem>
-                        <SelectItem value="Nigéria">Nigéria</SelectItem>
-                        <SelectItem value="Gunée-Equatoriale">Gunée Equatoriale</SelectItem>
-                        <SelectItem value="Congo">Congo</SelectItem>
-                        <SelectItem value="Comore">Comore</SelectItem>
-                        <SelectItem value="Maroc">Maroc</SelectItem>
-                        <SelectItem value="Algérie">Algérie</SelectItem>
-                        <SelectItem value="Tunisie">Tunisie</SelectItem>
-                        <SelectItem value="Sénégal">Sénégal</SelectItem>
-                        <SelectItem value="Côte d'Ivoire">Côte d&apos;Ivoire</SelectItem>
-                        <SelectItem value="Autre">Autre</SelectItem>
+                      <SelectContent>
+                        {stepsCountries.map(country => (
+                          <SelectItem key={country} value={country}>{country}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -314,7 +299,6 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
               />
             </div>
             <div className="w-full flex justify-between mt-4">
-              {/* Mode lecture avec données existantes */}
               {!isEditMode && isUpdate && (
                 <>
                   <Button type="button" variant="outline" onClick={onPrevious}>
@@ -339,7 +323,6 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
                 </>
               )}
               
-              {/* Mode édition */}
               {(isEditMode || !isUpdate) && (
                 <>
                   <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>
