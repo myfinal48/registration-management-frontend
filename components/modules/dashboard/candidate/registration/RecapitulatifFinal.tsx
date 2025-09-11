@@ -6,6 +6,7 @@ import type {ApplicationSubmissionResponseDTO } from "@/types";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useRegistrationStep } from "@/hooks/useRegistration";
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useApplicationDocuments } from "@/hooks/useDocuments";
 import { useActiveMajors } from "@/hooks/useMajors";
@@ -19,6 +20,7 @@ interface RecapitulatifFinalProps {
 }
 
 export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Readonly<RecapitulatifFinalProps>) {
+
   // const { data: submissionStatus } = useSubmissionStatus(); // plus utilisé
   const submitMutation = useSubmitApplication();
   const { data: step1Data } = useRegistrationStep(1);
@@ -27,10 +29,12 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   const { data: documents = [] } = useApplicationDocuments(applicationId);
   const { data: majors = [] } = useActiveMajors();
   const { data: applicationData, isLoading: isApplicationLoading } = useMyApplicationBySession(sessionId);
+  const queryClient = useQueryClient();
 
   const [primaryMajorId, setPrimaryMajorId] = useState<number | undefined>(undefined);
   const [secondaryMajorId, setSecondaryMajorId] = useState<number | undefined>(undefined);
   const [lastResponse, setLastResponse] = useState<ApplicationSubmissionResponseDTO | null>(null);
+  const [justSubmitted, setJustSubmitted] = useState(false);
 
   // Initialiser les filières depuis applicationData
   useEffect(() => {
@@ -45,9 +49,10 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   const isAlreadySubmitted = applicationData?.applicationStatus === "SUBMITTED" || 
                               applicationData?.applicationStatus === "APPROVED" || 
                               applicationData?.applicationStatus === "PAID";
+  const isAlreadySubmittedOrLocal = isAlreadySubmitted || justSubmitted;
   const isSubmitting = submitMutation.isPending || isApplicationLoading;
   // Désactive seulement si pas de filière principale, soumission en cours ou déjà soumise
-  const isSubmissionDisabled = !primaryMajorId || isSubmitting || isAlreadySubmitted;
+  const isSubmissionDisabled = !primaryMajorId || isSubmitting || isAlreadySubmittedOrLocal;
 
   // Formatage des prénoms cohérent
   const formatFirstNames = (firstNames: unknown): string => {
@@ -74,13 +79,17 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
         onSuccess: (res) => {
           setLastResponse(res);
           if (res.readyForSubmission) {
+            setJustSubmitted(true);
+            if (sessionId) {
+              queryClient.invalidateQueries({ queryKey: ["my-application-session", sessionId] });
+            }
+            queryClient.invalidateQueries({ queryKey: ["my-applications"] });
             toast.success(res.message || "Candidature soumise avec succès !");
           } else {
             toast.error(res.message || "Impossible de soumettre la candidature.");
           }
         },
         onError: (error) => {
-          console.error('Erreur lors de la soumission:', error);
           const errorMessage = extractErrorMessage(error);
           toast.error(errorMessage);
         },
@@ -161,34 +170,34 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
             ) : <span className="text-muted-foreground">Non renseigné</span>}
           </div>
           <div className="mb-4">
-  <div className="font-semibold mb-1">Documents</div>
-  <div className="grid gap-1">
-    {documents && documents.length > 0 ? (
-      documents.map((doc) => (
-        <div key={doc.id} className="">
-          <div className="mb-2">
-          <span className="w-full text-center text-xs mr-2">
-              {doc.status === "NOT_UPLOADED" || !doc.fileName ? "Non déposé" : doc.fileName}
-            </span>
-            <Badge variant={doc.status === "VALIDATED" ? "default" : doc.status === "REJECTED" ? "destructive" : "outline"}>{
-              doc.status === "VALIDATED"
-                ? "Validé"
-                : doc.status === "REJECTED"
-                ? "Rejeté"
-                : doc.status === "PENDING"
-                ? "En attente"
-                : doc.status || "Non déposé"
-            }</Badge>
+            <div className="font-semibold mb-1">Documents</div>
+            <div className="grid gap-1">
+              {documents && documents.length > 0 ? (
+                documents.map((doc) => (
+                  <div key={doc.id} className="">
+                    <div className="mb-2">
+                      <span className="w-full text-center text-xs mr-2">
+                        {doc.status === "NOT_UPLOADED" || !doc.fileName ? "Non déposé" : doc.fileName}
+                      </span>
+                      <Badge variant={doc.status === "VALIDATED" ? "default" : doc.status === "REJECTED" ? "destructive" : "outline"}>{
+                        doc.status === "VALIDATED"
+                          ? "Validé"
+                          : doc.status === "REJECTED"
+                          ? "Rejeté"
+                          : doc.status === "PENDING"
+                          ? "En attente"
+                          : doc.status || "Non déposé"
+                      }</Badge>
 
+                    </div>
+
+                  </div>
+                ))
+              ) : (
+                <div className="text-muted-foreground col-span-3">Aucun document déposé</div>
+              )}
+            </div>
           </div>
-
-        </div>
-      ))
-    ) : (
-      <div className="text-muted-foreground col-span-3">Aucun document déposé</div>
-    )}
-  </div>
-</div>
           <div className="mb-4">
             <div className="font-semibold mb-1">Choix des filières</div>
             <div className="flex flex-col gap-4">
@@ -198,7 +207,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
                   value={primaryMajorId !== undefined ? String(primaryMajorId) : ""}
                   onValueChange={val => onPrimaryMajorChange(Number(val))}
                   required
-                  disabled={isAlreadySubmitted}
+                  disabled={isAlreadySubmittedOrLocal}
                 >
                   <SelectTrigger id="primary-major" className="w-full">
                     <SelectValue placeholder="Sélectionner une filière principale" />
@@ -216,7 +225,7 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
                   <Select
                     value={secondaryMajorId !== undefined ? String(secondaryMajorId) : "none"}
                     onValueChange={val => onSecondaryMajorChange(val === "none" ? undefined : Number(val))}
-                    disabled={isAlreadySubmitted}
+                    disabled={isAlreadySubmittedOrLocal}
                   >
                     <SelectTrigger id="secondary-major" className="w-full">
                       <SelectValue placeholder="Aucune" />
@@ -235,18 +244,18 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
           <div className="flex justify-between mt-6 flex-col sm:flex-row gap-4">
             <Button variant="outline" onClick={onPrevious} type="button">Retour</Button>
             <div className="flex flex-col items-end w-full sm:w-auto">
-              {!primaryMajorId && !isAlreadySubmitted && (
+              {!primaryMajorId && !isAlreadySubmittedOrLocal && (
                 <div className="mb-2 text-sm text-destructive text-right max-w-md">
                   Veuillez sélectionner une filière principale pour pouvoir soumettre.
                 </div>
               )}
-              {isAlreadySubmitted && (
+              {isAlreadySubmittedOrLocal && (
                 <div className="mb-2 text-sm text-green-600 dark:text-green-500 text-right max-w-md">
                   Candidature déjà soumise avec succès !
                 </div>
               )}
               <Button onClick={handleSubmit} disabled={isSubmissionDisabled}>
-                {isAlreadySubmitted 
+                {isAlreadySubmittedOrLocal 
                   ? "✅ Candidature déjà soumise" 
                   : isSubmitting 
                   ? "Soumission en cours..." 

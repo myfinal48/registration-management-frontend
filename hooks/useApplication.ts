@@ -258,7 +258,6 @@ export function useValidateApplication() {
     mutationFn: (validationData: ApplicationValidationDTO) => 
       applicationService.validateApplication(validationData.id, validationData.status, validationData.comment),
     onSuccess: (data, variables) => {
-      toast.success(data || `Candidature ${variables.status.toLowerCase()}e avec succès`);
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.ById(variables.id) });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.Assigned });
@@ -274,9 +273,6 @@ export function useValidateApplication() {
       queryClient.invalidateQueries({ queryKey: ['applicationDetails', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['myApplicationDetails', variables.id] });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.MyApplications });
-    },
-    onError: (err: AxiosError<{ message?: string }>) => {
-      toast.error(err?.response?.data?.message || "Erreur lors de la validation de la candidature");
     },
   });
 }

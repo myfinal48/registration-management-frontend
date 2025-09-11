@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/axios";
 import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress, ApplicationValidationDTO, StepStatusDTO, ApplicationDetailsDTO } from "@/types";
+import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress, ApplicationDetailsDTO } from "@/types";
 
 const BASE_URL = "/applications";
 
@@ -49,9 +49,19 @@ export const applicationService = {
     }
 
     const url = `/applications/submit/${id}?${params.toString()}`;
-    console.log('Submitting with URL:', url);
     const response = await apiClient.post(url);
-    return response.data;
+    const data = response.data as Partial<ApplicationSubmissionResponseDTO> | undefined;
+    if (data && typeof data === 'object' && 'readyForSubmission' in data) {
+      return data as ApplicationSubmissionResponseDTO;
+    }
+    return {
+      readyForSubmission: true,
+      message: typeof data === 'string' ? data : 'Candidature soumise avec succès',
+      missing: [],
+      steps: [],
+      documents: [],
+      majors: [],
+    } as ApplicationSubmissionResponseDTO;
   },
   async revertApplication(userId: number): Promise<unknown> {
     const { data } = await apiClient.post<unknown>(`${BASE_URL}/revert/${userId}`);
