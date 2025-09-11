@@ -254,7 +254,7 @@ export function useUserStepsProgress(userId: number) {
 }
 
 export function useValidateApplication() {
-  return useMutation({
+  return useMutation<string, AxiosError<{ message?: string } | undefined>, ApplicationValidationDTO>({
     mutationFn: (validationData: ApplicationValidationDTO) => 
       applicationService.validateApplication(validationData.id, validationData.status, validationData.comment),
     onSuccess: (data, variables) => {

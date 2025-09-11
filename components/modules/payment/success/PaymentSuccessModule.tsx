@@ -42,7 +42,7 @@ export function PaymentSuccessModule() {
 
   if (isVerifying) {
     return (
-      <div className="flex justify-center items-center min-h-[400px]">
+      <div className="flex justify-center items-center min-h-[400px] h-[100vh]">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
           <p>Vérification du paiement...</p>
@@ -52,7 +52,7 @@ export function PaymentSuccessModule() {
   }
 
   return (
-    <div className="max-w-md mx-auto mt-8">
+    <div className="max-w-md mx-auto mt-8 h-[100vh] flex items-center justify-center">
       <Card>
         <CardHeader className="text-center">
           <div className="mx-auto mb-4">
@@ -67,12 +67,6 @@ export function PaymentSuccessModule() {
             <span className="font-mono break-all">{sessionId}</span>
           </p>
           <div className="space-y-2">
-            <Button 
-              onClick={() => router.push(`/payment/confirmation?session_id=${sessionId}`)} 
-              className="w-full"
-            >
-              Voir le statut de paiement
-            </Button>
             <Button 
               onClick={() => router.push("/dashboard")} 
               variant="outline" 

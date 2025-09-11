@@ -40,11 +40,6 @@ export const createColumns = (
   getCandidateName: (payment: PaymentDTO) => string
 ): ColumnDef<PaymentDTO>[] => [
   {
-    accessorKey: "id",
-    header: "ID",
-    cell: ({ row }) => <span className="font-medium">#{row.getValue("id")}</span>,
-  },
-  {
     id: "candidateName",
     header: "Candidat",
     cell: ({ row }) => {
