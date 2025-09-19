@@ -52,7 +52,6 @@ export function PaymentModule() {
     hasCompletedPayment, 
     hasPendingPayment,
     isLoading: isLoadingPayment,
-    refreshPaymentData
   } = usePaymentManager();
   
   const isLoading = isLoadingData || isLoadingPayment;

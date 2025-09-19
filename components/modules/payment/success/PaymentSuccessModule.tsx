@@ -22,13 +22,10 @@ export function PaymentSuccessModule() {
         return;
       }
 
-      // Déclencher le webhook Stripe manuellement
       await triggerStripeWebhook.mutateAsync(sessionId);
       
-      // Attendre un peu puis vérifier le statut
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      // Vérifier le statut plusieurs fois
       for (let i = 0; i < 3; i++) {
         await checkPaymentStatus.mutateAsync();
         await new Promise(resolve => setTimeout(resolve, 1000));

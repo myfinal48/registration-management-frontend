@@ -7,13 +7,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle, RefreshCw, Eye } from "lucide-react";
+import { CheckCircle, Eye } from "lucide-react";
 import { usePaymentManager } from "@/hooks/usePaymentManager";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 export function PaymentSuccessDetails() {
   const [isOpen, setIsOpen] = useState(false);
-  const { currentPayment, refreshPaymentData } = usePaymentManager();
+  const { currentPayment } = usePaymentManager();
 
   if (!currentPayment || currentPayment.status !== 'COMPLETED') {
     return null;

@@ -19,10 +19,8 @@ import { ApplicationValidationDialog } from "@/components/modules/dashboard/agen
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/global";
 import { StepValidationDialog, StepDisplay } from "@/components/modules/dashboard/agent/application";
-// useApplicationDetails imported above
 import type { DocumentDTO } from "@/types/application";
 
-// --- Extracted helpers to reduce nesting and avoid inner component definitions ---
 const badgeVariant = (status: StepStatus) => {
   switch (status) {
     case StepStatus.VALIDATED: return "default" as const;

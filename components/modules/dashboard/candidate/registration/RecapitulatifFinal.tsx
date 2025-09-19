@@ -21,7 +21,6 @@ interface RecapitulatifFinalProps {
 
 export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Readonly<RecapitulatifFinalProps>) {
 
-  // const { data: submissionStatus } = useSubmissionStatus(); // plus utilisé
   const submitMutation = useSubmitApplication();
   const { data: step1Data } = useRegistrationStep(1);
   const { data: step2Data } = useRegistrationStep(2);
@@ -36,10 +35,8 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
   const [lastResponse, setLastResponse] = useState<ApplicationSubmissionResponseDTO | null>(null);
   const [justSubmitted, setJustSubmitted] = useState(false);
 
-  // Initialiser les filières depuis applicationData
   useEffect(() => {
     if (applicationData) {
-      // Typage explicite pour extraire les IDs
       const { primaryMajorId, secondaryMajorId } = applicationData as { primaryMajorId?: number; secondaryMajorId?: number };
       setPrimaryMajorId(primaryMajorId || undefined);
       setSecondaryMajorId(secondaryMajorId || undefined);
@@ -51,10 +48,8 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
                               applicationData?.applicationStatus === "PAID";
   const isAlreadySubmittedOrLocal = isAlreadySubmitted || justSubmitted;
   const isSubmitting = submitMutation.isPending || isApplicationLoading;
-  // Désactive seulement si pas de filière principale, soumission en cours ou déjà soumise
   const isSubmissionDisabled = !primaryMajorId || isSubmitting || isAlreadySubmittedOrLocal;
 
-  // Formatage des prénoms cohérent
   const formatFirstNames = (firstNames: unknown): string => {
     if (!Array.isArray(firstNames)) return "";
     return firstNames.map((name: unknown) => typeof name === 'string' ? name : (name as { value: string }).value).join(", ");
@@ -97,7 +92,6 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
     );
   };
 
-  // Helper pour extraire le message d'erreur de manière type-safe
   function extractErrorMessage(error: unknown): string {
     if (
       typeof error === "object" &&
@@ -119,7 +113,6 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
     return "Erreur lors de la soumission.";
   }
 
-  // Cast typé pour éviter l'erreur ReactNode
   const step1 = step1Data?.dataObject as Step1Data | undefined;
   const step2 = step2Data?.dataObject as Step2Data | undefined;
   const step3 = step3Data?.dataObject as Step3Data | undefined;
@@ -262,7 +255,6 @@ export function RecapitulatifFinal({sessionId, onPrevious, applicationId }: Read
                   : "Soumettre ma candidature"
                 }
               </Button>
-              {/* Messages d'erreur centralisés */}
               {lastResponse && !lastResponse.readyForSubmission && (
                 <div className="mt-2 text-sm">
                   {lastResponse.message && (

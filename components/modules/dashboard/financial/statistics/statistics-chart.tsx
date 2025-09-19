@@ -68,7 +68,6 @@ export function StatisticsChart({ data }: Readonly<StatisticsChartProps>) {
 
   const expected = Number(data.expectedAmount ?? 0)
   const received = Number(data.receivedAmount ?? 0)
-  const remaining = Math.max(expected - received, 0)
 
   const amountData = [
     {

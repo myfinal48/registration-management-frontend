@@ -1,4 +1,3 @@
-// Types pour la gestion des documents
 
 export enum DocumentType {
   CNI_RECTO = "CNI_RECTO",

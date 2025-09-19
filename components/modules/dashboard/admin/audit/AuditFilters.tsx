@@ -86,7 +86,7 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
       from: "",
       to: "",
     })
-    onSearch() // Ajouté pour recharger la liste après reset
+    onSearch() 
   }
 
   const hasActiveFilters = Object.values(filters).some((value) => value !== undefined && value !== "")
@@ -123,7 +123,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* User ID */}
               <FormField
                 control={form.control}
                 name="userId"
@@ -141,7 +140,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* User Role */}
               <FormField
                 control={form.control}
                 name="userRole"
@@ -168,7 +166,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* Action Type */}
               <FormField
                 control={form.control}
                 name="actionType"
@@ -195,7 +192,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* Success Status */}
               <FormField
                 control={form.control}
                 name="success"
@@ -219,7 +215,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* Date From */}
               <FormField
                 control={form.control}
                 name="from"

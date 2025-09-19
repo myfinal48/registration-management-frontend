@@ -261,7 +261,6 @@ export function useValidateApplication() {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.ById(variables.id) });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.Assigned });
-      // Keep agent/candidate details pages in sync immediately
       queryClient.setQueryData(['applicationDetails', variables.id], (prev: ApplicationDetailsDTO | undefined) => {
         if (!prev) return prev;
         return { ...prev, application: { ...prev.application, applicationStatus: variables.status } };
@@ -293,21 +292,16 @@ export function useForceSubmitApplication() {
   });
 }
 
-/**
- * Hook to get complete application details for agent validation
- */
 export function useApplicationDetails(id: number) {
   return useQuery<ApplicationDetailsDTO>({
     queryKey: ['applicationDetails', id],
     queryFn: () => applicationService.getApplicationDetails(id),
     enabled: !!id,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
   });
 }
 
-/**
- * Candidate-owned details (ownership enforced in backend)
- */
+
 export function useMyApplicationDetails(id: number) {
   return useQuery<ApplicationDetailsDTO>({
     queryKey: ['myApplicationDetails', id],

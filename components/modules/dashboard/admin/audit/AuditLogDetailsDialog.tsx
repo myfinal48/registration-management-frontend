@@ -88,7 +88,6 @@ export function AuditLogDetailsDialog({ open, onOpenChange, auditLog }: AuditLog
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Status and Action */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               {getStatusIcon(auditLog.success)}
@@ -107,7 +106,6 @@ export function AuditLogDetailsDialog({ open, onOpenChange, auditLog }: AuditLog
 
           <Separator />
 
-          {/* User Information */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <User className="h-5 w-5 text-muted-foreground" />
@@ -131,7 +129,6 @@ export function AuditLogDetailsDialog({ open, onOpenChange, auditLog }: AuditLog
 
           <Separator />
 
-          {/* Action Information */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Clock className="h-5 w-5 text-muted-foreground" />
@@ -157,7 +154,6 @@ export function AuditLogDetailsDialog({ open, onOpenChange, auditLog }: AuditLog
             </div>
           </div>
 
-          {/* Target Information */}
           {auditLog.target && (
             <>
               <Separator />
@@ -184,7 +180,6 @@ export function AuditLogDetailsDialog({ open, onOpenChange, auditLog }: AuditLog
             </>
           )}
 
-          {/* Details */}
           {auditLog.details && (
             <>
               <Separator />

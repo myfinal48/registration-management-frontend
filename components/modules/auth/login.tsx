@@ -10,11 +10,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator"
 import { toast } from "sonner"
 import { signIn } from "next-auth/react"
-import { openOAuth2Popup } from "@/lib/auth" // Assurez-vous que ce chemin est correct
+import { openOAuth2Popup } from "@/lib/auth"
 import { useRouter,useSearchParams } from "next/navigation"
-import { useState, useEffect } from "react" // Import useEffect
+import { useState, useEffect } from "react"
 import { Info, User, Shield, Eye, EyeOff, Clipboard } from "lucide-react"
-import { SubmitButton } from "@/components/global" // Assurez-vous que ce composant existe
+import { SubmitButton } from "@/components/global"
 
 const LoginSchema = z.object({
     email: z.string().email("Valid email is required"),

@@ -140,11 +140,11 @@ export function DocumentCard({
       )}
       {isValidated ? (
         <div className="w-full mt-2 text-sm text-muted-foreground text-center">
-          Ce document a été validé. Le téléversement n'est plus autorisé.
+          {"Ce document a été validé. Le téléversement n'est plus autorisé."}
         </div>
       ) : isPendingStatus ? (
         <div className="w-full mt-2 text-sm text-muted-foreground text-center">
-          Ce document est en attente de validation. Le téléversement n'est pas autorisé pour le moment.
+          {"Ce document est en attente de validation. Le téléversement n'est pas autorisé pour le moment."}
         </div>
       ) : (
         <Form {...form}>

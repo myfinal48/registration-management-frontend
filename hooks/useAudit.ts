@@ -8,7 +8,7 @@ export function useAuditLogs(filters: AuditLogFilters = {}, enabled = true) {
     queryKey: AuditCacheKeys.Search(filters),
     queryFn: () => auditService.searchAuditLogs(filters),
     enabled,
-    staleTime: 2 * 60 * 1000, // 2 minutes (audit data changes frequently)
+    staleTime: 2 * 60 * 1000,
   })
 }
 

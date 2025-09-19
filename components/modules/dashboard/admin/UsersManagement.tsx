@@ -27,7 +27,6 @@ const userSchema = z.object({
   password: z.union([z.string().length(0), z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères")]).optional().transform(value => value === "" ? undefined : value),
   confirmPassword: z.string().optional(),
 }).refine((data) => {
-  // Si password est défini, confirmPassword doit être égal à password
   if (data.password) {
     return data.password === data.confirmPassword;
   }
@@ -63,7 +62,6 @@ export function UsersManagement() {
     },
   });
 
-  // Ouvre le modal de création
   const handleOpenCreate = () => {
     setEditMode(false);
     setSelectedUser(null);
@@ -71,7 +69,6 @@ export function UsersManagement() {
     setOpen(true);
   };
 
-  // Ouvre le modal d'édition
   const handleOpenEdit = (user: User) => {
     setEditMode(true);
     setSelectedUser(user);
@@ -87,7 +84,6 @@ export function UsersManagement() {
     setOpen(true);
   };
 
-  // Soumission du formulaire
   const onSubmit = (values: UserFormType) => {
     try {
       if (editMode && selectedUser) {
@@ -127,7 +123,6 @@ export function UsersManagement() {
     }
   };
 
-  // Suppression
   const handleDelete = async () => {
     if (deleteId) {
       await deleteUser.mutateAsync(deleteId).then(() => {
@@ -163,7 +158,6 @@ export function UsersManagement() {
         )}
       </CardContent>
 
-      {/* Modal création/édition */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -278,7 +272,6 @@ export function UsersManagement() {
                       </FormItem>
                     )}
                   />
-                  {/* Champ de confirmation du mot de passe, affiché seulement si un mot de passe est saisi */}
                   {form.watch("password") && (
                     <FormField
                       control={form.control}
@@ -332,7 +325,6 @@ export function UsersManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Modal de confirmation suppression */}
       <Dialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <DialogContent>
           <DialogHeader>

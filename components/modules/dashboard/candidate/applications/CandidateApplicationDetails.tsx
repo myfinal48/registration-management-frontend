@@ -9,7 +9,7 @@ import { useApplicationDocuments } from "@/hooks/useDocuments";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Calendar, BookOpen, User, FileText, ArrowLeft } from "lucide-react";
-import type { StepRegistrationDTO, Step1DTO, Step2DTO, Step3DTO } from "@/types";
+import type { StepRegistrationDTO, Step1DTO, Step2DTO, Step3DTO, UploadedDocumentDTO } from "@/types";
 
 export default function CandidateApplicationDetails() {
   const params = useParams();
@@ -131,6 +131,7 @@ export default function CandidateApplicationDetails() {
                   <span className="text-foreground text-sm break-words">{value || "—"}</span>
                 </div>
               );
+              const validationComment = (step as StepRegistrationDTO & { validationComment?: string }).validationComment;
               return (
                 <div
                   key={n}
@@ -172,9 +173,9 @@ export default function CandidateApplicationDetails() {
                     </Section>
                   )}
 
-                  {step.status === "REJECTED" && (step as any).validationComment && (
+                  {step.status === "REJECTED" && validationComment && (
                     <div className="rounded-md border border-destructive/20 bg-destructive/10 text-destructive p-3 text-sm">
-                      Raison du rejet: <span className="font-medium">{String((step as any).validationComment)}</span>
+                      Raison du rejet: <span className="font-medium">{String(validationComment)}</span>
                     </div>
                   )}
                 </div>
@@ -195,10 +196,10 @@ export default function CandidateApplicationDetails() {
             <p className="text-sm text-muted-foreground">Aucun document disponible.</p>
           ) : (
             <ul className="space-y-2">
-              {documents.map((doc) => {
-                const status = (doc as any).status as string | undefined;
-                const reason = (doc as any).validationComment as string | undefined;
-                const type = (doc as any).documentType ?? (doc as any).type;
+              {documents.map((doc: UploadedDocumentDTO) => {
+                const status = doc.status;
+                const reason = doc.validationComment;
+                const type = doc.type;
                 return (
                   <li key={doc.id} className="flex items-center justify-between rounded-md border p-3">
                     <div className="flex flex-col gap-1 w-full">
@@ -225,3 +226,4 @@ export default function CandidateApplicationDetails() {
     </div>
   );
 }
+

@@ -22,8 +22,8 @@ export const applicationService = {
     if (status && status !== 'all') params.status = status;
     if (search) params.search = search;
     if (sort) params.sort = sort;
-    params.full = "true"; // Toujours demander les détails complets
-    params.includeSteps = "true"; // Inclure les données des étapes
+    params.full = "true";
+    params.includeSteps = "true";
 
     const { data } = await apiClient.get<Application[]>(BASE_URL, { params });
     return data;
@@ -75,9 +75,9 @@ export const applicationService = {
       return data;
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 404) {
-        return null; // Pas de candidature trouvée, ce qui est un cas normal
+        return null;
       }
-      throw error; // Renvoyer les autres erreurs
+      throw error;
     }
   },
   async deleteApplication(id: number): Promise<unknown> {
@@ -107,7 +107,6 @@ export const applicationService = {
   },
 
   async getUserStepsProgress(userId: number): Promise<StepProgress[]> {
-    // Utiliser l'endpoint spécifique pour un utilisateur
     const { data } = await apiClient.get(`/steps/user/${userId}/progress`);
     return data;
   },

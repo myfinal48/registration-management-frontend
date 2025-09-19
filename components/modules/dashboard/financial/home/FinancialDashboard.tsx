@@ -32,7 +32,6 @@ export function FinancialDashboard() {
     }, [stats])
 
     const pendingTransactions = useMemo(() => {
-        // Candidatures en attente de paiement = candidatures approuvées
         return stats?.approvedApplicationsCount ?? 0
     }, [stats])
 

@@ -139,5 +139,4 @@ export const createColumns = (
   },
 ];
 
-// Export par défaut pour compatibilité
 export const columns = createColumns(() => {}, () => "Candidat");

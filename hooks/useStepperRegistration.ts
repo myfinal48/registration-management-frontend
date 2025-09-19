@@ -75,13 +75,11 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
         toast.error(`Documents manquants: ${missingDocNames.join(', ')}`);
         return;
       }
-      // If step 4 is already validated and nothing changed, skip backend call
       const step4Status = progress?.[3];
       if (step4Status === StepStatus.VALIDATED) {
         handleNextFromStep4();
         return;
       }
-      // If step 4 is IN_PROGRESS and the current data matches last saved snapshot, skip backend call
       if (step4Status === StepStatus.IN_PROGRESS) {
         const currentSnapshot = buildStep4Snapshot();
         const savedSnapshot = loadStep4Snapshot();
@@ -92,7 +90,6 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
       }
       completeStep4.mutate(undefined, {
         onSuccess: () => {
-          // Save snapshot after successful completion
           const currentSnapshot = buildStep4Snapshot();
           saveStep4Snapshot(currentSnapshot);
           handleNextFromStep4();
@@ -105,12 +102,11 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
     }
   };
 
-  // --- Snapshot helpers for step 4 to avoid redundant backend calls ---
   type Step4Snapshot = {
     step1Ready: boolean;
     step2Ready: boolean;
     step3Ready: boolean;
-    requiredDocs: string[]; // format: `${type}:${fileName || ''}`
+    requiredDocs: string[];
   };
 
   const SNAPSHOT_KEY = applicationId ? `registration_step4_snapshot_${applicationId}` : undefined;
@@ -145,7 +141,6 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
       if (!SNAPSHOT_KEY || typeof window === 'undefined') return;
       window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
     } catch {
-      // ignore storage errors
     }
   };
 
@@ -181,7 +176,6 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
     const previousStepStatus = progress[stepNumber - 2];
     const currentStepStatus = progress[stepNumber - 1];
     
-    // Allow access to rejected steps for modification
     if (currentStepStatus === StepStatus.REJECTED) return true;
     
     return previousStepStatus === StepStatus.IN_PROGRESS || previousStepStatus === StepStatus.VALIDATED;
@@ -191,11 +185,8 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
     if (!progress) return false;
 
     const currentStepStatus = progress[currentStepNumber - 1];
-    // Allow moving forward if the step is in progress or already validated
     if (currentStepStatus === StepStatus.IN_PROGRESS || currentStepStatus === StepStatus.VALIDATED) return true;
 
-    // If the current step was rejected, allow proceeding when user has provided data for the step.
-    // This avoids flashing an error toast before backend updates the progress back to IN_PROGRESS.
     const hasDataForStep = (stepNumber: number) => {
       const dataObject = stepNumber === 1
         ? step1Data?.dataObject

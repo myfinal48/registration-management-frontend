@@ -37,7 +37,6 @@ interface ApplicationDetailProps {
   applicationId: number;
 }
 
-// UI config for step statuses (VALIDATED, IN_PROGRESS, NOT_STARTED)
 const stepStatusUi: Record<StepStatusDTO["status"], { label: string; icon: LucideIcon; color: string }> = {
   VALIDATED: { label: "Validée", icon: CheckCircle, color: "bg-green-100 text-green-800" },
   IN_PROGRESS: { label: "En cours", icon: Clock, color: "bg-yellow-100 text-yellow-800" },

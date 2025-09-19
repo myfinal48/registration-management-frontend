@@ -41,7 +41,6 @@ export interface Step2FormProps {
   status: StepStatus | null
 }
 
-// Helper pour extraire le message d'erreur de manière type-safe
 function extractErrorMessage(error: unknown): string {
   if (
     typeof error === "object" &&

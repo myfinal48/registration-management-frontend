@@ -62,7 +62,6 @@ export function Applications() {
   }, [majors]);
 
   React.useEffect(() => {
-    // Reset to first page when search changes
     setPage(1);
   }, [search]);
 
@@ -82,7 +81,6 @@ export function Applications() {
     return map[status] || "bg-gray-100 text-gray-800";
   };
 
-  // Row component to compute progress exactly like StepperRegistration
   const ApplicationRow: React.FC<{
     a: Application;
     majorMap: Map<number, string>;
@@ -100,7 +98,6 @@ export function Applications() {
       const stepWeight = 25;
       const inProgressWeight = 12.5;
 
-      // Steps 1-3 use data presence + status weighting
       for (let i = 1; i <= 3; i++) {
         const step = steps.find((s) => s.stepNumber === i);
         if (!step) continue;
@@ -111,7 +108,6 @@ export function Applications() {
         else if (step.status === StepStatus.IN_PROGRESS) p += inProgressWeight;
       }
 
-      // Documents proportional progress (same as useStepperRegistration)
       const REQUIRED_DOCUMENTS = [
         DocumentType.CNI_RECTO,
         DocumentType.CNI_VERSO,

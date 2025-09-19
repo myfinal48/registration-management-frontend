@@ -5,10 +5,8 @@ import {
   Users,
   Calendar,
   BarChart3,
-  Settings,
   FileText,
   History,
-  MessageCircle,
   Shield,
 } from "lucide-react"
 

@@ -50,7 +50,6 @@ export function DataTable<TData, TValue>({
     globalFilterFn: (row, _columnId, filterValue) => {
       const search = String(filterValue ?? "").toLowerCase();
       if (!search) return true;
-      // Check all cell values except the 'id' column
       return row.getAllCells().some((cell) => {
         const colId = cell.column.id;
         if (colId === "id") return false;

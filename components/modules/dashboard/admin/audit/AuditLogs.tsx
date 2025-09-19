@@ -21,7 +21,6 @@ export function AuditLogs() {
 
   const handleFiltersChange = (newFilters: AuditLogFilters) => {
     setFilters(newFilters)
-    // Reset search state when filters change significantly
     if (hasSearched) {
       setHasSearched(false)
     }

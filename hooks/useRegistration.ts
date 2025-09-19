@@ -79,7 +79,6 @@ export function useValidateStep(stepIds: number[] = []) {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.StepById(data.id) });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.StepsByIds(stepIds) });
-      // Also refresh overall progress so step status (including step 4) is reflected
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.Progress });
     },
   });
@@ -102,7 +101,6 @@ export function useSaveStep1() {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
     },
     onError: (_error: AxiosError) => {
-      // Let caller handle error to avoid duplicate toasts
     },
   })
 }
@@ -116,7 +114,6 @@ export function useSaveStep2() {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
     },
     onError: (_error: AxiosError) => {
-      // Let caller handle error to avoid duplicate toasts
     },
   })
 }
@@ -130,7 +127,6 @@ export function useSaveStep3() {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
     },
     onError: (_error: AxiosError) => {
-      // Let caller handle error to avoid duplicate toasts
     },
   })
 }
@@ -144,7 +140,6 @@ export function useCompleteStep4() {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
     },
     onError: (_error: AxiosError) => {
-      // Let caller handle error to avoid duplicate toasts
     },
   })
 }
@@ -159,7 +154,6 @@ export function useUpdateStep(stepNumber: number) {
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
     },
     onError: (_error: AxiosError) => {
-      // Let caller handle error to avoid duplicate toasts
     },
   });
 }

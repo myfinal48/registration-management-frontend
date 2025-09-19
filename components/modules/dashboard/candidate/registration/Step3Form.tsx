@@ -20,11 +20,9 @@ import { toast } from "sonner";
 import { Edit, ChevronRight, ChevronLeft } from "lucide-react";
 import { stepsCountries as diplomaCountries } from "@/lib/constants"
 
-// Normalize strings to handle accents and case differences
 const normalize = (str: string) => 
   str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-// Find matching option in array using normalization
 function findMatchingOption<T extends readonly string[]>(
   backendValue: string, 
   options: T, 
@@ -35,7 +33,6 @@ function findMatchingOption<T extends readonly string[]>(
   return match || fallback;
 }
 
-// Central option tables used across schema, mapping and UI
 const HONORS_OPTIONS = [
   "Excellent","Très bien", "Bien", "Assez bien", "Passable", "Sans mention", "Autre"
 ] as const;
@@ -66,7 +63,6 @@ export interface Step3FormProps {
   status: StepStatus | null
 }
 
-// Helper pour extraire le message d'erreur de manière type-safe
 function extractErrorMessage(error: unknown): string {
   if (
     typeof error === "object" &&
@@ -84,7 +80,6 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
   const { data: stepData, isLoading } = useRegistrationStep(3);
   const isStepRejected = stepData?.status === 'REJECTED';
 
-  // Forcer le mode édition si l'étape est refusée, sinon commencer en mode non-édition
   const [isEditMode, setIsEditMode] = useState(false);
 
   useEffect(() => {
@@ -127,7 +122,6 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
   })
 
   useEffect(() => {
-    // Toggle edit mode based on presence of saved data (no reset needed since values are controlled)
     setIsEditMode(!initialData ? true : false);
   }, [initialData]);
 
@@ -315,7 +309,6 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
               />
             </div>
             <div className="w-full flex justify-between mt-4">
-              {/* Mode lecture avec données existantes */}
               {!isEditMode && isUpdate && (
                 <>
                   <Button type="button" variant="outline" onClick={onPrevious}>
@@ -340,7 +333,6 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                 </>
               )}
               
-              {/* Mode édition */}
               {(isEditMode || !isUpdate) && (
                 <>
                   <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>

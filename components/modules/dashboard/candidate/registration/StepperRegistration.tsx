@@ -56,7 +56,6 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
     isStepAccessible
   } = useStepperRegistration();
 
-  // Get step data to access validation comments
   const { data: step1Data } = useRegistrationStep(1);
   const { data: step2Data } = useRegistrationStep(2);
   const { data: step3Data } = useRegistrationStep(3);
@@ -99,7 +98,6 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4 md:space-y-8" role="main">
-      {/* Barre de progression */}
       <div className="mb-4">
         <div className="mb-2">
           <span className="sr-only">Progrès de l&apos;inscription</span>
@@ -109,7 +107,6 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
           {percent}% complété
         </div>
       </div>
-      {/* Navigation des étapes */}
       <nav role="navigation" aria-label="Étapes d'inscription" className="mb-4 md:mb-8">
         <h2 className="text-xl md:text-2xl font-bold mb-4 md:mb-6">Mon dossier</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -161,7 +158,6 @@ export function StepperRegistration({ sessionId, applicationId }: Readonly<Stepp
           })}
         </div>
       </nav>
-      {/* Formulaire de l'étape courante */}
       <div className="min-h-[400px] md:min-h-[500px] lg:min-h-[600px]">
         {currentStep === 1 && (
           <Step1Form 
