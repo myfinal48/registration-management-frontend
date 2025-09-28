@@ -41,7 +41,6 @@ export type UserDataTableProps = {
   readonly onDelete: (user: User) => void
 }
 
-// Définition des colonnes extraite en dehors du composant principal
 function getUserTableColumns(onEdit: (user: User) => void, onDelete: (user: User) => void): ColumnDef<User>[] {
   return [
     {

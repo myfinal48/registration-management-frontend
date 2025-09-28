@@ -50,8 +50,6 @@ export interface SessionDTO {
   registrationFee: number;
 }
 
-// export types
-
 export * from "./user"
 export * from "./payment"
 export * from "./registration"

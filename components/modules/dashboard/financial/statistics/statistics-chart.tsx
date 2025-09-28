@@ -66,21 +66,19 @@ export function StatisticsChart({ data }: Readonly<StatisticsChartProps>) {
     },
   ]
 
+  const expected = Number(data.expectedAmount ?? 0)
+  const received = Number(data.receivedAmount ?? 0)
+
   const amountData = [
     {
       category: "Montant Attendu",
-      amount: data.expectedAmount,
+      amount: expected,
       fill: "var(--chart-1)",
     },
     {
       category: "Montant Reçu",
-      amount: data.receivedAmount,
+      amount: received,
       fill: "var(--chart-2)",
-    },
-    {
-      category: "Montant Restant",
-      amount: data.expectedAmount - data.receivedAmount,
-      fill: "var(--chart-3)",
     },
   ]
 

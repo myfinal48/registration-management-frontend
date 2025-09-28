@@ -2,7 +2,6 @@ import { apiClient } from "@/lib/axios"
 import type { AuditLog, AuditLogFilters } from "@/types/audit"
 
 export const auditService = {
-  // Search audit logs with filters
   searchAuditLogs: async (filters: AuditLogFilters): Promise<AuditLog[]> => {
     const params = new URLSearchParams()
 
@@ -17,13 +16,11 @@ export const auditService = {
     return response.data
   },
 
-  // Get audit log by ID
   getAuditLogById: async (id: number): Promise<AuditLog> => {
     const response = await apiClient.get<AuditLog>(`/auditlogs-search/${id}`)
     return response.data
   },
 
-  // Get all audit logs (without filters)
   getAllAuditLogs: async (): Promise<AuditLog[]> => {
     const response = await apiClient.get<AuditLog[]>("/auditlogs-search")
     return response.data

@@ -1,8 +1,8 @@
-import { useRegistrationProgress, useCompleteStep4 } from "./useRegistration";
+import { useRegistrationProgress, useCompleteStep4, useRegistrationStep } from "./useRegistration";
 import { useSessions } from "./useSessions";
 import { useMyApplicationBySession } from "./useApplication";
 import { useApplicationDocuments } from "./useDocuments";
-import { StepStatus, DocumentType, StepRegistrationDTO } from "@/types";
+import { StepStatus, DocumentType, StepRegistrationDTO, type UploadedDocumentDTO } from "@/types";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient, UseMutationResult } from "@tanstack/react-query";
@@ -37,6 +37,9 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
   
   const queryClient = useQueryClient();
   const { data: progress } = useRegistrationProgress();
+  const { data: step1Data } = useRegistrationStep(1);
+  const { data: step2Data } = useRegistrationStep(2);
+  const { data: step3Data } = useRegistrationStep(3);
   const { getActiveSessions } = useSessions();
   const { data: activeSessions } = getActiveSessions;
   const activeSession = activeSessions?.[0];
@@ -49,14 +52,12 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
 
   const handleNext = () => {
     if (currentStep < 4) {
-      // Vérifier que l'étape actuelle a des données valides avant de continuer
       if (!canProceedToNextStep(currentStep)) {
         toast.error(`Veuillez compléter l'étape ${currentStep} avant de continuer.`);
         return;
       }
       setCurrentStep(currentStep + 1);
     } else if (currentStep === 4) {
-      // Vérifier que tous les documents obligatoires sont uploadés
       if (!canProceedToRecap()) {
         const missingDocs = REQUIRED_DOCUMENTS.filter(requiredType => 
           !documents.some(doc => doc.type === requiredType)
@@ -74,9 +75,23 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
         toast.error(`Documents manquants: ${missingDocNames.join(', ')}`);
         return;
       }
-      // Compléter automatiquement l'étape 4 avant de passer à l'étape 5
+      const step4Status = progress?.[3];
+      if (step4Status === StepStatus.VALIDATED) {
+        handleNextFromStep4();
+        return;
+      }
+      if (step4Status === StepStatus.IN_PROGRESS) {
+        const currentSnapshot = buildStep4Snapshot();
+        const savedSnapshot = loadStep4Snapshot();
+        if (savedSnapshot && areSnapshotsEqual(savedSnapshot, currentSnapshot)) {
+          handleNextFromStep4();
+          return;
+        }
+      }
       completeStep4.mutate(undefined, {
         onSuccess: () => {
+          const currentSnapshot = buildStep4Snapshot();
+          saveStep4Snapshot(currentSnapshot);
           handleNextFromStep4();
         },
         onError: (error) => {
@@ -87,6 +102,59 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
     }
   };
 
+  type Step4Snapshot = {
+    step1Ready: boolean;
+    step2Ready: boolean;
+    step3Ready: boolean;
+    requiredDocs: string[];
+  };
+
+  const SNAPSHOT_KEY = applicationId ? `registration_step4_snapshot_${applicationId}` : undefined;
+
+  const buildStep4Snapshot = (): Step4Snapshot => {
+    const stepHasData = (data: unknown) => !!(data && typeof data === 'object' && Object.keys(data as Record<string, unknown>).length > 0);
+    const requiredSet = new Set(REQUIRED_DOCUMENTS.map(String));
+    const requiredDocsValues = (documents as UploadedDocumentDTO[])
+      .filter((d) => requiredSet.has(String(d.type)))
+      .map((d) => `${String(d.type)}:${d.fileName ?? ''}`)
+      .sort();
+    return {
+      step1Ready: stepHasData(step1Data?.dataObject),
+      step2Ready: stepHasData(step2Data?.dataObject),
+      step3Ready: stepHasData(step3Data?.dataObject),
+      requiredDocs: requiredDocsValues,
+    };
+  };
+
+  const loadStep4Snapshot = (): Step4Snapshot | null => {
+    try {
+      if (!SNAPSHOT_KEY || typeof window === 'undefined') return null;
+      const raw = window.localStorage.getItem(SNAPSHOT_KEY);
+      return raw ? JSON.parse(raw) as Step4Snapshot : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const saveStep4Snapshot = (snapshot: Step4Snapshot) => {
+    try {
+      if (!SNAPSHOT_KEY || typeof window === 'undefined') return;
+      window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+    } catch {
+    }
+  };
+
+  const areSnapshotsEqual = (a: Step4Snapshot, b: Step4Snapshot) => {
+    if (a.step1Ready !== b.step1Ready) return false;
+    if (a.step2Ready !== b.step2Ready) return false;
+    if (a.step3Ready !== b.step3Ready) return false;
+    if (a.requiredDocs.length !== b.requiredDocs.length) return false;
+    for (let i = 0; i < a.requiredDocs.length; i++) {
+      if (a.requiredDocs[i] !== b.requiredDocs[i]) return false;
+    }
+    return true;
+  };
+
   const handlePrevious = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
@@ -94,7 +162,6 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
   };
 
   const handleNextFromStep4 = () => {
-    // Invalider les caches et passer à l'étape 5
     queryClient.invalidateQueries({ queryKey: ["registration-progress"] });
     if (applicationId) {
       queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
@@ -106,36 +173,49 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
     if (stepNumber === 1) return true;
     if (!progress) return false;
     
-    // Pour accéder à l'étape N, l'étape N-1 doit être IN_PROGRESS ou VALIDATED
     const previousStepStatus = progress[stepNumber - 2];
+    const currentStepStatus = progress[stepNumber - 1];
+    
+    if (currentStepStatus === StepStatus.REJECTED) return true;
+    
     return previousStepStatus === StepStatus.IN_PROGRESS || previousStepStatus === StepStatus.VALIDATED;
   };
 
-  // Vérifier si on peut procéder à l'étape suivante
   const canProceedToNextStep = (currentStepNumber: number) => {
     if (!progress) return false;
-    
-    // L'étape actuelle doit être IN_PROGRESS ou VALIDATED pour pouvoir passer à la suivante
+
     const currentStepStatus = progress[currentStepNumber - 1];
-    return currentStepStatus === StepStatus.IN_PROGRESS || currentStepStatus === StepStatus.VALIDATED;
+    if (currentStepStatus === StepStatus.IN_PROGRESS || currentStepStatus === StepStatus.VALIDATED) return true;
+
+    const hasDataForStep = (stepNumber: number) => {
+      const dataObject = stepNumber === 1
+        ? step1Data?.dataObject
+        : stepNumber === 2
+        ? step2Data?.dataObject
+        : stepNumber === 3
+        ? step3Data?.dataObject
+        : undefined;
+      return !!(dataObject && typeof dataObject === 'object' && Object.keys(dataObject as Record<string, unknown>).length > 0);
+    };
+
+    if (currentStepStatus === StepStatus.REJECTED && currentStepNumber >= 1 && currentStepNumber <= 3) {
+      return hasDataForStep(currentStepNumber);
+    }
+
+    return false;
   };
 
-
-  // Liste des documents obligatoires
   const REQUIRED_DOCUMENTS = [
     DocumentType.CNI_RECTO,
     DocumentType.CNI_VERSO,
     DocumentType.BIRTH_CERTIFICATE,
     DocumentType.DIPLOME_BAC,
     DocumentType.PHOTO_IDENTITE
-    // DIPLOME_SUP n'est pas obligatoire selon le label "pas obligatoire"
   ];
 
-  // Vérifier si on peut accéder au récapitulatif (tous les documents obligatoires uploadés)
   const canProceedToRecap = () => {
     if (!progress || !applicationId) return false;
     
-    // Vérifier que tous les documents obligatoires sont uploadés
     const uploadedDocumentTypes = documents.map(doc => doc.type);
     const allRequiredDocsUploaded = REQUIRED_DOCUMENTS.every(requiredType => 
       uploadedDocumentTypes.includes(requiredType)
@@ -145,30 +225,42 @@ export const useStepperRegistration = (): UseStepperRegistrationReturn => {
       return false;
     }
     
-    // Vérifier également le statut de l'étape 4
-    const step4Status = progress[3]; // Étape 4 (index 3)
+    const step4Status = progress[3];
     return step4Status === StepStatus.IN_PROGRESS || step4Status === StepStatus.VALIDATED;
   };
 
   const progressArray = Array.isArray(progress) ? progress : [];
   
   
-  // Calculer le pourcentage localement basé sur les données de progrès
   const calculateProgressPercentage = () => {
     if (!progress || !Array.isArray(progress)) return 0;
-    
+
     let percent = 0;
-    // Étapes 1-3 : 20% chacune si IN_PROGRESS ou VALIDATED
+    const stepWeight = 25;
+    const inProgressWeight = 12.5;
+    const stepsData = [step1Data, step2Data, step3Data];
+
     for (let i = 0; i < 3; i++) {
-      if (progress[i] === StepStatus.IN_PROGRESS || progress[i] === StepStatus.VALIDATED) {
-        percent += 20;
+      const stepHasData = stepsData[i] && stepsData[i]?.dataObject && Object.keys(stepsData[i]!.dataObject).length > 0;
+
+      if (stepHasData) {
+        if (progress[i] === StepStatus.VALIDATED) {
+          percent += stepWeight;
+        } else if (progress[i] === StepStatus.IN_PROGRESS) {
+          percent += inProgressWeight;
+        }
       }
     }
-    // Étape 4 : 20% si VALIDATED
-    if (progress[3] === StepStatus.VALIDATED) {
-      percent += 20;
+
+    const uploadedDocumentTypes = new Set(documents.map(doc => doc.type));
+    const requiredDocsUploadedCount = REQUIRED_DOCUMENTS.filter(type => uploadedDocumentTypes.has(type)).length;
+    
+    if (REQUIRED_DOCUMENTS.length > 0) {
+      const documentsPercentage = (requiredDocsUploadedCount / REQUIRED_DOCUMENTS.length) * stepWeight;
+      percent += documentsPercentage;
     }
-    return Math.min(percent, 100);
+
+    return Math.min(Math.round(percent), 100);
   };
   
   const percent = calculateProgressPercentage();

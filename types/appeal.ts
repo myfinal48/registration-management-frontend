@@ -1,4 +1,3 @@
-// Types pour la gestion des recours (appeals)
 
 export type AppealResponse = {
   id: number;
@@ -23,15 +22,15 @@ export interface RespondToAppealRequestDTO {
 
 export type Appeal = {
   id: number;
-  application: unknown; // à typer si besoin
-  step: unknown; // à typer si besoin
+  application: unknown; 
+  step: unknown; 
   reason: string;
   appealDate: string;
   response?: string;
   responseDate?: string;
   resolved: boolean;
   approved: boolean;
-  documents?: unknown[]; // à typer si besoin
+  documents?: unknown[]; 
 };
 
 export type SubmitAppealRequestDTO = {

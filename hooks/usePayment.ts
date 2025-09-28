@@ -13,20 +13,17 @@ export const usePayment = () => {
   const { status } = useSession();
   const isAuthenticated = status === 'authenticated';
 
-  // Récupérer le montant des frais d'inscription
   const { data: registrationFee, isLoading: isLoadingFee } = useQuery({
     queryKey: PaymentCacheKeys.RegistrationFee,
     queryFn: paymentService.getRegistrationFee,
   });
 
-  // Récupérer l'historique des paiements
   const { data: paymentHistory, isLoading: isLoadingHistory } = useQuery({
     queryKey: PaymentCacheKeys.History,
     queryFn: paymentService.getHistory,
     enabled: isAuthenticated,
   });
 
-  // Récupérer le paiement actuel
   const { data: currentPayment, isLoading: isLoadingCurrentPayment } = useQuery({
     queryKey: PaymentCacheKeys.Current,
     queryFn: paymentService.getCurrent,
@@ -34,17 +31,14 @@ export const usePayment = () => {
     retry: false,
   });
 
-  // Vérifier le statut du paiement
   const checkPaymentStatus = useMutation({
     mutationFn: paymentService.getStatus,
     onSuccess: () => {
-      // Invalider toutes les queries liées au paiement
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
       queryClient.refetchQueries({ queryKey: PaymentCacheKeys.Current });
     },
   });
 
-  // Déclencher le webhook Stripe
   const triggerStripeWebhook = useMutation({
     mutationFn: (sessionId: string) => paymentService.triggerWebhook(sessionId),
     onSuccess: () => {
@@ -53,7 +47,6 @@ export const usePayment = () => {
     },
   });
 
-  // Créer une session de paiement
   const createPaymentSession = useMutation({
     mutationFn: (amount?: number) => {
       return amount 
@@ -83,7 +76,6 @@ export const usePayment = () => {
     },
   });
 
-  // Récupérer les détails d'un paiement
   const getPaymentDetails = useMutation({
     mutationFn: (paymentId: number) => paymentService.getDetails(paymentId),
     onSuccess: () => {

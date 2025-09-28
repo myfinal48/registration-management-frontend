@@ -74,7 +74,6 @@ export function ApplicationsStats({ stats, isLoading }: Readonly<ApplicationsSta
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
-      {/* Total */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Total</CardTitle>
@@ -88,7 +87,6 @@ export function ApplicationsStats({ stats, isLoading }: Readonly<ApplicationsSta
         </CardContent>
       </Card>
 
-      {/* Statistiques par statut */}
       {Object.entries(statusConfig).map(([status, config]) => {
         const count = stats[status] || 0;
         const percentage = totalApplications > 0 ? ((count / totalApplications) * 100).toFixed(1) : "0";

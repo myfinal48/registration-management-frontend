@@ -122,9 +122,10 @@ export interface Major {
 }
 
 export interface StepStatusDTO {
-  stepNumber: number
-  status: "VALIDATED" | "IN_PROGRESS" | "NOT_STARTED"
-  lastModifiedDate: string
+  id: number;
+  stepNumber: number;
+  status: "VALIDATED" | "IN_PROGRESS" | "NOT_STARTED";
+  lastModifiedDate: string;
 }
 
 export interface Application {
@@ -135,15 +136,14 @@ export interface Application {
   applicationStatus: ApplicationStatus
   submissionDate?: string | null
   primaryMajorId?: number | null
-  secondaryMajorId?: number | null
-  stepIds: number[]
-  appealIds: number[]
-  user?: User
-  assignedAgent?: User
-  session?: Session
-  primaryMajor?: Major
-  secondaryMajor?: Major
-  steps?: StepStatusDTO[]
+  secondaryMajorId?: number | null;
+  steps: StepStatusDTO[];
+  appealIds: number[];
+  user?: User;
+  assignedAgent?: User;
+  session?: Session;
+  primaryMajor?: Major;
+  secondaryMajor?: Major;
 }
 
 export interface ApiError {
@@ -166,4 +166,22 @@ export interface ApplicationValidationDTO {
   id: number;
   status: ApplicationStatus.APPROVED | ApplicationStatus.REJECTED;
   comment?: string;
+}
+
+export interface DocumentDTO {
+  id: number;
+  fileName: string;
+  documentType: string;
+  status: string;
+  uploadDate: string;
+  applicationId: number;
+}
+
+export interface ApplicationDetailsDTO {
+  application: Application;
+  user: User;
+  steps: StepRegistrationDTO[];
+  documents: DocumentDTO[];
+  primaryMajor?: Major | null;
+  secondaryMajor?: Major | null;
 }

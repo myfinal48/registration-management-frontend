@@ -35,7 +35,6 @@ import type { User } from "@/types";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
-// Map status to label & color
 const statusConfig: Record<string, { label: string; color: string }> = {
   IN_PROGRESS: { label: "En cours", color: "bg-yellow-100 text-yellow-800" },
   SUBMITTED: { label: "Soumise", color: "bg-blue-100 text-blue-800" },

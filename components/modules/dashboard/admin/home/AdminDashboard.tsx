@@ -28,11 +28,9 @@ export function AdminDashboard() {
                     const promises = sessions.map(session => 
                         statisticServices.getStatisticsDetail(session.id)
                             .catch(error => {
-                                // If stats not found for a session, treat received amount as 0
                                 if (error.response && error.response.status === 404) {
                                     return { receivedAmount: 0 };
                                 }
-                                // For other errors, re-throw to be caught by the outer catch block
                                 throw error;
                             })
                     );

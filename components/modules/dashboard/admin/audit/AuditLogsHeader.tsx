@@ -53,7 +53,6 @@ export function AuditLogsHeader({ auditLogs }: AuditLogsHeaderProps) {
         </p>
       </div>
 
-      {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat) => (
           <Card key={stat.title}>

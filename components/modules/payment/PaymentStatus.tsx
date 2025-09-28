@@ -59,13 +59,13 @@ export function PaymentStatus({ sessionId, redirectPath }: Readonly<PaymentStatu
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'COMPLETED':
-        return 'bg-green-100 text-green-800';
+        return 'bg-green-500/10 text-green-500 border border-green-500/20';
       case 'PENDING':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20';
       case 'CANCELLED':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-500/10 text-red-500 border border-red-500/20';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-muted text-foreground/80 border';
     }
   };
 
@@ -98,12 +98,12 @@ export function PaymentStatus({ sessionId, redirectPath }: Readonly<PaymentStatu
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center">
-            <AlertCircle className="h-5 w-5 mr-2 text-gray-500" />
+            <AlertCircle className="h-5 w-5 mr-2 text-muted-foreground" />
             Statut de paiement
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-gray-600">Aucun paiement trouvé pour votre candidature.</p>
+          <p className="text-muted-foreground">Aucun paiement trouvé pour votre candidature.</p>
         </CardContent>
       </Card>
     );
@@ -119,23 +119,23 @@ export function PaymentStatus({ sessionId, redirectPath }: Readonly<PaymentStatu
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-700">Statut:</span>
+          <span className="text-sm font-medium text-muted-foreground">Statut:</span>
           <Badge className={getStatusColor(payment.status)}>
             {getStatusText(payment.status)}
           </Badge>
         </div>
         
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-700">Montant:</span>
-          <span className="text-sm text-gray-900">
+          <span className="text-sm font-medium text-muted-foreground">Montant:</span>
+          <span className="text-sm text-foreground">
             {payment.amount} {payment.currency}
           </span>
         </div>
         
         {payment.createdDate && (
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700">Date de création:</span>
-            <span className="text-sm text-gray-900">
+            <span className="text-sm font-medium text-muted-foreground">Date de création:</span>
+            <span className="text-sm text-foreground">
               {new Date(payment.createdDate).toLocaleDateString('fr-FR')}
             </span>
           </div>
@@ -143,16 +143,16 @@ export function PaymentStatus({ sessionId, redirectPath }: Readonly<PaymentStatu
         
         {payment.paidDate && (
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700">Date de paiement:</span>
-            <span className="text-sm text-gray-900">
+            <span className="text-sm font-medium text-muted-foreground">Date de paiement:</span>
+            <span className="text-sm text-foreground">
               {new Date(payment.paidDate).toLocaleDateString('fr-FR')}
             </span>
           </div>
         )}
         
         {payment.status === 'PENDING' && (
-          <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-            <p className="text-sm text-yellow-800">
+          <div className="mt-4 p-3 bg-muted border rounded-md">
+            <p className="text-sm text-muted-foreground">
               Votre session de paiement est en attente. Si vous n&apos;avez pas terminé le processus, 
               veuillez contacter l&apos;administration.
             </p>
@@ -160,16 +160,16 @@ export function PaymentStatus({ sessionId, redirectPath }: Readonly<PaymentStatu
         )}
         
         {payment.status === 'COMPLETED' && (
-          <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md">
-            <p className="text-sm text-green-800">
+          <div className="mt-4 p-3 bg-muted border rounded-md">
+            <p className="text-sm text-foreground">
               Votre paiement a été effectué avec succès. Votre candidature est maintenant complète.
             </p>
           </div>
         )}
         
         {payment.status === 'CANCELLED' && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm text-red-800">
+          <div className="mt-4 p-3 bg-muted border rounded-md">
+            <p className="text-sm text-foreground">
               Votre paiement a été annulé. Veuillez procéder à un nouveau paiement.
             </p>
           </div>

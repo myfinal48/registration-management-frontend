@@ -14,18 +14,17 @@ export const usePaymentManager = () => {
   const queryClient = useQueryClient();
   const isAuthenticated = status === 'authenticated';
 
-  // Queries
   const registrationFeeQuery = useQuery({
     queryKey: PaymentCacheKeys.RegistrationFee,
     queryFn: paymentService.getRegistrationFee,
-    staleTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: 10 * 60 * 1000, 
   });
 
   const paymentHistoryQuery = useQuery({
     queryKey: PaymentCacheKeys.History,
     queryFn: paymentService.getHistory,
     enabled: isAuthenticated,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000, 
   });
 
   const currentPaymentQuery = useQuery({
@@ -45,7 +44,6 @@ export const usePaymentManager = () => {
     retry: false,
   });
 
-  // Mutations
   const createPaymentSessionMutation = useMutation({
     mutationFn: (amount?: number) => {
       return amount 
@@ -80,7 +78,6 @@ export const usePaymentManager = () => {
   const checkPaymentStatusMutation = useMutation({
     mutationFn: paymentService.getStatus,
     onSuccess: () => {
-      // Invalider toutes les queries liées au paiement
       queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
       queryClient.refetchQueries({ queryKey: PaymentCacheKeys.Current });
       toast.success('Statut de paiement mis à jour');
@@ -109,19 +106,16 @@ export const usePaymentManager = () => {
     },
   });
 
-  // Helper functions
   const refreshPaymentData = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
     queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Current });
     queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Status });
     queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
-    // Forcer le refetch immédiat
     void currentPaymentQuery.refetch();
     void paymentStatusQuery.refetch();
     void paymentHistoryQuery.refetch();
   }, [queryClient, currentPaymentQuery, paymentStatusQuery, paymentHistoryQuery]);
 
-  // Vérifier le statut depuis plusieurs sources pour plus de fiabilité
   const paymentStatusFromQuery = paymentStatusQuery.data;
   
   const currentPaymentStatus = currentPaymentQuery.data?.status;
@@ -145,7 +139,6 @@ export const usePaymentManager = () => {
 
   const isCreatingSession = createPaymentSessionMutation.isPending;
 
-  // Rafraîchir les données quand l'utilisateur revient sur la page
   useEffect(() => {
     if (isAuthenticated && paymentStatusQuery.data === 'COMPLETED') {
       refreshPaymentData();
@@ -153,13 +146,11 @@ export const usePaymentManager = () => {
   }, [isAuthenticated, paymentStatusQuery.data, refreshPaymentData]);
 
   return {
-    // Data
     registrationFee: registrationFeeQuery.data,
     paymentHistory: paymentHistoryQuery.data,
     currentPayment: currentPaymentQuery.data,
     paymentStatus: paymentStatusQuery.data,
 
-    // Loading states
     isLoading,
     isCreatingSession,
     isLoadingFee: registrationFeeQuery.isLoading,
@@ -167,29 +158,23 @@ export const usePaymentManager = () => {
     isLoadingCurrentPayment: currentPaymentQuery.isLoading,
     isLoadingStatus: paymentStatusQuery.isLoading,
 
-    // Payment states
     hasCompletedPayment,
     hasPendingPayment,
     hasCancelledPayment,
 
-    // Mutations
     createPaymentSession: createPaymentSessionMutation.mutate,
     checkPaymentStatus: checkPaymentStatusMutation.mutate,
     triggerStripeWebhook: triggerStripeWebhookMutation.mutate,
     getPaymentDetails: getPaymentDetailsMutation.mutate,
 
-    // Mutation states
     isCheckingStatus: checkPaymentStatusMutation.isPending,
     isTriggeringWebhook: triggerStripeWebhookMutation.isPending,
     isGettingDetails: getPaymentDetailsMutation.isPending,
 
-    // Mutation data
     paymentDetails: getPaymentDetailsMutation.data,
 
-    // Helper functions
     refreshPaymentData,
 
-    // Error states
     registrationFeeError: registrationFeeQuery.error,
     paymentHistoryError: paymentHistoryQuery.error,
     currentPaymentError: currentPaymentQuery.error,

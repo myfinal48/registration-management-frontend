@@ -6,7 +6,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 export function AuditLogsLoading() {
   return (
     <div className="space-y-6">
-      {/* Filters skeleton */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -32,7 +31,6 @@ export function AuditLogsLoading() {
         </CardContent>
       </Card>
 
-      {/* Stats skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i}>
@@ -47,7 +45,6 @@ export function AuditLogsLoading() {
         ))}
       </div>
 
-      {/* Grid skeleton */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <Card key={i} className="h-full">
