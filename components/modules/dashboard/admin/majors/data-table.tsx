@@ -127,8 +127,6 @@ export function DataTable<TData extends object, TValue>({ columns, data, isLoadi
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  //onClick={onRowClick ? () => onRowClick(row.original as Major) : undefined}
-                  //style={{ cursor: onRowClick ? 'pointer' : undefined }}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>

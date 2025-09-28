@@ -24,22 +24,18 @@ apiClient.interceptors.request.use(
             }
 
             if (config.method && ['post', 'put', 'patch'].includes(config.method.toLowerCase())) {
-                // Only add Content-Type if there's a body and the header isn't already set.
-                // This prevents adding Content-Type to requests with no body (like form submissions with URL params).
                 if (config.data && !config.headers['Content-Type']) {
                     config.headers['Content-Type'] = 'application/json';
                 }
             }
             return config;
         } catch (error) {
-            // Always reject with Error object
             return Promise.reject(
                 error instanceof Error ? error : new Error("Request interceptor error")
             );
         }
     },
     (error: AxiosError) => {
-        // Always reject with Error object
         return Promise.reject(
             error instanceof Error ? error : new Error("Request error")
         );
@@ -53,7 +49,6 @@ apiClient.interceptors.response.use(
             const status = error.response?.status;
 
             if (status === 401) {
-                // Create proper error before redirecting
                 const err = new Error("Session expired");
                 err.name = "SessionExpiredError";
                 window.location.href = `/login?error=session_expired`;
@@ -80,7 +75,6 @@ apiClient.interceptors.response.use(
             }
         }
 
-        // Ensure we always reject with an Error instance
         return Promise.reject(
             error instanceof Error ? error : new Error("Unknown error")
         );

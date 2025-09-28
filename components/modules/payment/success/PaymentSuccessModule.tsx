@@ -22,13 +22,10 @@ export function PaymentSuccessModule() {
         return;
       }
 
-      // Déclencher le webhook Stripe manuellement
       await triggerStripeWebhook.mutateAsync(sessionId);
       
-      // Attendre un peu puis vérifier le statut
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      // Vérifier le statut plusieurs fois
       for (let i = 0; i < 3; i++) {
         await checkPaymentStatus.mutateAsync();
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -42,7 +39,7 @@ export function PaymentSuccessModule() {
 
   if (isVerifying) {
     return (
-      <div className="flex justify-center items-center min-h-[400px]">
+      <div className="flex justify-center items-center min-h-[400px] h-[100vh]">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
           <p>Vérification du paiement...</p>
@@ -52,7 +49,7 @@ export function PaymentSuccessModule() {
   }
 
   return (
-    <div className="max-w-md mx-auto mt-8">
+    <div className="max-w-md mx-auto mt-8 h-[100vh] flex items-center justify-center">
       <Card>
         <CardHeader className="text-center">
           <div className="mx-auto mb-4">
@@ -62,16 +59,11 @@ export function PaymentSuccessModule() {
         </CardHeader>
         <CardContent className="text-center space-y-4">
           <p>Votre paiement a été traité avec succès.</p>
-          <p className="text-sm text-muted-foreground">
-            Session ID: {sessionId}
+          <p className="text-xs text-muted-foreground break-all leading-relaxed">
+            <span className="font-medium">Session ID:</span>{" "}
+            <span className="font-mono break-all">{sessionId}</span>
           </p>
           <div className="space-y-2">
-            <Button 
-              onClick={() => router.push("/payment")} 
-              className="w-full"
-            >
-              Voir le statut de paiement
-            </Button>
             <Button 
               onClick={() => router.push("/dashboard")} 
               variant="outline" 

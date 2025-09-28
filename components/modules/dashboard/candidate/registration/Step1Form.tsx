@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Plus, Trash2, Edit, ChevronRight } from "lucide-react"
-import { useSaveStep1, useUpdateStep1, useRegistrationStep } from "@/hooks/useRegistration";
+import { useSaveStep1, useUpdateStep, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
 import { HttpStatus, isHttpError } from "@/lib/http-status";
@@ -18,7 +18,6 @@ import { LoadingContent } from "@/components/global";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-// Liste des nationalités autorisées alignée sur Step1Data (types/registration.ts)
 const step1Nationalities = [
   "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
   "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Maroc",
@@ -53,7 +52,6 @@ interface Step1FormProps {
   status?: string | null
 }
 
-// Helper pour extraire le message d'erreur de manière type-safe
 function extractErrorMessage(error: unknown): string {
   if (
     typeof error === "object" &&
@@ -68,8 +66,16 @@ function extractErrorMessage(error: unknown): string {
 }
 
 export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
-  const [isEditMode, setIsEditMode] = useState(false);
   const { data: stepData, isLoading } = useRegistrationStep(1);
+  const isStepRejected = stepData?.status === 'REJECTED';
+
+  const [isEditMode, setIsEditMode] = useState(false); // Initialiser à false pour éviter un rendu incohérent
+
+  useEffect(() => {
+    if (isStepRejected) {
+      setIsEditMode(true);
+    }
+  }, [isStepRejected]);
 
   const initialData: Partial<Step1FormValues> | undefined = useMemo(() => {
     if (stepData && stepData.dataObject) {
@@ -108,10 +114,8 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   useEffect(() => {
     if (initialData) {
       form.reset(initialData);
-      // Si on a des données existantes, on commence en mode lecture
       setIsEditMode(false);
     } else {
-      // Si pas de données, on commence en mode édition
       setIsEditMode(true);
     }
   }, [initialData, form]);
@@ -122,7 +126,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   })
 
   const saveStep1 = useSaveStep1();
-  const updateStep1 = useUpdateStep1();
+  const updateStep = useUpdateStep(1);
 
   const isUpdate = Boolean(stepData && stepData.dataObject);
 
@@ -131,9 +135,14 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
   const canModifySteps = !applicationData || 
                         applicationData.applicationStatus === 'IN_PROGRESS' || 
-                        applicationData.applicationStatus === 'REJECTED';
+                        applicationData.applicationStatus === 'REJECTED' ||
+                        isStepRejected;
   
-  const isFormDisabled = form.formState.isSubmitting || saveStep1.isPending || updateStep1.isPending || !canModifySteps || (!isEditMode && isUpdate);
+  const { isSubmitting, isDirty } = form.formState;
+  const isMutationPending = saveStep1.isPending || updateStep.isPending;
+
+  const isFormDisabled = isSubmitting || isMutationPending || !canModifySteps || (!isEditMode && isUpdate);
+  const isSubmitDisabled = isFormDisabled || (isUpdate && !isDirty);
 
   if (isLoading) {
     return <LoadingContent />;
@@ -149,7 +158,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
       idType: data.idType,
     };
     
-    const mutation = isUpdate ? updateStep1 : saveStep1;
+    const mutation = isUpdate ? updateStep : saveStep1;
     mutation.mutate(payload, {
       onSuccess: () => {
         toast.success(isUpdate ? "Informations mises à jour avec succès !" : "Informations enregistrées !");
@@ -194,7 +203,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
   };
 
   const retryWithUpdate = (payload: Step1Data) => {
-    updateStep1.mutate(payload, {
+    updateStep.mutate(payload, {
       onSuccess: () => {
         toast.success("Informations mises à jour avec succès !");
         onNext();
@@ -236,7 +245,6 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                   </FormItem>
                 )}
               />
-              {/* Prénoms dynamiques */}
               <FormLabel>Prénom(s) *</FormLabel>
               {fields.map((f, idx) => (
                 <FormField
@@ -267,7 +275,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sexe *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -302,7 +310,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Nationalité *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner votre nationalité" />
@@ -339,7 +347,7 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type de pièce d&apos;identité *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner" />
@@ -357,10 +365,9 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
               />
             </div>
             <div className="w-full flex justify-between mt-8 gap-4">
-              {/* Boutons de navigation par défaut */}
               {!isEditMode && isUpdate && (
                 <>
-                  <div></div> {/* Spacer pour aligner le bouton suivant à droite */}
+                  <div></div>
                   <div className="flex gap-4">
                     <Button 
                       type="button" 
@@ -379,7 +386,6 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                 </>
               )}
               
-              {/* Boutons d'édition */}
               {(isEditMode || !isUpdate) && (
                 <>
                   {isEditMode && isUpdate && (
@@ -394,8 +400,8 @@ export function Step1Form({ onNext }: Readonly<Step1FormProps>) {
                       Annuler
                     </Button>
                   )}
-                  <Button type="submit" disabled={isFormDisabled}>
-                    {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+                  <Button type="submit" disabled={isSubmitDisabled}>
+                    {isMutationPending ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
                   </Button>
                 </>
               )}

@@ -106,5 +106,4 @@ export const createColumns = ({ onEdit, onDelete, onToggleStatus }: ColumnsProps
   },
 ];
 
-// Default columns for backward compatibility
 export const columns = createColumns();

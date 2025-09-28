@@ -51,7 +51,18 @@ export function HistoryModule() {
     return sessions.find((session: { id: number; name: string }) => session.id === application.sessionId);
   };
 
-  const columns = createColumns(handleViewDetails);
+  const getCandidateName = () => {
+    const app = getCurrentApplication();
+    if (app?.user?.firstName && app?.user?.lastName) {
+      return `${app.user.firstName} ${app.user.lastName}`;
+    }
+    if (session?.user?.firstName && session?.user?.lastName) {
+      return `${session.user.firstName} ${session.user.lastName}`;
+    }
+    return session?.user?.name || "Candidat";
+  };
+
+  const columns = createColumns(handleViewDetails, () => getCandidateName());
 
   if (isLoading) {
     return (

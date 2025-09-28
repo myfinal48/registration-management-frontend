@@ -28,15 +28,14 @@ export enum ActionType {
     userRole?: string
     actionType?: ActionType
     success?: boolean
-    from?: string // LocalDate format: yyyy-MM-dd
-    to?: string // LocalDate format: yyyy-MM-dd
+    from?: string 
+    to?: string
   }
   export interface ApiResponse<T> {
     message: string
     data: T
   }
 
-  // Helper types for UI
   export interface AuditLogStats {
     totalLogs: number
     successfulActions: number

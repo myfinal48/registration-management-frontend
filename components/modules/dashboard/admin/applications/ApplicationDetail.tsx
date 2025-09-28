@@ -24,6 +24,7 @@ import { useSessions } from "@/hooks/useSessions";
 import { User } from "@/types/user";
 import { Major } from "@/types/major";
 import { Session } from "@/types/session";
+import { ApplicationStatus, StepStatusDTO } from "@/types";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -36,14 +37,12 @@ interface ApplicationDetailProps {
   applicationId: number;
 }
 
-const stepIdToStatusMap: { [key: number]: string } = {
-  1: 'SUBMITTED',
-  2: 'IN_PROGRESS',
-  3: 'APPROVED',
-  4: 'REJECTED',
+const stepStatusUi: Record<StepStatusDTO["status"], { label: string; icon: LucideIcon; color: string }> = {
+  VALIDATED: { label: "Validée", icon: CheckCircle, color: "bg-green-100 text-green-800" },
+  IN_PROGRESS: { label: "En cours", icon: Clock, color: "bg-yellow-100 text-yellow-800" },
+  NOT_STARTED: { label: "Non commencée", icon: FileText, color: "bg-gray-100 text-gray-800" },
 };
 
-import { ApplicationStatus } from "@/types";
 import { LucideIcon } from "lucide-react";
 
 const applicationStatusConfig: Record<ApplicationStatus, { label: string; icon: LucideIcon; color: string }> = {
@@ -217,19 +216,23 @@ export function ApplicationDetail({ applicationId }: Readonly<ApplicationDetailP
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <Progress value={application.stepIds.length} className="w-full" />
+                {(() => {
+                  const total = application.steps?.length ?? 0;
+                  const validated = application.steps?.filter((s) => s.status === "VALIDATED").length ?? 0;
+                  const progress = total > 0 ? Math.round((validated / total) * 100) : 0;
+                  return <Progress value={progress} className="w-full" />;
+                })()}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {application.stepIds?.map(step => {
-                    const statusKey = stepIdToStatusMap[step];
-                    const stepStatus = applicationStatusConfig[statusKey as keyof typeof applicationStatusConfig];
-                    const StepIcon = stepStatus.icon;
+                  {application.steps?.map((step: StepStatusDTO) => {
+                    const ui = stepStatusUi[step.status];
+                    const StepIcon = ui.icon;
                     return (
-                      <Card key={step} className="p-3">
+                      <Card key={step.id} className="p-3">
                         <div className="flex items-center gap-2">
-                          <StepIcon className={`h-5 w-5 ${stepStatus.color}`} />
+                          <StepIcon className={`h-5 w-5 ${ui.color}`} />
                           <div>
-                            <p className="font-medium text-sm">{step}</p>
-                            <p className={`text-xs ${stepStatus.color}`}>{stepStatus.label}</p>
+                            <p className="font-medium text-sm">Étape {step.stepNumber}</p>
+                            <p className={`text-xs ${ui.color}`}>{ui.label}</p>
                           </div>
                         </div>
                       </Card>

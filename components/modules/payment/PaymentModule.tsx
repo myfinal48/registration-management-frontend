@@ -52,7 +52,6 @@ export function PaymentModule() {
     hasCompletedPayment, 
     hasPendingPayment,
     isLoading: isLoadingPayment,
-    refreshPaymentData
   } = usePaymentManager();
   
   const isLoading = isLoadingData || isLoadingPayment;
@@ -89,7 +88,6 @@ export function PaymentModule() {
           <PaymentStatusCard 
             payment={currentPayment}
             isLoading={isLoadingPayment}
-            onRefresh={refreshPaymentData}
           />
           
           <Separator />

@@ -13,13 +13,11 @@ interface ApiError {
 
 type AppealError = AxiosError<ApiError>;
 
-// Utilitaire pour l'invalidation du cache
 const invalidateAppealCache = () => {
   queryClient.invalidateQueries({ queryKey: AppealCacheKeys.All });
   queryClient.invalidateQueries({ queryKey: AppealCacheKeys.Mine });
 };
 
-// Messages par défaut
 const MESSAGES = {
   SUBMIT_SUCCESS: "Recours soumis avec succès",
   SUBMIT_ERROR: "Erreur lors de la soumission du recours",
