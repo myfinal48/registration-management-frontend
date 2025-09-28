@@ -9,20 +9,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { StepStatus } from "@/types/registration"
-import { useSaveStep2, useUpdateStep2, useRegistrationStep } from "@/hooks/useRegistration";
+import { useSaveStep2, useUpdateStep, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
 import { HttpStatus, isHttpError } from "@/lib/http-status";
 import type { Step2Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Edit, ChevronRight, ChevronLeft } from "lucide-react";
+import { stepsCountries } from "@/lib/constants"
 
-const step2Countries = [
-  "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
-  "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Comore",
-  "Maroc", "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Autre"
-] as const;
+
 
 const step2Schema = z.object({
   phone: z.string()
@@ -30,7 +28,7 @@ const step2Schema = z.object({
     .regex(/^[+]?[0-9\s\-\(\)]{8,15}$/, "Format de téléphone invalide"),
   email: z.string().email("Email invalide"),
   address: z.string().min(1, "Adresse requise").max(200, "Adresse trop longue"),
-  country: z.enum(step2Countries),
+  country: z.enum(stepsCountries),
   city: z.string().min(1, "Ville requise").max(100, "Nom de ville trop long"),
   district: z.string().min(1, "Quartier requis").max(100, "Nom de quartier trop long"),
 })
@@ -43,7 +41,6 @@ export interface Step2FormProps {
   status: StepStatus | null
 }
 
-// Helper pour extraire le message d'erreur de manière type-safe
 function extractErrorMessage(error: unknown): string {
   if (
     typeof error === "object" &&
@@ -59,16 +56,30 @@ function extractErrorMessage(error: unknown): string {
 
 export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(2);
+  const isStepRejected = stepData?.status === 'REJECTED';
+
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  useEffect(() => {
+    if (isStepRejected) {
+      setIsEditMode(true);
+    }
+  }, [isStepRejected]);
 
   const initialData: Partial<Step2FormValues> | undefined = useMemo(() => {
     if (stepData && stepData.dataObject) {
       try {
         const data = stepData.dataObject as Step2Data;
+        const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        const findMatch = <T extends readonly string[]>(value: string, options: T, fallback: T[number]) => {
+          const nv = normalize(value);
+          const match = options.find(opt => normalize(opt) === nv);
+          return (match || fallback) as T[number];
+        };
+
         return {
           ...data,
-          country: (step2Countries as readonly string[]).includes(data.country)
-            ? (data.country as Step2FormValues["country"])
-            : "Autre",
+          country: findMatch(data.country, stepsCountries, "Autre") as Step2FormValues["country"],
         };
       } catch (error) {
         console.error('Erreur lors de la transformation des données initiales:', error as Error);
@@ -77,43 +88,47 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
     }
     return undefined;
   }, [stepData]);
+  const defaultValues = useMemo<Step2FormValues>(() => ({
+    phone: initialData?.phone ?? "",
+    email: initialData?.email ?? "",
+    address: initialData?.address ?? "",
+    country: (initialData?.country as Step2FormValues["country"]) ?? "Cameroun",
+    city: initialData?.city ?? "",
+    district: initialData?.district ?? "",
+  }), [initialData]);
+
   const form = useForm<Step2FormValues>({
     resolver: zodResolver(step2Schema),
-    defaultValues: {
-      phone: "",
-      email: "",
-      address: "",
-      country: "Cameroun",
-      city: "",
-      district: "",
-    },
+    values: defaultValues,
     mode: "onTouched"
   })
 
   useEffect(() => {
-    if (initialData) {
-      form.reset(initialData);
-    }
-  }, [initialData, form]);
+    setIsEditMode(!initialData ? true : false);
+  }, [initialData]);
 
   const saveStep2 = useSaveStep2();
-  const updateStep2 = useUpdateStep2();
+  const updateStep = useUpdateStep(2);
 
   const isUpdate = Boolean(stepData && stepData.dataObject);
-  
 
   const { getActiveSessions } = useSessions();
   const activeSession = getActiveSessions?.data?.[0];
   const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
   const canModifySteps = !applicationData || 
                         applicationData.applicationStatus === 'IN_PROGRESS' || 
-                        applicationData.applicationStatus === 'REJECTED';
+                        applicationData.applicationStatus === 'REJECTED' ||
+                        isStepRejected;
   
-  const isFormDisabled = form.formState.isSubmitting || saveStep2.isPending || updateStep2.isPending || !canModifySteps;
+  const { isSubmitting, isDirty } = form.formState;
+  const isMutationPending = saveStep2.isPending || updateStep.isPending;
+
+  const isFormDisabled = isSubmitting || isMutationPending || !canModifySteps || (!isEditMode && isUpdate);
+  const isSubmitDisabled = isFormDisabled || (isUpdate && !isDirty);
 
   const onSubmit = async (data: Step2FormValues) => {
     const payload: Step2Data = { ...data };
-    const mutation = isUpdate ? updateStep2 : saveStep2;
+    const mutation = isUpdate ? updateStep : saveStep2;
     
     mutation.mutate(payload, {
       onSuccess: () => {
@@ -159,7 +174,7 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
   };
 
   const retryWithUpdate = (payload: Step2Data) => {
-    updateStep2.mutate(payload, {
+    updateStep.mutate(payload, {
       onSuccess: () => {
         toast.success("Coordonnées mises à jour avec succès !");
         onNext();
@@ -239,31 +254,16 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pays *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un pays" />
                         </SelectTrigger>
                       </FormControl>
-                     <SelectContent>
-                         <SelectItem value="Cameroun">Cameroun</SelectItem>
-                        <SelectItem value="Tchad">Tchad</SelectItem>
-                        <SelectItem value="Centre-Afrique">Centre Afrique</SelectItem>
-                        <SelectItem value="Guinée">Guinée</SelectItem>
-                        <SelectItem value="Gabon">Gabon</SelectItem>
-                        <SelectItem value="RDC">RDC</SelectItem>
-                        <SelectItem value="Libéria">Liberia</SelectItem>
-                        <SelectItem value="Sao-tomé">Sao tomé</SelectItem>
-                        <SelectItem value="Nigéria">Nigéria</SelectItem>
-                        <SelectItem value="Gunée-Equatoriale">Gunée Equatoriale</SelectItem>
-                        <SelectItem value="Congo">Congo</SelectItem>
-                        <SelectItem value="Comore">Comore</SelectItem>
-                        <SelectItem value="Maroc">Maroc</SelectItem>
-                        <SelectItem value="Algérie">Algérie</SelectItem>
-                        <SelectItem value="Tunisie">Tunisie</SelectItem>
-                        <SelectItem value="Sénégal">Sénégal</SelectItem>
-                        <SelectItem value="Côte d'Ivoire">Côte d&apos;Ivoire</SelectItem>
-                        <SelectItem value="Autre">Autre</SelectItem>
+                      <SelectContent>
+                        {stepsCountries.map(country => (
+                          <SelectItem key={country} value={country}>{country}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -298,12 +298,55 @@ export function Step2Form({ onNext, onPrevious }: Readonly<Step2FormProps>) {
               />
             </div>
             <div className="w-full flex justify-between mt-4">
-              <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>
-                Précédent
-              </Button>
-              <Button type="submit" disabled={isFormDisabled}>
-                {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
-              </Button>
+              {!isEditMode && isUpdate && (
+                <>
+                  <Button type="button" variant="outline" onClick={onPrevious}>
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    Précédent
+                  </Button>
+                  <div className="flex gap-4">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setIsEditMode(true)}
+                      disabled={!canModifySteps}
+                    >
+                      <Edit className="mr-2 h-4 w-4" />
+                      Modifier
+                    </Button>
+                    <Button type="button" onClick={onNext}>
+                      <ChevronRight className="mr-2 h-4 w-4" />
+                      Suivant
+                    </Button>
+                  </div>
+                </>
+              )}
+              
+              {(isEditMode || !isUpdate) && (
+                <>
+                  <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    Précédent
+                  </Button>
+                  <div className="flex gap-4">
+                    {isEditMode && isUpdate && (
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => {
+                          form.reset(initialData);
+                          setIsEditMode(false);
+                        }}
+                      >
+                        Annuler
+                      </Button>
+                    )}
+                    <Button type="submit" disabled={isSubmitDisabled}>
+                      {isMutationPending ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           </form>
         </Form>

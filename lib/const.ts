@@ -1,4 +1,4 @@
-// const file to export query-key
+
 
 import type { AuditLogFilters } from "@/types/audit";
 
@@ -71,6 +71,20 @@ export const RegistrationCacheKeys = Object.freeze({
     SubmissionStatus: ["submission-status"],
 });
 
+
+export const PaymentCacheKeys = Object.freeze({
+    Base: ["payment"],
+    RegistrationFee: ["payment", "registration-fee"],
+    History: ["payment", "history"],
+    Current: ["payment", "current"],
+    Status: ["payment", "status"],
+    Details: (id: number) => ["payment", "details", id],
+});
+
+
+
+
+
 export const SessionsCacheKeys = Object.freeze({
   Sessions: 'sessions',
   Session: 'session',
@@ -100,4 +114,22 @@ export const REGISTRATION_PROGRESS_STEPS = [
 ] as const;
 
 export type RegistrationProgressStep = typeof REGISTRATION_PROGRESS_STEPS[number];
+
+
+export const StatisticsCacheKeys = Object.freeze({
+  Base: ["statistics"],
+  Session: (sessionId: number) => ["statistics", "session", sessionId],
+  ActiveSession: ["statistics", "active-session"],
+  Detail: (sessionId: number) => ["statistics", "detail", sessionId],
+  Export: (sessionId: number, type: string) => ["statistics", "export", sessionId, type],
+});
+
+export const AppealCacheKeys = Object.freeze({
+  Base: ["appeals"],
+  All: ["appeals"],
+  ById: (id: number) => ["appeal", id],
+  ByApplication: (applicationId: number) => ["appeals", "application", applicationId],
+  Mine: ["appeals", "mine"],
+});
+
 

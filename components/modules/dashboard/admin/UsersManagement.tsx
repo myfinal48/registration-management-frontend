@@ -24,10 +24,9 @@ const userSchema = z.object({
   firstName: z.string().min(1, "Prénom requis"),
   lastName: z.string().min(1, "Nom requis"),
   role: z.nativeEnum(UserRoles),
-  password: z.string().min(6, "Mot de passe requis").optional(), // only for create
+  password: z.union([z.string().length(0), z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères")]).optional().transform(value => value === "" ? undefined : value),
   confirmPassword: z.string().optional(),
 }).refine((data) => {
-  // Si password est défini, confirmPassword doit être égal à password
   if (data.password) {
     return data.password === data.confirmPassword;
   }
@@ -51,6 +50,7 @@ export function UsersManagement() {
 
   const form = useForm<UserFormType>({
     resolver: zodResolver(userSchema),
+    mode: "onChange",
     defaultValues: {
       username: "",
       email: "",
@@ -62,7 +62,6 @@ export function UsersManagement() {
     },
   });
 
-  // Ouvre le modal de création
   const handleOpenCreate = () => {
     setEditMode(false);
     setSelectedUser(null);
@@ -70,7 +69,6 @@ export function UsersManagement() {
     setOpen(true);
   };
 
-  // Ouvre le modal d'édition
   const handleOpenEdit = (user: User) => {
     setEditMode(true);
     setSelectedUser(user);
@@ -86,35 +84,45 @@ export function UsersManagement() {
     setOpen(true);
   };
 
-  // Soumission du formulaire
-  const onSubmit = async (values: UserFormType) => {
-    console.log("onSubmit called", { values, editMode, selectedUser });
+  const onSubmit = (values: UserFormType) => {
     try {
       if (editMode && selectedUser) {
-        // Edition
-        const { password, confirmPassword, ...updateData } = values; // confirmPassword n'est jamais envoyé
-        console.log("Calling updateUser.mutateAsync", { id: selectedUser.id, updateData });
-        await updateUser.mutateAsync({ id: selectedUser.id, data: updateData });
-        toast.success("Utilisateur modifié !");
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { password, confirmPassword, ...updateData } = values;
+        updateUser.mutate(
+          { id: selectedUser.id, data: updateData },
+          {
+            onSuccess: () => {
+              toast.success("Utilisateur modifié avec succès !");
+              setOpen(false);
+              form.reset();
+            },
+          }
+        );
       } else {
-        // Création
         if (!values.password) {
           toast.error("Le mot de passe est requis pour la création");
           return;
         }
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { confirmPassword, ...createData } = values;
-        console.log("Calling createUser.mutateAsync", { data: createData });
-        await createUser.mutateAsync({ data: createData as RegisterRequest });
-        toast.success("Utilisateur créé !");
+        createUser.mutate(
+          { data: createData as RegisterRequest },
+          {
+            onSuccess: () => {
+              toast.success("Utilisateur créé avec succès !");
+              setOpen(false);
+              form.reset();
+            },
+          }
+        );
       }
-      setOpen(false);
     } catch (error) {
-      // Error handling is already in the hooks, but can add more specific logic here if needed
-      console.error("Form submission error:", error);
+      console.error("Erreur de soumission:", error);
+      toast.error("Une erreur inattendue s'est produite");
     }
   };
 
-  // Suppression
   const handleDelete = async () => {
     if (deleteId) {
       await deleteUser.mutateAsync(deleteId).then(() => {
@@ -150,7 +158,6 @@ export function UsersManagement() {
         )}
       </CardContent>
 
-      {/* Modal création/édition */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -163,7 +170,7 @@ export function UsersManagement() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nom d'utilisateur</FormLabel>
+                    <FormLabel>Nom d&apos;utilisateur</FormLabel>
                     <FormControl>
                       <Input {...field} disabled={form.formState.isSubmitting} />
                     </FormControl>
@@ -265,7 +272,6 @@ export function UsersManagement() {
                       </FormItem>
                     )}
                   />
-                  {/* Champ de confirmation du mot de passe, affiché seulement si un mot de passe est saisi */}
                   {form.watch("password") && (
                     <FormField
                       control={form.control}
@@ -298,10 +304,19 @@ export function UsersManagement() {
                 </>
               )}
               <DialogFooter>
-                <SubmitButton type="submit" loading={form.formState.isSubmitting}>
+                <SubmitButton 
+                  type="submit" 
+                  loading={editMode ? updateUser.isPending : createUser.isPending}
+                  disabled={editMode ? updateUser.isPending : createUser.isPending}
+                >
                   {editMode ? "Enregistrer" : "Créer"}
                 </SubmitButton>
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setOpen(false)}
+                  disabled={editMode ? updateUser.isPending : createUser.isPending}
+                >
                   Annuler
                 </Button>
               </DialogFooter>
@@ -310,11 +325,10 @@ export function UsersManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Modal de confirmation suppression */}
       <Dialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Supprimer l'utilisateur ?</DialogTitle>
+            <DialogTitle>Supprimer l&apos;utilisateur ?</DialogTitle>
           </DialogHeader>
           <div>Cette action est irréversible. Voulez-vous vraiment supprimer cet utilisateur ?</div>
           <DialogFooter>

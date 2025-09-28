@@ -151,8 +151,7 @@ export function AuditLogsGrid({ auditLogs }: { auditLogs: AuditLog[] }) {
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     globalFilterFn: (row, columnId, filterValue) => {
-      // Simple global filter: check if any cell includes the filter value
-      return Object.values(row.original).some((value) =>
+      return Object.values(row.original).some((value: unknown) =>
         String(value).toLowerCase().includes(String(filterValue).toLowerCase())
       )
     },
@@ -196,7 +195,6 @@ export function AuditLogsGrid({ auditLogs }: { auditLogs: AuditLog[] }) {
             {table.getHeaderGroups().map((headerGroup: HeaderGroup<AuditLog>) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header: import("@tanstack/react-table").Header<AuditLog, unknown>, idx, arr) => {
-                  // Remove sort icon for first (checkbox) and last (actions) columns
                   const isFirst = idx === 0;
                   const isLast = idx === arr.length - 1;
                   return (

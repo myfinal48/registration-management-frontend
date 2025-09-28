@@ -1,0 +1,183 @@
+
+"use client";
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSession } from 'next-auth/react';
+import { useEffect, useCallback } from 'react';
+import { toast } from 'sonner';
+import { paymentService } from '@/services/paymentService';
+import { PaymentCacheKeys } from '@/lib/const';
+import { PaymentDTO, CreateSessionResponse } from '@/types';
+
+export const usePaymentManager = () => {
+  const { status } = useSession();
+  const queryClient = useQueryClient();
+  const isAuthenticated = status === 'authenticated';
+
+  const registrationFeeQuery = useQuery({
+    queryKey: PaymentCacheKeys.RegistrationFee,
+    queryFn: paymentService.getRegistrationFee,
+    staleTime: 10 * 60 * 1000, 
+  });
+
+  const paymentHistoryQuery = useQuery({
+    queryKey: PaymentCacheKeys.History,
+    queryFn: paymentService.getHistory,
+    enabled: isAuthenticated,
+    staleTime: 5 * 60 * 1000, 
+  });
+
+  const currentPaymentQuery = useQuery({
+    queryKey: PaymentCacheKeys.Current,
+    queryFn: paymentService.getCurrent,
+    enabled: isAuthenticated,
+    retry: false,
+    refetchInterval: (query) => {
+      return query.state.data?.status === 'PENDING' ? 10000 : false;
+    },
+  });
+
+  const paymentStatusQuery = useQuery({
+    queryKey: PaymentCacheKeys.Status,
+    queryFn: paymentService.getStatus,
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
+  const createPaymentSessionMutation = useMutation({
+    mutationFn: (amount?: number) => {
+      return amount 
+        ? paymentService.createSessionWithAmount(amount)
+        : paymentService.createSession();
+    },
+    onSuccess: (data: CreateSessionResponse) => {
+      console.log('Payment session created:', data);
+      if (data?.url) {
+        window.location.href = data.url;
+      } else if (typeof data === 'string') {
+        window.location.href = data;
+      } else {
+        console.error('No valid URL found:', data);
+        toast.error('URL de paiement invalide');
+      }
+    },
+    onError: (error: unknown) => {
+      console.error('Payment session error:', error);
+      const errorMessage = (error as Error)?.message || '';
+      
+      if (errorMessage.includes('Query did not return a unique result')) {
+        toast.error("Plusieurs paiements détectés. Veuillez contacter l'administration.");
+      } else if (errorMessage.includes('Network')) {
+        toast.error("Erreur de connexion. Vérifiez votre connexion internet.");
+      } else {
+        toast.error("Impossible de créer la session de paiement. Veuillez réessayer.");
+      }
+    },
+  });
+
+  const checkPaymentStatusMutation = useMutation({
+    mutationFn: paymentService.getStatus,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
+      queryClient.refetchQueries({ queryKey: PaymentCacheKeys.Current });
+      toast.success('Statut de paiement mis à jour');
+    },
+    onError: () => {
+      toast.error('Erreur lors de la vérification du statut');
+    },
+  });
+
+  const triggerStripeWebhookMutation = useMutation({
+    mutationFn: (sessionId: string) => paymentService.triggerWebhook(sessionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Current });
+      queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
+      toast.success('Webhook déclenché avec succès');
+    },
+    onError: () => {
+      toast.error('Erreur lors du déclenchement du webhook');
+    },
+  });
+
+  const getPaymentDetailsMutation = useMutation({
+    mutationFn: (paymentId: number) => paymentService.getDetails(paymentId),
+    onError: () => {
+      toast.error('Erreur lors de la récupération des détails');
+    },
+  });
+
+  const refreshPaymentData = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
+    queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Current });
+    queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Status });
+    queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
+    void currentPaymentQuery.refetch();
+    void paymentStatusQuery.refetch();
+    void paymentHistoryQuery.refetch();
+  }, [queryClient, currentPaymentQuery, paymentStatusQuery, paymentHistoryQuery]);
+
+  const paymentStatusFromQuery = paymentStatusQuery.data;
+  
+  const currentPaymentStatus = currentPaymentQuery.data?.status;
+  
+  const hasCompletedPayment = 
+    currentPaymentStatus === 'COMPLETED' || 
+    paymentStatusFromQuery === 'COMPLETED' ||
+    (paymentHistoryQuery.data && paymentHistoryQuery.data.length > 0 && 
+     paymentHistoryQuery.data.some((payment: PaymentDTO) => payment.status === 'COMPLETED'));
+     
+  const hasPendingPayment = 
+    currentPaymentStatus === 'PENDING' && !hasCompletedPayment;
+    
+  const hasCancelledPayment = currentPaymentStatus === 'CANCELLED';
+
+  const isLoading = 
+    registrationFeeQuery.isLoading || 
+    paymentHistoryQuery.isLoading || 
+    currentPaymentQuery.isLoading ||
+    paymentStatusQuery.isLoading;
+
+  const isCreatingSession = createPaymentSessionMutation.isPending;
+
+  useEffect(() => {
+    if (isAuthenticated && paymentStatusQuery.data === 'COMPLETED') {
+      refreshPaymentData();
+    }
+  }, [isAuthenticated, paymentStatusQuery.data, refreshPaymentData]);
+
+  return {
+    registrationFee: registrationFeeQuery.data,
+    paymentHistory: paymentHistoryQuery.data,
+    currentPayment: currentPaymentQuery.data,
+    paymentStatus: paymentStatusQuery.data,
+
+    isLoading,
+    isCreatingSession,
+    isLoadingFee: registrationFeeQuery.isLoading,
+    isLoadingHistory: paymentHistoryQuery.isLoading,
+    isLoadingCurrentPayment: currentPaymentQuery.isLoading,
+    isLoadingStatus: paymentStatusQuery.isLoading,
+
+    hasCompletedPayment,
+    hasPendingPayment,
+    hasCancelledPayment,
+
+    createPaymentSession: createPaymentSessionMutation.mutate,
+    checkPaymentStatus: checkPaymentStatusMutation.mutate,
+    triggerStripeWebhook: triggerStripeWebhookMutation.mutate,
+    getPaymentDetails: getPaymentDetailsMutation.mutate,
+
+    isCheckingStatus: checkPaymentStatusMutation.isPending,
+    isTriggeringWebhook: triggerStripeWebhookMutation.isPending,
+    isGettingDetails: getPaymentDetailsMutation.isPending,
+
+    paymentDetails: getPaymentDetailsMutation.data,
+
+    refreshPaymentData,
+
+    registrationFeeError: registrationFeeQuery.error,
+    paymentHistoryError: paymentHistoryQuery.error,
+    currentPaymentError: currentPaymentQuery.error,
+    paymentStatusError: paymentStatusQuery.error,
+  };
+};

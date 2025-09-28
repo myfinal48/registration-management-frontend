@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { X, Search, Filter, Calendar } from "lucide-react"
+import { UserCombobox } from "./UserCombobox"
 import type { AuditLogFilters } from "@/types/audit"
 import { ActionType } from "@/types/audit"
 import { UserRoles } from "@/types"
@@ -85,7 +86,7 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
       from: "",
       to: "",
     })
-    onSearch() // Ajouté pour recharger la liste après reset
+    onSearch() 
   }
 
   const hasActiveFilters = Object.values(filters).some((value) => value !== undefined && value !== "")
@@ -122,22 +123,23 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* User ID */}
               <FormField
                 control={form.control}
                 name="userId"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>ID Utilisateur</FormLabel>
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Utilisateur</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="ID utilisateur" {...field} />
+                      <UserCombobox
+                        value={field.value || ""}
+                        onChange={field.onChange}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              {/* User Role */}
               <FormField
                 control={form.control}
                 name="userRole"
@@ -164,7 +166,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* Action Type */}
               <FormField
                 control={form.control}
                 name="actionType"
@@ -191,7 +192,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* Success Status */}
               <FormField
                 control={form.control}
                 name="success"
@@ -215,7 +215,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* Date From */}
               <FormField
                 control={form.control}
                 name="from"
@@ -233,7 +232,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
                 )}
               />
 
-              {/* Date To */}
               <FormField
                 control={form.control}
                 name="to"
@@ -252,7 +250,6 @@ export function AuditFilters({ filters, onFiltersChange, onSearch, isLoading }: 
               />
             </div>
 
-            {/* Search Button */}
             <div className="flex gap-2">
               <Button type="submit" disabled={isLoading} className="flex-1">
                 <Search className="mr-2 h-4 w-4" />

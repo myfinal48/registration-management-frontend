@@ -55,7 +55,6 @@ export function DataTable({ columns, data, isLoading, onRowClick }: Readonly<Dat
     onRowSelectionChange: setRowSelection,
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: (row, columnId, filterValue) => {
-      // Check all string columns for the filter value
       return Object.values(row.original).some(val =>
         String(val).toLowerCase().includes(String(filterValue).toLowerCase())
       );

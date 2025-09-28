@@ -1,9 +1,8 @@
-// Types pour les étapes d'inscription
 export type Step1Data = {
   lastName: string;
   firstNames: string[];
   gender: "M" | "F" | "Non-binary";
-  birthDate: string; // format ISO string
+  birthDate: string;
   nationality:  "Cameroun" | "Tchad" | "Centre-Afrique" | "Guinée" | "Gabon" | "RDC" | 
   "Libéria" | "Sao-tomé" | "Nigéria" | "Gunée-Equatoriale" | "Congo" | "Maroc" | 
   "Algérie" | "Tunisie" | "Sénégal" | "Côte d'Ivoire" | "Comore" | "Autre";
@@ -25,7 +24,7 @@ export type Step3Data = {
   previousSchool: string;
   educationLevel: "Baccalauréat" | "BTS/DUT" | "Licence" | "Master" | "Doctorat" | "Autre";
   graduationYear: string;
-  honors: "Très bien" | "Bien" | "Assez bien" | "Passable" | "Sans mention" | "Autre";
+  honors: "Excellent"|"Très bien" | "Bien" | "Assez bien" | "Passable" | "Sans mention" | "Autre";
   diplomaCountry: "Cameroun" | "Tchad" | "Centre-Afrique" | "Guinée" | "Gabon" | "RDC" | 
     "Libéria" | "Sao-tomé" | "Nigéria" | "Gunée-Equatoriale" | "Congo" | "Maroc" | 
     "Algérie" | "Tunisie" | "Sénégal" | "Côte d'Ivoire" | "Comore" | "Autre";
@@ -54,25 +53,23 @@ export enum StepStatus {
 
 export type IdTypeEnum = "CNI" | "PASSPORT" | "BIRTH_CERTIFICATE";
 
-// Formulaire global d'inscription (RegistrationFormDTO)
 export interface RegistrationFormData {
   personalInfo: Step1Data
   education: Step3Data
 }
-
-// Modèle StepRegistration correspondant au backend
 export interface StepRegistration {
   id: number
   stepNumber: number
   status: StepStatus
-  lastModifiedDate: string // ISO string
+  lastModifiedDate: string 
   version: number
-  dataObject: Record<string, unknown> // Peut contenir Step1Data, Step2Data, etc.
+  dataObject: Record<string, unknown> 
   applicationId: number
   validationComment?: string
+  validatedAt?: string
+  validatedBy?: number
 }
 
-// Interface pour les données parsées
 export interface ParsedStepRegistration {
   id: number
   stepNumber: number
@@ -83,7 +80,6 @@ export interface ParsedStepRegistration {
   applicationId: number
 }
 
-// Le progrès est maintenant une liste de statuts
 export type RegistrationProgress = StepStatus[]
 
 export type RegistrationData = Step1Data | Step2Data | Step3Data

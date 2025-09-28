@@ -8,26 +8,42 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import type { StepStatus, Step3Data } from "@/types/registration"
-import { useSaveStep3, useUpdateStep3, useRegistrationStep } from "@/hooks/useRegistration";
+import { StepStatus } from "@/types/registration"
+import { useSaveStep3, useUpdateStep, useRegistrationStep } from "@/hooks/useRegistration";
 import { useMyApplicationBySession } from "@/hooks/useApplication";
 import { useSessions } from "@/hooks/useSessions";
 import { HttpStatus, isHttpError } from "@/lib/http-status";
+import type { Step3Data } from "@/types/registration";
 import { LoadingContent } from "@/components/global";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Edit, ChevronRight, ChevronLeft } from "lucide-react";
+import { stepsCountries as diplomaCountries } from "@/lib/constants"
 
-const diplomaCountries = [
-  "Cameroun", "Tchad", "Centre-Afrique", "Guinée", "Gabon", "RDC",
-  "Libéria", "Sao-tomé", "Nigéria", "Gunée-Equatoriale", "Congo", "Comore",
-  "Maroc", "Algérie", "Tunisie", "Sénégal", "Côte d'Ivoire", "Autre"
+const normalize = (str: string) => 
+  str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+function findMatchingOption<T extends readonly string[]>(
+  backendValue: string, 
+  options: T, 
+  fallback: T[number]
+): T[number] {
+  const normalizedBackend = normalize(backendValue);
+  const match = options.find(option => normalize(option) === normalizedBackend);
+  return match || fallback;
+}
+
+const HONORS_OPTIONS = [
+  "Excellent","Très bien", "Bien", "Assez bien", "Passable", "Sans mention", "Autre"
+] as const;
+
+const EDUCATION_LEVELS = [
+  "Baccalauréat", "BTS/DUT", "Licence", "Master", "Doctorat", "Autre"
 ] as const;
 
 const step3Schema = z.object({
   previousSchool: z.string().min(1, "École précédente requise").max(200, "Nom d'école trop long"),
-  educationLevel: z.enum([
-    "Baccalauréat", "BTS/DUT", "Licence", "Master", "Doctorat", "Autre"
-  ]),
+  educationLevel: z.enum(EDUCATION_LEVELS),
   graduationYear: z.string()
     .regex(/^\d{4}$/, "Année d'obtention invalide (AAAA)")
     .refine((year) => {
@@ -35,9 +51,7 @@ const step3Schema = z.object({
       const currentYear = new Date().getFullYear();
       return yearNum >= 1950 && yearNum <= currentYear;
     }, "Année d'obtention invalide"),
-  honors: z.enum([
-    "Très bien", "Bien", "Assez bien", "Passable", "Sans mention", "Autre"
-  ]),
+  honors: z.enum(HONORS_OPTIONS),
   diplomaCountry: z.enum(diplomaCountries),
 })
 
@@ -49,7 +63,6 @@ export interface Step3FormProps {
   status: StepStatus | null
 }
 
-// Helper pour extraire le message d'erreur de manière type-safe
 function extractErrorMessage(error: unknown): string {
   if (
     typeof error === "object" &&
@@ -65,17 +78,28 @@ function extractErrorMessage(error: unknown): string {
 
 export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) {
   const { data: stepData, isLoading } = useRegistrationStep(3);
+  const isStepRejected = stepData?.status === 'REJECTED';
+
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  useEffect(() => {
+    if (isStepRejected) {
+      setIsEditMode(true);
+    }
+  }, [isStepRejected]);
 
   const initialData: Partial<Step3FormValues> | undefined = useMemo(() => {
     if (stepData && stepData.dataObject) {
       try {
         const data = stepData.dataObject as Step3Data;
-        return {
+        
+        const mappedData = {
           ...data,
-          diplomaCountry: (diplomaCountries as readonly string[]).includes(data.diplomaCountry)
-            ? (data.diplomaCountry as Step3FormValues["diplomaCountry"])
-            : "Autre",
+          diplomaCountry: findMatchingOption(data.diplomaCountry, diplomaCountries, "Autre") as Step3FormValues["diplomaCountry"],
+          honors: findMatchingOption(data.honors, HONORS_OPTIONS, "Sans mention") as Step3FormValues["honors"],
+          educationLevel: findMatchingOption(data.educationLevel, EDUCATION_LEVELS, "Baccalauréat") as Step3FormValues["educationLevel"],
         };
+        return mappedData;
       } catch (error) {
         console.error('Erreur lors de la transformation des données initiales:', error as Error);
         toast.error('Erreur lors du chargement des données sauvegardées');
@@ -83,26 +107,26 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
     }
     return undefined;
   }, [stepData]);
+  const defaultValues = useMemo<Step3FormValues>(() => ({
+    previousSchool: initialData?.previousSchool ?? "",
+    educationLevel: (initialData?.educationLevel as Step3FormValues["educationLevel"]) ?? "Baccalauréat",
+    graduationYear: initialData?.graduationYear ?? "",
+    honors: (initialData?.honors as Step3FormValues["honors"]) ?? "Sans mention",
+    diplomaCountry: (initialData?.diplomaCountry as Step3FormValues["diplomaCountry"]) ?? "Cameroun",
+  }), [initialData]);
+
   const form = useForm<Step3FormValues>({
     resolver: zodResolver(step3Schema),
-    defaultValues: {
-      previousSchool: "",
-      educationLevel: "Baccalauréat",
-      graduationYear: "",
-      honors: "Sans mention",
-      diplomaCountry: "Cameroun",
-    },
-    mode: "onTouched"
+    values: defaultValues,
+    mode: "onTouched",
   })
 
   useEffect(() => {
-    if (initialData) {
-      form.reset(initialData);
-    }
-  }, [initialData, form]);
+    setIsEditMode(!initialData ? true : false);
+  }, [initialData]);
 
   const saveStep3 = useSaveStep3();
-  const updateStep3 = useUpdateStep3();
+  const updateStep = useUpdateStep(3);
 
   const isUpdate = Boolean(stepData && stepData.dataObject);
   
@@ -112,13 +136,18 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
   const { data: applicationData } = useMyApplicationBySession(activeSession?.id);
   const canModifySteps = !applicationData || 
                         applicationData.applicationStatus === 'IN_PROGRESS' || 
-                        applicationData.applicationStatus === 'REJECTED';
+                        applicationData.applicationStatus === 'REJECTED' ||
+                        isStepRejected;
   
-  const isFormDisabled = form.formState.isSubmitting || saveStep3.isPending || updateStep3.isPending || !canModifySteps;
+  const { isSubmitting, isDirty } = form.formState;
+  const isMutationPending = saveStep3.isPending || updateStep.isPending;
+
+  const isFormDisabled = isSubmitting || isMutationPending || !canModifySteps || (!isEditMode && isUpdate);
+  const isSubmitDisabled = isFormDisabled || (isUpdate && !isDirty);
 
   const onSubmit = async (data: Step3FormValues) => {
     const payload: Step3Data = { ...data };
-    const mutation = isUpdate ? updateStep3 : saveStep3;
+    const mutation = isUpdate ? updateStep : saveStep3;
     
     mutation.mutate(payload, {
       onSuccess: () => {
@@ -164,7 +193,7 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
   };
 
   const retryWithUpdate = (payload: Step3Data) => {
-    updateStep3.mutate(payload, {
+    updateStep.mutate(payload, {
       onSuccess: () => {
         toast.success("Parcours scolaire mis à jour avec succès !");
         onComplete();
@@ -194,7 +223,7 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Form {...form}>
+        <Form {...form} key={`step3-form-${stepData?.version ?? 'v0'}`}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-row flex-wrap gap-6 items-start">
             <div className="flex flex-col gap-6 min-w-[250px] flex-1">
               <FormField
@@ -216,34 +245,18 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Niveau d&apos;éducation *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un niveau" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Baccalauréat">Baccalauréat</SelectItem>
-                        <SelectItem value="BTS/DUT">BTS/DUT</SelectItem>
-                        <SelectItem value="Licence">Licence</SelectItem>
-                        <SelectItem value="Master">Master</SelectItem>
-                        <SelectItem value="Doctorat">Doctorat</SelectItem>
-                        <SelectItem value="Autre">Autre</SelectItem>
+                        {EDUCATION_LEVELS.map(opt => (
+                          <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="graduationYear"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Année d&apos;obtention *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="2023" {...field} value={field.value ?? ""} disabled={isFormDisabled} />
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -256,19 +269,16 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Mention *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner une mention" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Très bien">Très bien</SelectItem>
-                        <SelectItem value="Bien">Bien</SelectItem>
-                        <SelectItem value="Assez bien">Assez bien</SelectItem>
-                        <SelectItem value="Passable">Passable</SelectItem>
-                        <SelectItem value="Sans mention">Sans mention</SelectItem>
-                        <SelectItem value="Autre">Autre</SelectItem>
+                        {HONORS_OPTIONS.map(opt => (
+                          <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -281,31 +291,16 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pays du diplôme *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isFormDisabled}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner un pays" />
                         </SelectTrigger>
                       </FormControl>
-                     <SelectContent>
-                         <SelectItem value="Cameroun">Cameroun</SelectItem>
-                        <SelectItem value="Tchad">Tchad</SelectItem>
-                        <SelectItem value="Centre-Afrique">Centre Afrique</SelectItem>
-                        <SelectItem value="Guinée">Guinée</SelectItem>
-                        <SelectItem value="Gabon">Gabon</SelectItem>
-                        <SelectItem value="RDC">RDC</SelectItem>
-                        <SelectItem value="Libéria">Liberia</SelectItem>
-                        <SelectItem value="Sao-tomé">Sao tomé</SelectItem>
-                        <SelectItem value="Nigéria">Nigéria</SelectItem>
-                        <SelectItem value="Gunée-Equatoriale">Gunée Equatoriale</SelectItem>
-                        <SelectItem value="Congo">Congo</SelectItem>
-                        <SelectItem value="Comore">Comore</SelectItem>
-                        <SelectItem value="Maroc">Maroc</SelectItem>
-                        <SelectItem value="Algérie">Algérie</SelectItem>
-                        <SelectItem value="Tunisie">Tunisie</SelectItem>
-                        <SelectItem value="Sénégal">Sénégal</SelectItem>
-                        <SelectItem value="Côte d'Ivoire">Côte d&apos;Ivoire</SelectItem>
-                        <SelectItem value="Autre">Autre</SelectItem>
+                      <SelectContent>
+                        {diplomaCountries.map(country => (
+                          <SelectItem key={country} value={country}>{country}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -314,12 +309,55 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
               />
             </div>
             <div className="w-full flex justify-between mt-4">
-              <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>
-                Précédent
-              </Button>
-              <Button type="submit" disabled={isFormDisabled}>
-                {isFormDisabled ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
-              </Button>
+              {!isEditMode && isUpdate && (
+                <>
+                  <Button type="button" variant="outline" onClick={onPrevious}>
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    Précédent
+                  </Button>
+                  <div className="flex gap-4">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setIsEditMode(true)}
+                      disabled={!canModifySteps}
+                    >
+                      <Edit className="mr-2 h-4 w-4" />
+                      Modifier
+                    </Button>
+                    <Button type="button" onClick={onComplete}>
+                      <ChevronRight className="mr-2 h-4 w-4" />
+                      Suivant
+                    </Button>
+                  </div>
+                </>
+              )}
+              
+              {(isEditMode || !isUpdate) && (
+                <>
+                  <Button type="button" variant="outline" onClick={onPrevious} disabled={isFormDisabled}>
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    Précédent
+                  </Button>
+                  <div className="flex gap-4">
+                    {isEditMode && isUpdate && (
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => {
+                          form.reset(initialData);
+                          setIsEditMode(false);
+                        }}
+                      >
+                        Annuler
+                      </Button>
+                    )}
+                    <Button type="submit" disabled={isSubmitDisabled}>
+                      {isMutationPending ? "Enregistrement..." : isUpdate ? "Mettre à jour" : "Suivant"}
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           </form>
         </Form>

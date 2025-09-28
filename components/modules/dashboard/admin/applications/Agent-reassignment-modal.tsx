@@ -118,11 +118,11 @@ export function AgentReassignmentModal({
         {application && (
           <div className="space-y-6">
 
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-muted text-card-foreground p-4 rounded-lg">
               <h3 className="text-lg font-medium mb-3">📄 Informations de la candidature</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <Label className="text-sm font-medium text-gray-600">Candidat</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Candidat</Label>
                   <div className="mt-1 font-medium">
                     {application.user?.firstName && application.user?.lastName
                       ? `${application.user.firstName} ${application.user.lastName}`
@@ -130,10 +130,10 @@ export function AgentReassignmentModal({
                       ? `${users.find(u => u.id === application.userId)?.firstName} ${users.find(u => u.id === application.userId)?.lastName}`
                       : `User ID: ${application.userId}`}
                   </div>
-                  <div className="text-sm text-gray-500">{application.user?.email || users.find(u => u.id === application.userId)?.email || "Email non disponible"}</div>
+                  <div className="text-sm text-muted-foreground">{application.user?.email || users.find(u => u.id === application.userId)?.email || "Email non disponible"}</div>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-600">Statut</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Statut</Label>
                   <div className="mt-1">
                     <Badge className={getStatusColor(application.applicationStatus)}>
                       {getStatusDisplay(application.applicationStatus)}
@@ -141,7 +141,7 @@ export function AgentReassignmentModal({
                   </div>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-600">Session</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Session</Label>
                   <div className="mt-1 font-medium">{application.session?.name || sessions.find(s => s.id === application.sessionId)?.name || "Non spécifiée"}</div>
                 </div>
               </div>
@@ -152,17 +152,17 @@ export function AgentReassignmentModal({
 
             <div>
               <h3 className="text-lg font-medium mb-3">👥 Agent actuellement assigné</h3>
-              <div className="p-4 border rounded-lg bg-blue-50">
+              <div className="p-4 border rounded-lg bg-accent">
                 <div className="flex items-center gap-3">
-                  <User className="h-6 w-6 text-blue-600" />
+                  <User className="h-6 w-6 text-primary" />
                   <div>
                     <div className="font-medium text-lg">
                       {currentAgent ? `${currentAgent.firstName} ${currentAgent.lastName}` : "Aucun agent assigné"}
                     </div>
                     {currentAgent && (
                       <>
-                        <div className="text-sm text-gray-600">{currentAgent.email}</div>
-                        <div className="text-xs text-blue-600 mt-1">Agent actuel</div>
+                        <div className="text-sm text-muted-foreground">{currentAgent.email}</div>
+                        <div className="text-xs text-primary mt-1">Agent actuel</div>
                       </>
                     )}
                   </div>
@@ -181,7 +181,7 @@ export function AgentReassignmentModal({
                   Rechercher un agent par nom ou email
                 </Label>
                 <div className="relative mt-2">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="agent-search"
                     placeholder="Tapez le nom ou l'email de l'agent..."
@@ -191,7 +191,7 @@ export function AgentReassignmentModal({
                   />
                 </div>
                 {searchTerm && (
-                  <div className="text-sm text-gray-500 mt-1">
+                  <div className="text-sm text-muted-foreground mt-1">
                     {filteredAgents.length} agent(s) trouvé(s)
                   </div>
                 )}
@@ -205,12 +205,12 @@ export function AgentReassignmentModal({
                       key={agent.id}
                       type="button"
                       onClick={() => setSelectedAgent(agent)}
-                      className="flex items-center gap-3 p-3 w-full text-left cursor-pointer hover:bg-gray-100 border-b last:border-b-0"
+                      className="flex items-center gap-3 p-3 w-full text-left cursor-pointer hover:bg-accent border-b last:border-b-0"
                     >
-                      <User className="h-5 w-5 text-blue-600" />
+                      <User className="h-5 w-5 text-primary" />
                       <div>
                         <div className="font-medium">{agent.firstName} {agent.lastName}</div>
-                        <div className="text-sm text-gray-500">{agent.email}</div>
+                        <div className="text-sm text-muted-foreground">{agent.email}</div>
                       </div>
                     </button>
                   ))}
@@ -219,16 +219,16 @@ export function AgentReassignmentModal({
 
 
               {selectedAgent && (
-                <div className="p-4 border rounded-lg bg-green-50">
-                  <h4 className="text-sm font-medium text-gray-600 mb-2">✅ Nouvel agent sélectionné</h4>
+                <div className="p-4 border rounded-lg bg-accent">
+                  <h4 className="text-sm font-medium text-muted-foreground mb-2">✅ Nouvel agent sélectionné</h4>
                   <div className="flex items-center gap-3">
-                    <UserCheck className="h-6 w-6 text-green-600" />
+                    <UserCheck className="h-6 w-6 text-green-600 dark:text-green-500" />
                     <div>
                       <div className="font-medium text-lg">
                         {selectedAgent.firstName} {selectedAgent.lastName}
                       </div>
-                      <div className="text-sm text-gray-600">{selectedAgent.email}</div>
-                      <div className="text-xs text-green-600 mt-1">Prêt à être assigné</div>
+                      <div className="text-sm text-muted-foreground">{selectedAgent.email}</div>
+                      <div className="text-xs text-green-600 dark:text-green-500 mt-1">Prêt à être assigné</div>
                     </div>
                   </div>
                 </div>
@@ -239,7 +239,7 @@ export function AgentReassignmentModal({
 
 
                         {selectedAgent && selectedAgent.id === currentAgent?.id && (
-              <div className="text-sm text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-200">
+              <div className="text-sm text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-950/30 p-3 rounded-lg border border-amber-200 dark:border-amber-900">
                 <div className="flex items-center gap-2">
                   <span className="text-lg">⚠️</span>
                   <div>
@@ -250,10 +250,9 @@ export function AgentReassignmentModal({
               </div>
             )}
 
-
             <div className="flex justify-between items-center pt-4">
-              <div className="text-sm text-gray-500">
-                                {selectedAgent && selectedAgent.id !== currentAgent?.id && (
+              <div className="text-sm text-muted-foreground">
+                {selectedAgent && selectedAgent.id !== currentAgent?.id && (
                   <span>ℹ️ L&apos;agent sera notifié de cette assignation</span>
                 )}
               </div>
@@ -263,8 +262,7 @@ export function AgentReassignmentModal({
                 </Button>
                 <Button
                   onClick={handleReassign}
-                                    disabled={!selectedAgent || isLoading || selectedAgent.id === currentAgent?.id}
-                  className="bg-blue-600 hover:bg-blue-700"
+                  disabled={!selectedAgent || isLoading || selectedAgent.id === currentAgent?.id}
                 >
                   {isLoading ? (
                     <>

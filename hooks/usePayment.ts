@@ -1,0 +1,100 @@
+
+"use client";
+
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { useSession } from 'next-auth/react';
+import { paymentService } from '@/services/paymentService';
+import { PaymentDTO, PaymentDetailDTO, RegistrationFee } from '@/types';
+import { PaymentCacheKeys } from '@/lib/const';
+import { queryClient } from '@/providers/query.provider';
+import { toast } from 'sonner';
+
+export const usePayment = () => {
+  const { status } = useSession();
+  const isAuthenticated = status === 'authenticated';
+
+  const { data: registrationFee, isLoading: isLoadingFee } = useQuery({
+    queryKey: PaymentCacheKeys.RegistrationFee,
+    queryFn: paymentService.getRegistrationFee,
+  });
+
+  const { data: paymentHistory, isLoading: isLoadingHistory } = useQuery({
+    queryKey: PaymentCacheKeys.History,
+    queryFn: paymentService.getHistory,
+    enabled: isAuthenticated,
+  });
+
+  const { data: currentPayment, isLoading: isLoadingCurrentPayment } = useQuery({
+    queryKey: PaymentCacheKeys.Current,
+    queryFn: paymentService.getCurrent,
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
+  const checkPaymentStatus = useMutation({
+    mutationFn: paymentService.getStatus,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Base });
+      queryClient.refetchQueries({ queryKey: PaymentCacheKeys.Current });
+    },
+  });
+
+  const triggerStripeWebhook = useMutation({
+    mutationFn: (sessionId: string) => paymentService.triggerWebhook(sessionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.Current });
+      queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
+    },
+  });
+
+  const createPaymentSession = useMutation({
+    mutationFn: (amount?: number) => {
+      return amount 
+        ? paymentService.createSessionWithAmount(amount)
+        : paymentService.createSession();
+    },
+    onSuccess: (data) => {
+      console.log('Payment session created:', data);
+      if (data?.url) {
+        console.log('Redirecting to:', data.url);
+        window.location.href = data.url;
+      } else if (typeof data === 'string') {
+        console.log('Redirecting to string:', data);
+        window.location.href = data;
+      } else {
+        console.error('No valid URL found:', data);
+      }
+    },
+    onError: (error) => {
+      console.error('Payment session error:', error);
+      const errorMessage = error?.message || '';
+      if (errorMessage.includes('Query did not return a unique result')) {
+        toast.error("Plusieurs paiements détectés. Veuillez contacter l'administration pour résoudre ce problème.");
+      } else {
+        toast.error("Impossible de créer la session de paiement. Veuillez réessayer ou contacter l'administration.");
+      }
+    },
+  });
+
+  const getPaymentDetails = useMutation({
+    mutationFn: (paymentId: number) => paymentService.getDetails(paymentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PaymentCacheKeys.History });
+    },
+  });
+
+  return {
+    registrationFee,
+    paymentHistory,
+    currentPayment,
+    isLoadingFee,
+    isLoadingHistory,
+    isLoadingCurrentPayment,
+    isRedirecting: createPaymentSession.isPending,
+    checkPaymentStatus,
+    triggerStripeWebhook,
+    createPaymentSession,
+    createPaymentSessionWithAmount: createPaymentSession,
+    getPaymentDetails,
+  };
+};

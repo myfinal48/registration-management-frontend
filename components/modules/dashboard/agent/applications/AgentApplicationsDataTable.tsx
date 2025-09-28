@@ -1,17 +1,18 @@
 "use client";
 
 import * as React from "react";
+import { useCallback } from "react";
 import {
   ColumnDef,
+  SortingState,
+  ColumnFiltersState,
+  VisibilityState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
-  SortingState,
-  ColumnFiltersState,
-  VisibilityState,
 } from "@tanstack/react-table";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,6 @@ import type { User } from "@/types";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
-// Map status to label & color
 const statusConfig: Record<string, { label: string; color: string }> = {
   IN_PROGRESS: { label: "En cours", color: "bg-yellow-100 text-yellow-800" },
   SUBMITTED: { label: "Soumise", color: "bg-blue-100 text-blue-800" },
@@ -69,9 +69,9 @@ export function AgentApplicationsDataTable({
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [globalFilter, setGlobalFilter] = React.useState("");
 
-  const resolveUser = (id?: number | null) => users.find((u) => u.id === id);
-  const resolveSession = (id?: number | null) => sessions.find((s) => s.id === id);
-  const resolveMajor = (id?: number | null) => majors.find((m) => m.id === id);
+  const resolveUser = useCallback((id?: number | null) => users.find((u) => u.id === id), [users]);
+  const resolveSession = useCallback((id?: number | null) => sessions.find((s) => s.id === id), [sessions]);
+  const resolveMajor = useCallback((id?: number | null) => majors.find((m) => m.id === id), [majors]);
 
   const columns = React.useMemo<ColumnDef<Application>[]>(() => [
     {

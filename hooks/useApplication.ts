@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, ApplicationValidationDTO } from "@/types";
-import { applicationService } from "@/services/applicationService";
+
+import { applicationService } from "@/lib/applicationService";
+import type { Application, ApplicationValidationDTO, ApplicationDetailsDTO, CreateApplicationRequestDTO, ApplicationSubmissionResponseDTO } from "@/types";
 import { ApplicationCacheKeys, RegistrationCacheKeys } from "@/lib/const";
 import { queryClient } from "@/providers";
 import { toast } from "sonner";
-import type { AxiosError } from "axios";
+import { isAxiosError, type AxiosError } from "axios";
 
 export function useMyApplications() {
   return useQuery<Application[]>({
@@ -120,26 +120,11 @@ export const useSubmitApplication = () => {
         throw error;
       }
     },
-    onSuccess: (response) => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.MyApplications });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.SubmissionStatus });
       queryClient.invalidateQueries({ queryKey: RegistrationCacheKeys.ProgressPercentage });
-      
-
-      if (response.message !== "Candidature déjà soumise") {
-        toast.success(response.message || "Candidature soumise avec succès !");
-      }
-    },
-    onError: (error: Error) => {
-      if (isAxiosError(error)) {
-
-        if (error.response?.status !== 409) {
-          toast.error(error.response?.data?.message || "Une erreur est survenue lors de la soumission.");
-        }
-      } else {
-        toast.error(error.message || "Une erreur est survenue lors de la soumission.");
-      }
     },
   });
 }
@@ -269,17 +254,24 @@ export function useUserStepsProgress(userId: number) {
 }
 
 export function useValidateApplication() {
-  return useMutation({
+  return useMutation<string, AxiosError<{ message?: string } | undefined>, ApplicationValidationDTO>({
     mutationFn: (validationData: ApplicationValidationDTO) => 
-      applicationService.validateApplication(validationData),
+      applicationService.validateApplication(validationData.id, validationData.status, validationData.comment),
     onSuccess: (data, variables) => {
-      toast.success(data || `Candidature ${variables.status.toLowerCase()}e avec succès`);
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.All });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.ById(variables.id) });
       queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.Assigned });
-    },
-    onError: (err: AxiosError<{ message?: string }>) => {
-      toast.error(err?.response?.data?.message || "Erreur lors de la validation de la candidature");
+      queryClient.setQueryData(['applicationDetails', variables.id], (prev: ApplicationDetailsDTO | undefined) => {
+        if (!prev) return prev;
+        return { ...prev, application: { ...prev.application, applicationStatus: variables.status } };
+      });
+      queryClient.setQueryData(['myApplicationDetails', variables.id], (prev: ApplicationDetailsDTO | undefined) => {
+        if (!prev) return prev;
+        return { ...prev, application: { ...prev.application, applicationStatus: variables.status } };
+      });
+      queryClient.invalidateQueries({ queryKey: ['applicationDetails', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['myApplicationDetails', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ApplicationCacheKeys.MyApplications });
     },
   });
 }
@@ -297,5 +289,24 @@ export function useForceSubmitApplication() {
     onError: (err: AxiosError<{ message?: string }>) => {
       toast.error(err?.response?.data?.message || "Erreur lors de la soumission forcée de la candidature");
     },
+  });
+}
+
+export function useApplicationDetails(id: number) {
+  return useQuery<ApplicationDetailsDTO>({
+    queryKey: ['applicationDetails', id],
+    queryFn: () => applicationService.getApplicationDetails(id),
+    enabled: !!id,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+
+export function useMyApplicationDetails(id: number) {
+  return useQuery<ApplicationDetailsDTO>({
+    queryKey: ['myApplicationDetails', id],
+    queryFn: () => applicationService.getMyApplicationDetails(id),
+    enabled: !!id,
+    staleTime: 5 * 60 * 1000,
   });
 }

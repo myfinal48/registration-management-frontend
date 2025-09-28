@@ -1,23 +1,23 @@
-"use client"
+"use client";
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Progress } from "@/components/ui/progress"
-import { Separator } from "@/components/ui/separator"
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 import {
   RotateCcw,
   RefreshCw,
   Trash2,
   Send,
-} from "lucide-react"
-import type { Application } from "@/types/application"
-import { formatDate, getStatusColor, getStepStatusColor } from "@/lib/utils"
+} from "lucide-react";
+import type { Application } from "@/types/application";
+import { formatDate, getStatusColor, getStepStatusColor } from "@/lib/utils";
 
-import type { User } from "@/types/user"
-import type { Major } from "@/types/major"
-import type { Session } from "@/types/session"
-import { StepStatus } from "@/types/registration"
+import type { User } from "@/types/user";
+import type { Major } from "@/types/major";
+import type { Session } from "@/types/session";
+import { StepStatus } from "@/types/registration";
 
 
 
@@ -62,30 +62,14 @@ export function ApplicationDetailModal({
     }
   }
 
-  const getStepStatus = (stepNumber: number): StepStatus => {
-    if (application.applicationStatus === "SUBMITTED") {
-      return StepStatus.VALIDATED
-    } else if (application.applicationStatus === "IN_PROGRESS") {
-      if (stepNumber <= 2) return StepStatus.VALIDATED
-      if (stepNumber === 3) return StepStatus.IN_PROGRESS
-      return StepStatus.NOT_STARTED
-    } else if (application.applicationStatus === "APPROVED" || application.applicationStatus === "PAID") {
-      return StepStatus.VALIDATED
-    }
-    
-    return StepStatus.NOT_STARTED
-  }
-
   const calculateProgress = () => {
-    const totalSteps = 4
-    let completedSteps = 0
-    
-    for (let i = 1; i <= totalSteps; i++) {
-      if (getStepStatus(i) === StepStatus.VALIDATED) completedSteps++
+    if (!application.steps || application.steps.length === 0) {
+      return 0;
     }
-    
-    return Math.round((completedSteps / totalSteps) * 100)
-  }
+    const total = application.steps.length;
+    const validated = application.steps.filter((s) => s.status === "VALIDATED").length;
+    return Math.round((validated / total) * 100);
+  };
 
   const getStatusLabel = (status: string) => {
     switch (status) {
@@ -228,7 +212,7 @@ export function ApplicationDetailModal({
               </div>
               <div className="p-3 border rounded-lg">
                 <div className="text-sm text-gray-600">Nombre d&apos;étapes</div>
-                <div className="font-medium">4 étapes</div>
+                <div className="font-medium">{application.steps?.length || 0} étapes</div>
               </div>
               <div className="p-3 border rounded-lg">
                 <div className="text-sm text-gray-600">Appels</div>
@@ -250,41 +234,51 @@ export function ApplicationDetailModal({
             </div>
 
             <div className="space-y-3">
-              {[1, 2, 3, 4].map((stepNumber) => {
-                const stepStatus = getStepStatus(stepNumber)
-                const stepNames = [
-                  "Informations personnelles",
-                  "Informations de contact",
-                  "Informations académiques",
-                  "Documents",
-                ]
+              {(application.steps && application.steps.length > 0) ? (
+                application.steps
+                  .sort((a, b) => a.stepNumber - b.stepNumber)
+                  .map((step) => {
+                    const stepNames = [
+                      "Informations personnelles",
+                      "Informations de contact",
+                      "Informations académiques",
+                      "Documents",
+                    ];
 
-                let statusText
-                if (stepStatus === StepStatus.VALIDATED) {
-                  statusText = "Validé"
-                } else if (stepStatus === StepStatus.IN_PROGRESS) {
-                  statusText = "En cours"
-                } else {
-                  statusText = "Non commencé"
-                }
+                    const statusEnum = step.status as keyof typeof StepStatus;
 
-                return (
-                  <div key={stepNumber} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="text-lg">
-                        {getStepStatusIcon(stepStatus)}
-                      </div>
-                      <div>
-                        <div className="font-medium">
-                          Étape {stepNumber}: {stepNames[stepNumber - 1]}
+                    let statusText;
+                    switch (step.status) {
+                      case "VALIDATED":
+                        statusText = "Validé";
+                        break;
+                      case "IN_PROGRESS":
+                        statusText = "En cours";
+                        break;
+                      default:
+                        statusText = "Non commencé";
+                        break;
+                    }
+
+                    return (
+                      <div key={step.stepNumber} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="text-lg">
+                            {getStepStatusIcon(StepStatus[statusEnum])}
+                          </div>
+                          <div>
+                            <div className="font-medium">
+                              Étape {step.stepNumber}: {stepNames[step.stepNumber - 1]}
+                            </div>
+                          </div>
                         </div>
-
+                        <Badge className={getStepStatusColor(StepStatus[statusEnum])}>{statusText}</Badge>
                       </div>
-                    </div>
-                    <Badge className={getStepStatusColor(stepStatus)}>{statusText}</Badge>
-                  </div>
-                )
-              })}
+                    );
+                  })
+              ) : (
+                <div className="text-center text-gray-500 py-4">Aucune information sur les étapes disponible.</div>
+              )}
             </div>
           </div>
 

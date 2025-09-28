@@ -97,7 +97,6 @@ export function AuditLogCard({ auditLog }: AuditLogCardProps) {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {/* User Info */}
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-medium">
               <User className="h-4 w-4 text-muted-foreground" />
@@ -113,7 +112,6 @@ export function AuditLogCard({ auditLog }: AuditLogCardProps) {
 
           <Separator />
 
-          {/* Timestamp */}
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Clock className="h-4 w-4 text-muted-foreground" />
@@ -126,7 +124,6 @@ export function AuditLogCard({ auditLog }: AuditLogCardProps) {
 
           <Separator />
 
-          {/* Target Info */}
           {auditLog.target && (
             <>
               <div className="space-y-2">
@@ -143,7 +140,6 @@ export function AuditLogCard({ auditLog }: AuditLogCardProps) {
             </>
           )}
 
-          {/* Details Preview */}
           {auditLog.details && (
             <div className="space-y-2">
               <p className="text-sm font-medium">Détails</p>

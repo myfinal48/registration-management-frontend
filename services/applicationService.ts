@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/axios";
 import { isAxiosError } from "axios";
-import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress, ApplicationValidationDTO } from "@/types";
+import type { ApplicationSubmissionResponseDTO, Application, CreateApplicationRequestDTO, StepProgress, ApplicationValidationDTO, StepStatusDTO } from "@/types";
 
 const BASE_URL = "/applications";
 
@@ -22,16 +22,14 @@ export const applicationService = {
     if (status && status !== 'all') params.status = status;
     if (search) params.search = search;
     if (sort) params.sort = sort;
-    params.full = "true"; // Toujours demander les détails complets
-    params.includeSteps = "true"; // Inclure les données des étapes
-    
-    console.log('Calling API with params:', params);
+    params.full = "true";
+    params.includeSteps = "true";
+
     const { data } = await apiClient.get<Application[]>(BASE_URL, { params });
-    console.log('API response:', data);
     return data;
   },
   async getApplicationById(id: number): Promise<Application> {
-    const { data } = await apiClient.get<Application>(`${BASE_URL}/${id}`);
+    const { data } = await apiClient.get<Application>(`${BASE_URL}/${id}`, { params: { includeSteps: "true", full: "true" } });
     return data;
   },
   async getApplicationStatuses(): Promise<string[]> {
@@ -39,7 +37,7 @@ export const applicationService = {
     return data;
   },
   async getAssignedApplications(): Promise<Application[]> {
-    const { data } = await apiClient.get<Application[]>(`${BASE_URL}/assigned`);
+    const { data } = await apiClient.get<Application[]>(`${BASE_URL}/assigned`, { params: { includeSteps: "true", full: "true" } });
     return data;
   },
   async submitApplication(id: number, primaryMajorId: number, secondaryMajorId?: number | null): Promise<ApplicationSubmissionResponseDTO> {
@@ -77,9 +75,9 @@ export const applicationService = {
       return data;
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 404) {
-        return null; // Pas de candidature trouvée, ce qui est un cas normal
+        return null;
       }
-      throw error; // Renvoyer les autres erreurs
+      throw error;
     }
   },
   async deleteApplication(id: number): Promise<unknown> {
@@ -109,7 +107,6 @@ export const applicationService = {
   },
 
   async getUserStepsProgress(userId: number): Promise<StepProgress[]> {
-    // Utiliser l'endpoint spécifique pour un utilisateur
     const { data } = await apiClient.get(`/steps/user/${userId}/progress`);
     return data;
   },

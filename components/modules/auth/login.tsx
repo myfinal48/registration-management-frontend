@@ -10,11 +10,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator"
 import { toast } from "sonner"
 import { signIn } from "next-auth/react"
-import { openOAuth2Popup } from "@/lib/auth" // Assurez-vous que ce chemin est correct
+import { openOAuth2Popup } from "@/lib/auth"
 import { useRouter,useSearchParams } from "next/navigation"
-import { useState, useEffect } from "react" // Import useEffect
+import { useState, useEffect } from "react"
 import { Info, User, Shield, Eye, EyeOff, Clipboard } from "lucide-react"
-import { SubmitButton } from "@/components/global" // Assurez-vous que ce composant existe
+import { SubmitButton } from "@/components/global"
 
 const LoginSchema = z.object({
     email: z.string().email("Valid email is required"),
@@ -42,13 +42,12 @@ export function LoginForm() {
 
     const router = useRouter()
 
-  // Préremplit le formulaire si email et password sont dans l'URL
   useEffect(() => {
     const email = searchParams.get("email");
     const password = searchParams.get("password");
     if (email) form.setValue("email", email);
     if (password) form.setValue("password", password);
-  }, [searchParams]);
+  }, [searchParams, form]);
 
     const fillTestAccount = (email: string, password: string) => {
         form.setValue("email", email)
@@ -83,40 +82,26 @@ export function LoginForm() {
         }
     }
 
-  // This useEffect handles the postMessage from the OAuth2 popup
   useEffect(() => {
     const handleOAuthCallback = async (event: MessageEvent) => {
-      console.log("LoginForm useEffect: Message received from OAuth2 popup:", event);
-      console.log("LoginForm useEffect: Event origin:", event.origin);
-      console.log("LoginForm useEffect: Event data (raw):", event.data);
 
-      // IMPORTANT: Validate the origin for security!
-      // Replace 'http://localhost:8080' with your actual backend URL in production
-      // If your backend sends '*' as targetOrigin, event.origin might be the protocol + domain of the *popup window* itself
-      // or 'null' if it's a file:// origin.
-      // For robust development, you might allow 'null' and your backend's URL.
+    
       const expectedBackendOrigin = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').origin; // Assuming NEXT_PUBLIC_API_URL is your backend URL
       const allowedOrigins = [
         expectedBackendOrigin,
-        // Add any other specific origins if needed, e.g., 'https://your-production-backend.com'
+        
       ];
 
-      // Allow 'null' origin during local development if the popup is served from a file:// or similar
       if (!allowedOrigins.includes(event.origin) && event.origin !== 'null') {
         console.warn("LoginForm useEffect: Message received from untrusted origin:", event.origin);
-        // Optionally, show a toast for security warning, but don't block the flow if it's a dev setup issue
-        // toast.error("Security Warning: Message from untrusted source.");
-        return; // Ignore messages from untrusted origins
+        return; 
       }
 
-      // Dismiss the initial loading toast
       toast.dismiss();
 
       let data;
       try {
-        // The backend sends a JSON string, so parse it
         data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-        console.log("LoginForm useEffect: Parsed data:", data);
       } catch (e) {
         console.error("LoginForm useEffect: Failed to parse OAuth2 message data:", e);
         toast.error("Erreur de traitement de la réponse OAuth2.");
@@ -124,24 +109,18 @@ export function LoginForm() {
         return;
       }
 
-      // Check if the received data has the expected 'token' and 'user' properties
       if (data && typeof data.token === 'string' && data.user && typeof data.user === 'object') {
         setAuthCompleted(true);
-        console.log("LoginForm useEffect: Valid token and user data received.");
         toast.success("Connexion OAuth2 réussie !", {
           description: `Bienvenue, ${data.user.firstName || data.user.email}!`,
         });
 
-        // Call NextAuth's signIn with the received credentials
-        // Pass the token and the stringified user object to the "credentials" provider
         const nextAuthResult = await signIn("credentials", {
           redirect: false,
-          // We pass the token and user object directly here
           token: data.token,
-          user: JSON.stringify(data.user), // Stringify the user object for credentials
+          user: JSON.stringify(data.user),
         });
 
-        console.log("LoginForm useEffect: NextAuth signIn result:", nextAuthResult);
 
         if (nextAuthResult?.ok) {
           router.push("/dashboard");
@@ -154,53 +133,50 @@ export function LoginForm() {
         console.error("LoginForm useEffect: OAuth2 error received from backend:", data.error);
         toast.error(`Échec de la connexion OAuth2: ${data.error}`);
       } else {
-        // On ignore tous les autres messages silencieusement
         return;
       }
       setOauthLoading(null);
     };
 
-    // Add the event listener when the component mounts
     window.addEventListener("message", handleOAuthCallback);
 
-    // Clean up the event listener when the component unmounts
     return () => {
       window.removeEventListener("message", handleOAuthCallback);
     };
-  }, [router]); // Add router to dependency array
+  }, [router]); 
 
-  // Ajoute un effet pour détecter la fermeture du popup sans connexion
   useEffect(() => {
     if (!oauthLoading) return;
-    let popupRef: Window | null = null;
     let interval: NodeJS.Timeout | null = null;
-    // On patch openOAuth2Popup pour garder une référence au popup
     const originalOpenOAuth2Popup = openOAuth2Popup;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).__lastOAuth2Popup = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).openOAuth2Popup = (provider: string) => {
       const result = originalOpenOAuth2Popup(provider);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (window as any).__lastOAuth2Popup = result.popup;
       return result;
     };
-    // Démarre l'intervalle de surveillance
     interval = setInterval(() => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const popup = (window as any).__lastOAuth2Popup as Window | null;
       if (popup?.closed) {
         setOauthLoading(null);
         toast.dismiss();
         toast.error("Connexion annulée ou non terminée.");
         clearInterval(interval!);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).__lastOAuth2Popup = null;
       }
     }, 400);
-    // Nettoyage
     return () => {
       if (interval) clearInterval(interval);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (window as any).openOAuth2Popup = originalOpenOAuth2Popup;
     };
   }, [oauthLoading]);
 
-  // Ajoute ce useEffect pour surveiller la fermeture du popup
   useEffect(() => {
     if (!oauthPopup || !oauthLoading) return;
     const interval = setInterval(() => {
@@ -226,7 +202,6 @@ export function LoginForm() {
                         <CardDescription>Connectez-vous à votre compte Mongo</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-            {/* Boutons OAuth2 */}
             <div className="flex flex-col gap-3">
                 <Button
                     type="button"
@@ -269,7 +244,6 @@ export function LoginForm() {
                     {oauthLoading === "github" ? "Connexion..." : "Connexion avec GitHub"}
                 </Button>
             </div>
-            {/* Fin boutons OAuth2 */}
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                                 <FormField
@@ -330,7 +304,6 @@ export function LoginForm() {
                                     )}
                                 />
                                 <SubmitButton className="w-full h-11 mt-6" loading={loading} label="Se connecter" />
-                    {/* Lien vers la page d'inscription déplacé ici */}
                     <div className="w-full text-center mt-2">
                       <span className="text-muted-foreground">Pas de compte ? </span>
                       <button

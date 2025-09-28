@@ -10,7 +10,6 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { toast } from "sonner";
 
-// Liste des documents attendus
 const DOCUMENTS: Array<{ type: DocumentType; label: string }> = [
   { type: DocumentType.CNI_RECTO, label: "CNI (Recto)/image" },
   { type: DocumentType.CNI_VERSO, label: "CNI (Verso)/image" },
@@ -24,12 +23,11 @@ interface DocumentUploadFormProps {
   applicationId?: number;
 }
 
-// Mapping sûr
 function mapDtoToUploadedDocument(dto?: UploadedDocumentDTO): UploadedDocument | undefined {
   if (!dto) return undefined;
   return {
     ...dto,
-    filePath: dto.fileName ?? "", // Utilise fileName comme chemin minimal
+    filePath: dto.fileName ?? "",
     label: dto.label ?? undefined,
   };
 }
@@ -53,7 +51,6 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
   
   const downloadZipMutation = useDownloadUserDocumentsZip();
 
-  // Gestion des erreurs d'applications
   if (applicationsError) {
     return (
       <ErrorMessage 
@@ -63,12 +60,10 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
     );
   }
 
-  // Chargement des applications
   if (applicationsLoading) {
     return <LoadingSpinner />;
   }
 
-  // Aucune candidature trouvée
   if (!applicationId) {
     return (
       <div className="text-center py-8">
@@ -78,7 +73,6 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
     );
   }
 
-  // Gestion des erreurs de documents
   if (documentsError) {
     return (
       <ErrorMessage 
@@ -92,7 +86,6 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
     queryClient.invalidateQueries({ queryKey: DocumentCacheKeys.ByApplication(applicationId) });
   };
 
-  // Dans le reduce :
   const userDocs = DOCUMENTS.reduce((acc, docInfo) => {
     acc[docInfo.type] = mapDtoToUploadedDocument(documents.find((d) => d.type === docInfo.type));
     return acc;
@@ -145,7 +138,7 @@ export function DocumentUploadForm({ applicationId: propApplicationId }: Documen
             <DocumentCard
               key={type}
               type={type}
-              label={userDoc?.label || label} // Use userDoc.label if available, otherwise fallback to label
+              label={userDoc?.label || label}
               userDoc={userDoc}
               applicationId={applicationId}
               onUploadSuccess={onUploadSuccess}

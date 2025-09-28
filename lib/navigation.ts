@@ -1,13 +1,12 @@
+
 import { type UserRole, UserRoles } from "@/types"
 import {
   LayoutDashboard,
   Users,
   Calendar,
   BarChart3,
-  Settings,
   FileText,
-  Receipt,
-  MessageCircle,
+  History,
   Shield,
 } from "lucide-react"
 
@@ -46,18 +45,8 @@ export const navigationConfig: NavigationItem[] = [
     icon: Calendar,
     roles: [UserRoles.ADMIN],
   },
-  {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
-    roles: [UserRoles.ADMIN],
-  },
-  {
-    title: "Statistiques",
-    href: "/dashboard/statistics",
-    icon: BarChart3,
-    roles: [UserRoles.ADMIN],
-  },
+
+
   {
     title: "Utilisateurs",
     href: "/dashboard/users",
@@ -78,15 +67,15 @@ export const navigationConfig: NavigationItem[] = [
     roles: [UserRoles.CANDIDATE],
   },
   {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
+    title: "Mes candidatures",
+    href: "/dashboard/applications",
+    icon: FileText,
     roles: [UserRoles.CANDIDATE],
   },
   {
-    title: "Notifications",
-    href: "/dashboard/notifications",
-    icon: MessageCircle,
+    title: "Historique",
+    href: "/dashboard/history",
+    icon: History,
     roles: [UserRoles.CANDIDATE],
   },
 
@@ -98,42 +87,18 @@ export const navigationConfig: NavigationItem[] = [
     icon: BarChart3,
     roles: [UserRoles.AGENT],
   },
-  {
-    title: "Commentaires",
-    href: "/dashboard/comments",
-    icon: MessageCircle,
-    roles: [UserRoles.AGENT],
-  },
-  // Financial
-  {
-    title: "Paiements",
-    href: "/dashboard/payments",
-    icon: Receipt,
-    roles: [UserRoles.FINANCIAL],
-  },
-  {
-    title: "Transactions en attente",
-    href: "/dashboard/pending-transactions",
-    icon: BarChart3,
-    roles: [UserRoles.FINANCIAL],
-  },
-  {
-    title: "Sessions",
-    href: "/dashboard/sessions",
-    icon: Calendar,
-    roles: [UserRoles.FINANCIAL],
-  },
 
-  // Settings (all roles)
-  {
-    title: "Paramètres",
-    href: "/dashboard/settings",
-    icon: Settings,
-    roles: [UserRoles.ADMIN, UserRoles.CANDIDATE, UserRoles.AGENT, UserRoles.FINANCIAL],
-  },
+
+   {
+      title: "Statistiques",
+      href: "/dashboard/statistics",
+      icon: BarChart3,
+      roles: [UserRoles.FINANCIAL],
+    },
+
+
 ]
 
 export function getNavigationForRole(role: UserRole): NavigationItem[] {
   return navigationConfig.filter((item) => item.roles.includes(role))
 }
-

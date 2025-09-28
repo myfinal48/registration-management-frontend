@@ -1,3 +1,4 @@
+
 export const UserRoles = {
     ADMIN: "ADMIN",
     CANDIDATE: "CANDIDATE",
@@ -29,7 +30,7 @@ export interface ApiError {
 export interface ApiResponse {
   success: boolean;
   message: string;
-  data?: any;
+  data?: unknown;
 }
 
 export interface Session {
@@ -49,11 +50,11 @@ export interface SessionDTO {
   registrationFee: number;
 }
 
-// export types
-
 export * from "./user"
+export * from "./payment"
 export * from "./registration"
 export * from "./application"
 export * from "./document"
 export * from "./appeal"
 export * from "./session"
+export * from "./statistics"

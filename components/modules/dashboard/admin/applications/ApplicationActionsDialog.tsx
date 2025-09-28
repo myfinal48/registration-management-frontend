@@ -27,6 +27,8 @@ import {
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useApplicationToasts } from "@/hooks/useApplicationToasts";
 
+type ActionType = 'assign' | 'reassign' | 'revert' | 'resetSteps' | 'approve' | 'reject' | 'markPaid' | 'unknown';
+
 interface ApplicationActionsDialogProps {
   application: Application;
   actionType: string;
@@ -128,7 +130,7 @@ export function ApplicationActionsDialog({application, actionType, agents, open,
       form.reset();
     } catch (error) {
       console.error('Erreur lors de l\'action:', error);
-      showActionToast('error', actionType, 'Une erreur est survenue');
+      showActionToast('error', actionType as ActionType, 'Une erreur est survenue');
     }
   };
 
