@@ -1,6 +1,14 @@
 # Documentation Technique et Fonctionnelle
 ## Système de Gestion des Inscriptions Universitaires
 
+## 👥 Équipe de Développement
+
+- Loïc Luc KENMOE MBEUKEM
+- Belvinard POUADJEU
+- Jake Melvin TIOKOU
+- Hassan Mahamat DOGO
+- Jean Vincent YOUMSSI TOGUEM
+
 ---
 
 ## 🎯 Objectif
@@ -138,6 +146,54 @@ interface Major {
   active: boolean
 }
 ```
+
+---
+
+## Prérequis
+
+- Node.js (version 18 ou supérieure)
+- npm (version 9 ou supérieure) ou yarn
+- Un éditeur de code (VS Code recommandé)
+
+### Étapes d'installation
+
+1. **Cloner le dépôt**
+   ```sh
+   git clone [URL_DU_DEPOT]
+   cd registration-management-frontend
+   ```
+
+2. **Configurer les variables d'environnement**
+   - Copier le fichier `env.template` vers un nouveau fichier `.env`
+   - Remplir les variables nécessaires dans le fichier `.env`
+   ```sh
+   cp env.template .env
+   ```
+
+3. **Installer les dépendances**
+   ```sh
+   npm install
+   # ou
+   yarn install
+   ```
+
+4. **Lancer l'application en mode développement**
+   ```sh
+   npm run dev
+   # ou
+   yarn dev
+   ```
+
+5. **Ouvrir dans le navigateur**
+   L'application sera disponible à l'adresse :  
+   [http://localhost:3000](http://localhost:3000)
+
+### Commandes utiles
+
+- `npm run build` : Construire l'application pour la production
+- `npm run start` : Démarrer le serveur de production
+- `npm run lint` : Vérifier le code avec ESLint
+- `npm run format` : Formater le code avec Prettier
 
 ---
 

@@ -261,6 +261,24 @@ export function Step3Form({ onComplete, onPrevious }: Readonly<Step3FormProps>) 
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="graduationYear"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Année d&apos;obtention *</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="AAAA"
+                        {...field}
+                        value={field.value ?? ""}
+                        disabled={isFormDisabled}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
             <div className="flex flex-col gap-6 min-w-[250px] flex-1">
               <FormField
